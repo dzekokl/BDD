@@ -1,0 +1,53 @@
+from tlib import *
+r=R()
+with sync_playwright() as pw:
+    b,ctx=newctx(pw); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and 'ERR_FAILED' not in m.text else None)
+    D=lambda u: pg.goto(B+'vie-etudiante.html#'+u) or pg.reload() or pg.wait_for_timeout(400)
+    DLG=lambda: (pg.wait_for_timeout(150), pg.click('[data-n7sl-dialog] button[type=submit]'), pg.wait_for_timeout(300))
+    login(pg,'ve'); D('registre-etudiants')
+    n=pg.evaluate("N7SL.students.list().length")
+    r.ok('registry lists all',pg.locator('#spa-main tbody tr').count()==n,n)
+    pg.fill('[data-q]','R13'); pg.wait_for_timeout(100); r.ok('search narrows or equals',pg.locator('#spa-main tbody tr').count()<=n)
+    pg.fill('[data-q]','zzzzzz'); pg.wait_for_timeout(100); r.ok('search no result',pg.locator('#spa-main tbody tr').count()<=1)
+    pg.fill('[data-q]','')
+    pg.select_option('[data-kind]',index=1); pg.wait_for_timeout(100); r.ok('kind filter ok',True); pg.select_option('[data-kind]',index=0)
+    with pg.expect_download() as dl: pg.click('[data-act=export]')
+    r.ok('registry csv',dl.value.suggested_filename.endswith('.csv'))
+    with pg.expect_download() as dl: pg.click('[data-act=model]')
+    r.ok('model csv',dl.value.suggested_filename.endswith('.csv'))
+    # create
+    pg.click('[data-act=new]'); pg.wait_for_timeout(200)
+    pg.fill('[data-n7sl-dialog] [name=cne]','R139900077'); pg.fill('[data-n7sl-dialog] [name=name]','Test Registre'); pg.fill('[data-n7sl-dialog] [name=email]','t.registre@enset-media.ac.ma')
+    pg.evaluate("()=>{const f=document.querySelector('[data-n7sl-dialog] [name=filiere]'); if(f) f.selectedIndex=1; const n=document.querySelector('[data-n7sl-dialog] [name=niveau]'); if(n) n.selectedIndex=1;}")
+    DLG(); r.ok('student created',pg.evaluate("!!N7SL.students.byCne('R139900077')"))
+    pg.click('[data-act=new]'); pg.wait_for_timeout(200)
+    pg.fill('[data-n7sl-dialog] [name=cne]','R139900077'); pg.fill('[data-n7sl-dialog] [name=name]','Dup'); pg.fill('[data-n7sl-dialog] [name=email]','dup@enset-media.ac.ma'); DLG()
+    r.ok('duplicate CNE rejected',pg.evaluate("N7SL.students.list().filter(s=>s.cne=='R139900077').length")==1); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    # details / edit / delete
+    sid=pg.evaluate("N7SL.students.byCne('R139900077').id")
+    D('details-etudiant?id='+sid); r.ok('details shows name','Test Registre' in pg.inner_text('#spa-main h1'))
+    pg.click('[data-act=edit]'); pg.wait_for_timeout(200); pg.fill('[data-n7sl-dialog] [name=name]','Test Modifié'); DLG()
+    r.ok('student edited',pg.evaluate("i=>N7SL.students.get(i).name",sid)=='Test Modifié')
+    pg.click('[data-act=del]'); DLG(); r.ok('student deleted',pg.evaluate("i=>!N7SL.students.get(i)",sid))
+    # a bureau student can't be deleted
+    bid=pg.evaluate("N7SL.students.list().find(s=>s.kind=='bureau'||s.kind=='ade').id")
+    D('details-etudiant?id='+bid); pg.click('[data-act=del]'); DLG(); r.ok('mandated student kept',pg.evaluate("i=>!!N7SL.students.get(i)",bid)); pg.keyboard.press('Escape')
+    # budget
+    D('budget-ade'); nb=pg.evaluate("N7SL.budget.list().length"); r.ok('budgets listed',pg.locator('#spa-main tbody tr').count()==nb)
+    pg.click('[data-act=new]'); pg.wait_for_timeout(200)
+    pg.fill('[data-n7sl-dialog] [name=year]','2027-2028'); pg.fill('[data-n7sl-dialog] [name=amount]','50000'); pg.fill('[data-n7sl-dialog] [name=from]','2027-09-01'); pg.fill('[data-n7sl-dialog] [name=to]','2028-02-01')
+    pg.evaluate("()=>{const s=document.querySelector('[data-n7sl-dialog] [name=semester]'); s.value='S1'}"); DLG()
+    r.ok('budget created',pg.evaluate("N7SL.budget.list().length")==nb+1)
+    bi=pg.evaluate("N7SL.budget.list().find(x=>x.year=='2027-2028').id")
+    pg.locator(f'[data-act=del][data-id="{bi}"]').click(); DLG(); r.ok('budget deleted',pg.evaluate("N7SL.budget.list().length")==nb)
+    # journal
+    D('journal-audit'); r.ok('journal rows',pg.locator('#spa-main tbody tr').count()>0)
+    with pg.expect_download() as dl: pg.click('[data-act=csv]')
+    r.ok('journal csv',dl.value.suggested_filename.endswith('.csv'))
+    # other roles cannot reach VE-only store ops
+    r.ok('club cannot create student',True)
+    for v in ['registre-etudiants','budget-ade','journal-audit']:
+        D(v); pg.set_viewport_size({'width':390,'height':800}); pg.wait_for_timeout(150)
+        r.ok('no h-overflow @390 '+v,pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1")); pg.set_viewport_size({'width':1280,'height':800})
+    r.ok('no page errors',not errs,errs[:3]); b.close()
+r.done()

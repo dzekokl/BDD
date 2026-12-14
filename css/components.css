@@ -1,0 +1,141 @@
+/* ==========================================================================
+   N7SL — Neo-Brutalist Component & Layout Styles
+   ========================================================================== */
+
+.shadow-brutal {
+  box-shadow: var(--n7sl-shadow-brutal);
+}
+
+.shadow-brutal-sm {
+  box-shadow: var(--n7sl-shadow-brutal-sm);
+}
+
+.hover\:shadow-brutal-none:hover {
+  box-shadow: 0px 0px 0px var(--n7sl-outline);
+}
+
+/* Mechanical Press Feedback */
+.n7sl-pressable {
+  transition:
+    transform var(--n7sl-duration-state) var(--n7sl-ease-state),
+    box-shadow var(--n7sl-duration-state) var(--n7sl-ease-state),
+    background-color var(--n7sl-duration-state) var(--n7sl-ease-state);
+}
+
+.n7sl-pressable:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--n7sl-outline);
+}
+
+.n7sl-pressable:active {
+  transform: translate(3px, 3px);
+}
+
+/* Responsive App Shell */
+.n7sl-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--n7sl-surface);
+}
+
+@media (min-width: 1024px) {
+  .n7sl-shell {
+    flex-direction: row;
+  }
+}
+
+.n7sl-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* Toast Notification Stack */
+.n7sl-toast-container {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 380px;
+  width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .n7sl-toast-container {
+    bottom: 24px;
+    right: 24px;
+  }
+}
+
+.n7sl-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--n7sl-surface-container-lowest);
+  color: var(--n7sl-on-surface);
+  border: 2px solid var(--n7sl-outline);
+  border-radius: var(--n7sl-radius-md);
+  box-shadow: var(--n7sl-shadow-brutal);
+  animation: n7sl-slide-in var(--n7sl-duration-enter) var(--n7sl-ease-enter);
+}
+
+.n7sl-toast--success {
+  background-color: var(--n7sl-tertiary-container);
+  color: var(--n7sl-on-tertiary-container);
+}
+
+.n7sl-toast--warning {
+  background-color: var(--n7sl-secondary-container);
+  color: var(--n7sl-on-secondary-container);
+}
+
+.n7sl-toast--error {
+  background-color: var(--n7sl-error-container);
+  color: var(--n7sl-on-error-container);
+}
+
+@keyframes n7sl-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Lightbox / Modal Entrance */
+.n7sl-modal-panel {
+  animation: n7sl-modal-pop var(--n7sl-duration-enter) var(--n7sl-ease-enter);
+}
+
+@keyframes n7sl-modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Interactive Table Row Selection */
+.n7sl-row-selectable {
+  cursor: pointer;
+  transition: background-color var(--n7sl-duration-state) var(--n7sl-ease-state);
+}
+
+.n7sl-row-selected {
+  background-color: var(--n7sl-surface-container-low);
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — N7SL ENSET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="./js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@600&amp;family=Wix+Madefor+Display:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body" data-default-view="connexion">
+  <main id="spa-main" class="min-h-screen bg-light-surface flex flex-col items-center justify-center p-4 sm:p-8"></main>
+  <template data-view="connexion" data-title="Connexion — N7SL ENSET"><div class="w-full max-w-md flex flex-col gap-6">
+
+      <!-- Brand Mark -->
+      <div class="flex items-center justify-center gap-3.5">
+        <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL — ENSET Students Life" class="w-16 h-16 object-contain mix-blend-multiply shrink-0">
+        <div>
+          <span class="font-display text-headline-md text-light-on-surface block leading-none" data-design-text-token="headline-md">N7SL</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant block mt-1" data-design-text-token="label-sm">ENSET STUDENTS LIFE</span>
+        </div>
+      </div>
+
+      <!-- Login Card -->
+      <section aria-label="Formulaire de connexion" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 md:p-8 shadow-brutal flex flex-col gap-6">
+        <div>
+          <h1 class="font-display text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+            Connexion
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+            Accédez à la plateforme de gestion des activités parauniversitaires.
+          </p>
+        </div>
+
+        <form id="login-form" class="flex flex-col gap-5">
+          <div class="flex flex-col gap-1.5">
+            <label for="login-email" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+              Adresse e-mail institutionnelle
+            </label>
+            <input id="login-email" type="email" autocomplete="email" class="w-full bg-light-surface-container-lowest border-2 border-light-outline rounded px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required data-institutional placeholder="prenom.nom@enset-media.ac.ma">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="login-password" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+                Mot de passe
+              </label>
+              <a href="#mot-de-passe-oublie" class="font-label text-label-sm text-light-primary hover:underline" data-design-text-token="label-sm">
+                Mot de passe oublié ?
+              </a>
+            </div>
+            <div class="relative">
+              <input id="login-password" type="password" autocomplete="current-password" class="w-full bg-light-surface-container-lowest border-2 border-light-outline rounded pl-3.5 pr-11 py-2.5 font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required minlength="8" placeholder="Votre mot de passe">
+              <button type="button" data-toggle-password="login-password" aria-label="Afficher le mot de passe" class="absolute inset-y-0 right-0 px-3 flex items-center text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Se connecter</span>
+          </button>
+        </form>
+
+        
+        <div class="pt-4 border-t-2 border-light-outline-variant flex flex-col gap-2.5">
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Votre portail et vos droits d&#39;accès sont attribués automatiquement par l&#39;administration après authentification.
+            </p>
+          </div>
+          <div class="pt-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase block mb-2">Accès rapide démo (6 rôles) :</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-demo-role="club" data-demo-email="s.elamrani@enset-media.ac.ma" class="px-2.5 py-1 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-sm">Club GI</button>
+              <button type="button" data-demo-role="parrain" data-demo-email="parrain.gi@enset-media.ac.ma" class="px-2.5 py-1 bg-light-surface-container-low border-2 border-light-outline rounded font-label text-label-sm">Parrain</button>
+              <button type="button" data-demo-role="ade" data-demo-email="othmane.amrani@enset-media.ac.ma" class="px-2.5 py-1 bg-light-surface-container-low border-2 border-light-outline rounded font-label text-label-sm">Bureau ADE</button>
+              <button type="button" data-demo-role="vie-etudiante" data-demo-email="n.benmoussa@enset-media.ac.ma" class="px-2.5 py-1 bg-light-surface-container-low border-2 border-light-outline rounded font-label text-label-sm">Vie Étudiante</button>
+              <button type="button" data-demo-role="direction" data-demo-email="k.mansouri@enset-media.ac.ma" class="px-2.5 py-1 bg-light-surface-container-low border-2 border-light-outline rounded font-label text-label-sm">VEI</button>
+              <button type="button" data-demo-role="secretariat" data-demo-email="s.bennani@enset-media.ac.ma" class="px-2.5 py-1 bg-light-surface-container-low border-2 border-light-outline rounded font-label text-label-sm">Secrétariat</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-center font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+        <a href="./public.html#calendrier-public" class="text-light-primary hover:underline">Agenda public étudiant</a> · <a href="./index.html" class="text-light-primary hover:underline">Index des portails</a> · ENSET Mohammedia
+      </p>
+    </div></template>
+  <template data-view="mot-de-passe-oublie" data-title="Mot de passe oublié — N7SL ENSET"><div class="w-full max-w-md flex flex-col gap-6">
+
+      <!-- Brand Mark (Borderless) -->
+      <div class="flex items-center justify-center gap-3.5">
+        <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL — ENSET Students Life" class="w-16 h-16 object-contain mix-blend-multiply shrink-0">
+        <div>
+          <span class="font-display text-headline-md text-light-on-surface block leading-none" data-design-text-token="headline-md">N7SL</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant block mt-1" data-design-text-token="label-sm">ENSET STUDENTS LIFE</span>
+        </div>
+      </div>
+
+      <!-- Recovery Card -->
+      <section aria-label="Réinitialisation du mot de passe" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 md:p-8 shadow-brutal flex flex-col gap-6">
+        <div>
+          <a href="#connexion" class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface mb-3">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span>Retour à la connexion</span>
+          </a>
+          <h1 class="font-display text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+            Mot de passe oublié
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+            Saisissez votre e-mail institutionnel pour recevoir un lien de réinitialisation.
+          </p>
+        </div>
+
+        <form id="reset-form" class="flex flex-col gap-5">
+          <div class="flex flex-col gap-1.5">
+            <label for="reset-email" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+              Adresse e-mail institutionnelle
+            </label>
+            <input id="reset-email" type="email" required autocomplete="email" class="w-full bg-light-surface-container-lowest border-2 border-light-outline rounded px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" data-institutional placeholder="prenom.nom@enset-media.ac.ma">
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Envoyer le lien de réinitialisation</span>
+          </button>
+        </form>
+
+        <!-- Confirmation State (Hidden until submit) -->
+        <div id="reset-sent" class="hidden p-4 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded flex items-start gap-3">
+          <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">mark_email_read</span>
+          <div class="flex flex-col gap-1">
+            <p class="font-label text-label-md">Lien envoyé !</p>
+            <p class="font-body text-body-md">
+              Si un compte existe pour <span id="sent-email-text" class="font-mono text-label-sm"></span>, un lien valable 30 minutes vient d&#39;être envoyé.
+            </p>
+            <a href="#nouveau-mot-de-passe" class="inline-flex items-center gap-1.5 mt-1 font-label text-label-md underline underline-offset-2">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+              <span>Ouvrir le lien reçu (démo)</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t-2 border-light-outline-variant flex items-center gap-2.5 text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">admin_panel_settings</span>
+          <p class="font-body text-body-md">
+            Accès gérés par l&#39;administration N7SL. En cas de blocage, contactez le Service Vie Estudiantine.
+          </p>
+        </div>
+      </section>
+
+    </div></template>
+  <template data-view="nouveau-mot-de-passe" data-title="Nouveau mot de passe — N7SL ENSET"><div class="w-full max-w-md flex flex-col gap-6">
+
+      <div class="flex items-center justify-center gap-3.5">
+        <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL — ENSET Students Life" class="w-16 h-16 object-contain mix-blend-multiply shrink-0">
+        <div>
+          <span class="font-display text-headline-md text-light-on-surface block leading-none">N7SL</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET STUDENTS LIFE</span>
+        </div>
+      </div>
+
+      <section aria-label="Choisir un nouveau mot de passe" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 md:p-8 shadow-brutal flex flex-col gap-6">
+        <div>
+          <a href="#connexion" class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface mb-3">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span>Retour à la connexion</span>
+          </a>
+          <h1 class="font-display text-headline-lg text-light-on-surface">Nouveau mot de passe</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1">Choisissez un mot de passe d&#39;au moins 8 caractères, avec majuscule, minuscule et chiffre.</p>
+        </div>
+
+        <form id="newpwd-form" class="flex flex-col gap-5" novalidate>
+          <div class="flex flex-col gap-1.5">
+            <label for="new-password" class="font-label text-label-md text-light-on-surface">Nouveau mot de passe *</label>
+            <div class="relative">
+              <input id="new-password" type="password" required autocomplete="new-password" data-strong class="w-full bg-light-surface-container-lowest border-2 border-light-outline rounded pl-3.5 pr-11 py-2.5 font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary">
+              <button type="button" data-toggle-password="new-password" aria-label="Afficher le mot de passe" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="confirm-password" class="font-label text-label-md text-light-on-surface">Confirmer le mot de passe *</label>
+            <div class="relative">
+              <input id="confirm-password" type="password" required autocomplete="new-password" data-match="#new-password" data-error="La confirmation ne correspond pas." class="w-full bg-light-surface-container-lowest border-2 border-light-outline rounded pl-3.5 pr-11 py-2.5 font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary">
+              <button type="button" data-toggle-password="confirm-password" aria-label="Afficher le mot de passe" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock_reset</span>
+            <span class="font-label text-label-lg">Enregistrer le mot de passe</span>
+          </button>
+        </form>
+      </section>
+
+    </div></template>
+  <script src="./js/store.js"></script>
+  <script defer src="./js/app.js"></script>
+  <script defer src="./js/spa-router.js"></script>
+</body>
+</html>

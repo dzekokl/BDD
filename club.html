@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portail Club — N7SL ENSET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="./js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@600&amp;family=Wix+Madefor+Display:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body" data-portal="club" data-default-view="mon-club">
+  <div class="n7sl-shell pb-20 lg:pb-0">
+
+    <!-- Static Desktop Sidebar -->
+    <aside class="hidden lg:flex w-72 shrink-0 n7sl-sidebar bg-light-surface-container-lowest border-r-2 border-light-outline p-6 flex-col justify-between gap-6">
+      <div class="flex flex-col gap-7">
+        <a href="./index.html" class="flex items-center gap-3 group">
+          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-11 h-11 object-contain mix-blend-multiply shrink-0">
+          <div>
+            <span class="font-display text-headline-sm text-light-on-surface block leading-none group-hover:text-light-primary">N7SL</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET · PORTAIL CLUB</span>
+          </div>
+        </a>
+        <nav aria-label="Navigation principale" class="flex flex-col gap-1.5">
+          <a href="#mon-club" data-spa-nav="mon-club" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+              <span class="font-label text-label-lg truncate">Mon Club</span>
+            </span>
+            
+          </a>
+          <a href="#nouvelle-demande" data-spa-nav="nouvelle-demande" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">add_box</span>
+              <span class="font-label text-label-lg truncate">Nouvelle demande</span>
+            </span>
+            
+          </a>
+          <a href="#bureau-club" data-spa-nav="bureau-club" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">groups</span>
+              <span class="font-label text-label-lg truncate">Bureau du club</span>
+            </span>
+            <span role="status" class="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded-full tabular-nums shrink-0"><span class="font-label text-label-md">7</span></span>
+          </a>
+          <a href="#bilans-presences" data-spa-nav="bilans-presences" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+              <span class="font-label text-label-lg truncate">Bilans &amp; Présences</span>
+            </span>
+            
+          </a>
+          <a href="#parametres" data-spa-nav="parametres" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+              <span class="font-label text-label-lg truncate">Paramètres</span>
+            </span>
+            
+          </a>
+        </nav>
+      </div>
+      <div class="flex flex-col gap-3">
+        <div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded-md flex items-center gap-3">
+          <div class="w-9 h-9 bg-light-primary text-light-on-primary border-2 border-light-outline rounded flex items-center justify-center font-label text-label-md shrink-0" data-me="initials">SE</div>
+          <div class="min-w-0">
+            <p data-me="name" class="font-label text-label-md text-light-on-surface truncate">Salma El Amrani</p>
+            <p data-me="title" class="font-body text-body-md text-light-on-surface-variant truncate">Présidente · Club GI</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="./index.html" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+            <span>Portails</span>
+          </a>
+          <a href="./auth.html" data-logout class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-error-container hover:text-light-on-error-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span>Quitter</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Static Mobile Header -->
+    <header class="n7sl-mobile-header flex lg:hidden sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 py-3 items-center justify-between gap-3">
+      <a href="./index.html" class="flex items-center gap-2.5 min-w-0">
+        <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-9 h-9 object-contain mix-blend-multiply shrink-0">
+        <div class="min-w-0">
+          <span class="font-display text-headline-sm text-light-on-surface block leading-none">N7SL</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant block truncate">Club GI · Salma El Amrani</span>
+        </div>
+      </a>
+      <a href="#nouvelle-demande" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span class="font-label text-label-md">Demande</span>
+        </a>
+    </header>
+
+    <!-- Dynamic Main Content Container -->
+    <main id="spa-main" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto flex flex-col gap-6 lg:gap-8"></main>
+
+    <!-- Static Mobile Bottom Navigation -->
+    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-5 gap-1">
+      <a href="#mon-club" data-spa-nav="mon-club" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Mon Club</span>
+      </a>
+      <a href="#nouvelle-demande" data-spa-nav="nouvelle-demande" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_box</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Demande</span>
+      </a>
+      <a href="#bureau-club" data-spa-nav="bureau-club" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Bureau</span>
+      </a>
+      <a href="#bilans-presences" data-spa-nav="bilans-presences" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Bilans</span>
+      </a>
+      <a href="#parametres" data-spa-nav="parametres" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Param.</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- SPA View Templates -->
+  <template data-view="mon-club" data-nav="mon-club" data-title="Portail Club — Club Génie Industriel — N7SL ENSET">
+    <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">
+            Club Génie Industriel
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1" data-design-text-token="body-lg">
+            Marraine : Pr. N. Benmoussa · Bureau exécutif : 7 membres · Mandat 2026–2027
+          </p>
+        </div>
+
+        <a href="#nouvelle-demande" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Nouvelle demande</span>
+        </a>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <section aria-label="Indicateurs du club" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 items-stretch">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Demandes en cours</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">2 dossiers</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">1 chez VD (VEI) · 1 chez Marraine</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Activités réalisées</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">6 événements</h2>
+          <p class="font-body text-body-md text-light-tertiary tabular-nums" data-design-text-token="body-md">450 participants au dernier forum</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Bureau du club</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">7 responsables</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Trombinoscope à jour (2026–2027)</p>
+        </article>
+      </section>
+
+      <!-- Active Requests 4-Step Tracking -->
+      <section aria-label="Suivi des demandes en cours" class="flex flex-col gap-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Suivi du circuit administratif (1 → 4)
+          </h2>
+          <span class="font-label text-label-md text-light-on-surface-variant">2 dossiers actifs</span>
+        </div>
+
+        <!-- Request 1: Step 4 -->
+        <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase tabular-nums">#ACT-2026-046 · Déposé le 03 Déc 2026</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface mt-1" data-design-text-token="headline-sm">
+                Visite Industrielle — Site OCP Jorf Lasfar
+              </h3>
+              <p class="font-body text-body-md text-light-on-surface-variant mt-0.5 tabular-nums" data-design-text-token="body-md">
+                22 Déc 2026 (08:00–18:00) · Transport universitaire · 40 étudiants
+              </p>
+            </div>
+            <span class="px-3 py-1 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm shadow-brutal-sm font-label text-label-md">
+              Étape 4 : Chez VD (VEI) &amp; SG
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="p-3 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded">
+              <span class="font-label text-label-sm block">1. Marraine</span>
+              <span class="font-label text-label-md">Validé · 04 Déc</span>
+            </div>
+            <div class="p-3 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded">
+              <span class="font-label text-label-sm block">2. Bureau ADE</span>
+              <span class="font-label text-label-md">Notifié · 05 Déc</span>
+            </div>
+            <div class="p-3 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded">
+              <span class="font-label text-label-sm block">3. Boîte &amp; Papier</span>
+              <span class="font-label text-label-md">Transmis · 06 Déc</span>
+            </div>
+            <div class="p-3 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded">
+              <span class="font-label text-label-sm block">4. VD (VEI) &amp; SG</span>
+              <span class="font-label text-label-md">En cours de visa</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Request 2: Step 1 -->
+        <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">#ACT-2026-047 · Déposé le 07 Déc 2026</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface mt-1" data-design-text-token="headline-sm">
+                Atelier Lean Manufacturing &amp; Six Sigma
+              </h3>
+              <p class="font-body text-body-md text-light-on-surface-variant mt-0.5 tabular-nums" data-design-text-token="body-md">
+                28 Déc 2026 (14:00–17:30) · Salle C12 · 45 étudiants
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" class="px-3 py-1.5 bg-light-surface-container-low text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md" data-toast="Préparation de la fiche imprimable...">
+                Imprimer fiche
+              </button>
+              <span class="px-3 py-1 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-md text-light-on-surface">
+                Étape 1 : Avis Marraine
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="p-3 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded">
+              <span class="font-label text-label-sm block">1. Marraine</span>
+              <span class="font-label text-label-md">En attente</span>
+            </div>
+            <div class="p-3 bg-light-surface-container-low border-2 border-light-outline-variant rounded text-light-on-surface-variant">
+              <span class="font-label text-label-sm block">2. Bureau ADE</span>
+              <span class="font-body text-body-md">À notifier</span>
+            </div>
+            <div class="p-3 bg-light-surface-container-low border-2 border-light-outline-variant rounded text-light-on-surface-variant">
+              <span class="font-label text-label-sm block">3. Boîte &amp; Papier</span>
+              <span class="font-body text-body-md">À déposer</span>
+            </div>
+            <div class="p-3 bg-light-surface-container-low border-2 border-light-outline-variant rounded text-light-on-surface-variant">
+              <span class="font-label text-label-sm block">4. VD (VEI) &amp; SG</span>
+              <span class="font-body text-body-md">À viser</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Recent Past Event Bilan & Presence Action -->
+      <section aria-label="Dernier bilan d&#39;activité" class="bg-light-surface-container-low border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="font-label text-label-sm text-light-tertiary uppercase">Dernière activité réalisée · 18 Nov 2026</span>
+          <h2 class="font-headline text-headline-sm text-light-on-surface mt-1" data-design-text-token="headline-sm">
+            Forum Entreprises 2026 — 450 présents · 24 photos
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            Feuille de présence (presence_forum_2026.xlsx) et album photo publiés.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="./vie-etudiante.html#presences-statistiques" class="px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
+            Présences &amp; Excel
+          </a>
+          <a href="./vie-etudiante.html#galerie-photos" class="px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
+            Galerie &amp; Bilan
+          </a>
+        </div>
+      </section>
+  </template>
+  <template data-view="nouvelle-demande" data-nav="nouvelle-demande" data-title="Portail Club — Nouvelle demande — N7SL ENSET">
+    <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <a href="#mon-club" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary hover:underline mb-2">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Retour à Mon Club</span>
+          </a>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">
+            Nouvelle demande d&#39;activité
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1" data-design-text-token="body-lg">
+            Remplissez la fiche et joignez l&#39;affiche pour notifier votre Marraine (Étape 1 du circuit).
+          </p>
+        </div>
+      </header>
+
+      <!-- Form -->
+      <form data-demo-submit="Demande transmise à votre Marraine (Étape 1)." class="flex flex-col gap-6">
+
+        <!-- Section 1: Informations générales -->
+        <section aria-label="Informations de l&#39;activité" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+            1. Détails de l&#39;activité
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="md:col-span-2 flex flex-col gap-1.5">
+              <label for="titre-activite" class="font-label text-label-md text-light-on-surface">Titre de l&#39;activité *</label>
+              <input id="titre-activite" type="text" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required minlength="5" maxlength="120" placeholder="Ex : Conférence Supply Chain 4.0">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="type-activite" class="font-label text-label-md text-light-on-surface">Catégorie *</label>
+              <select id="type-activite" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required>
+                <option value="" disabled selected>Choisir une catégorie…</option>
+                <option>Conférence / Séminaire</option>
+                <option>Atelier technique</option>
+                <option>Forum / Journée</option>
+                <option>Visite industrielle</option>
+                <option>Compétition / Sport</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="salle-souhaitee" class="font-label text-label-md text-light-on-surface">Salle ou espace souhaité *</label>
+              <select id="salle-souhaitee" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required>
+                <option value="" disabled selected>Choisir une salle…</option>
+                <option>Amphi A (250 places)</option>
+                <option>Amphi B (180 places)</option>
+                <option>Salle C12 (45 places)</option>
+                <option>Hall Principal (500 places)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="date-activite" class="font-label text-label-md text-light-on-surface">Date souhaitée *</label>
+              <input id="date-activite" type="date" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface tabular-nums focus:ring-0 focus:border-light-primary" required data-min-today placeholder="Ex : 2027-01-14">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1.5">
+                <label for="heure-debut" class="font-label text-label-md text-light-on-surface">Début *</label>
+                <input id="heure-debut" type="time" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface tabular-nums focus:ring-0 focus:border-light-primary" required placeholder="Ex : 14:00">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="heure-fin" class="font-label text-label-md text-light-on-surface">Fin *</label>
+                <input id="heure-fin" type="time" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface tabular-nums focus:ring-0 focus:border-light-primary" required data-after="#heure-debut" data-error="L'heure de fin doit être après l'heure de début." placeholder="Ex : 17:30">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="effectif-prevu" class="font-label text-label-md text-light-on-surface">Participants prévus *</label>
+              <input id="effectif-prevu" type="number" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface tabular-nums focus:ring-0 focus:border-light-primary" required min="1" max="2000" placeholder="Ex : 150">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="budget-estime" class="font-label text-label-md text-light-on-surface">Budget estimé (MAD)</label>
+              <input id="budget-estime" type="number" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface tabular-nums focus:ring-0 focus:border-light-primary" min="0" max="1000000" placeholder="Ex : 2500">
+            </div>
+
+            <div class="md:col-span-2 flex flex-col gap-1.5">
+              <label for="description-activite" class="font-label text-label-md text-light-on-surface">Objectifs &amp; Programme *</label>
+              <textarea id="description-activite" rows="3" class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:ring-0 focus:border-light-primary" required minlength="20" maxlength="1500" placeholder="Ex : Conférence animée par deux ingénieurs logistiques autour de la digitalisation des chaînes d&#39;approvisionnem…"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Logistique & Achats (Conditionnel Secrétariat Général) -->
+        <section aria-label="Besoins logistiques ou achats" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+              2. Logistique &amp; Achats (optionnel)
+            </h2>
+            <span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">
+              Active le passage au Secrétariat Général
+            </span>
+          </div>
+
+          <label class="flex items-start gap-3 p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded cursor-pointer">
+            <input id="toggle-logistique" type="checkbox" class="mt-0.5 w-4 h-4 text-light-primary border-2 border-light-outline rounded focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Cette activité nécessite du matériel, de la logistique ou un achat (bon de commande / pause café).
+            </span>
+          </label>
+
+          <div id="logistique-details">
+            <label for="detail-achats" class="block font-label text-label-md text-light-on-surface mb-1.5">Détail des besoins logistiques ou achats *</label>
+            <input id="detail-achats" type="text" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md text-light-on-surface" required minlength="5" maxlength="300" placeholder="Ex : Sonorisation Amphi A, 2 rallonges, pause café 30 personnes">
+          </div>
+        </section>
+
+        <!-- Section 3: Affiche & Notification Marraine -->
+        <section aria-label="Affiche et validation Marraine" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+            3. Affiche &amp; Envoi au Parrain
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-4 bg-light-surface-container-low border-2 border-dashed border-light-outline rounded flex flex-col items-center justify-center text-center gap-2">
+              <span class="material-symbols-outlined text-[28px] text-light-primary" aria-hidden="true">upload_file</span>
+              <p class="font-label text-label-md text-light-on-surface">Joindre l&#39;affiche officielle (PDF / PNG)</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Format A3 recommandé · Max 10 Mo</p>
+              <p id="poster-name" class="font-label text-label-sm text-light-on-surface"></p>
+              <button data-file-pick=".pdf,.png,.jpg,.jpeg" data-file-label="#poster-name" data-file-max-mb="10" type="button" class="mt-1 px-3.5 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
+                Choisir un fichier
+              </button>
+            </div>
+
+            <div class="p-4 bg-light-surface-container-low border-2 border-light-outline rounded flex flex-col justify-between gap-3">
+              <div>
+                <span class="font-label text-label-sm text-light-primary uppercase">Étape 1 · Destinataire</span>
+                <p class="font-headline text-headline-sm text-light-on-surface mt-1">Pr. N. Benmoussa</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Marraine du Club Génie Industriel</p>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant">
+                Circuit : Parrain → ADE → Réservation de salle → Vie Étudiante (puis Secrétariat Général si logistique/achat coché).
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <button type="button" data-action="print" class="inline-flex items-center gap-2 px-4 py-2.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>
+            <span>Imprimer la fiche (PDF)</span>
+          </button>
+
+          <div class="flex items-center gap-3">
+            <button type="button" class="px-4 py-2.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded font-label text-label-lg" data-toast="Brouillon enregistré localement.">
+              Enregistrer brouillon
+            </button>
+            <button data-validate-form data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none" data-toast="Demande envoyée à votre Marraine pour validation (Étape 1).">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Notifier la Marraine</span>
+            </button>
+          </div>
+        </div>
+
+      </form>
+  </template>
+  <template data-view="bureau-club" data-nav="bureau-club" data-title="Portail Club — Bureau du club — N7SL ENSET">
+    <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">
+            Bureau du club
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1" data-design-text-token="body-lg">
+            Club Génie Industriel · Mandat 2026–2027 · 7 membres du bureau exécutif
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button data-soon="Export du trombinoscope" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+            <span>Exporter trombinoscope (PDF)</span>
+          </button>
+          <button data-dialog="add-member" data-dialog-title="Ajouter au bureau du club" data-dialog-text="Le bureau exécutif est limité à 7 membres." data-dialog-poste-label="Fonction au bureau" data-dialog-postes="Président(e)|Vice-président(e)|Secrétaire général(e)|Trésorier(ère)|Resp. Communication|Resp. Logistique|Resp. Événements" data-dialog-max="7" data-dialog-count-selector="section[aria-label='Membres du bureau exécutif'] > article" data-dialog-success="Membre ajouté au bureau. Un compte lui sera attribué." data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Ajouter au bureau</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bureau Executive Cards Grid (7 members) -->
+      <section aria-label="Membres du bureau exécutif" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-primary text-light-on-primary border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">SE</div>
+              <span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Présidente</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Salma El Amrani</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">2ème année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>s.elamrani@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 61 42 18 90</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">HT</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Vice-Président</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Hamza Tazi</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">2ème année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>h.tazi@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 62 19 04 33</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">KC</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Sec. Générale</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Kenza Chraibi</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">1ère année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>k.chraibi@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 63 88 12 05</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-surface-container text-light-on-surface border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">NB</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Trésorière</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Nadia Bouzid</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">2ème année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>n.bouzid@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 64 51 77 29</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-surface-container text-light-on-surface border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">SI</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Partenariats</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Saad Idrissi</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">3ème année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>s.idrissi@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 65 90 41 12</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-surface-container text-light-on-surface border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">MA</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Communication</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Meriem Alaoui</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">2ème année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>m.alaoui@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 67 12 34 56</span>
+          </div>
+        </article>
+
+        <article class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="w-12 h-12 bg-light-surface-container text-light-on-surface border-2 border-light-outline rounded flex items-center justify-center font-display text-headline-sm shrink-0">OB</div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">Logistique</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Omar Berrada</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">1ère année CI · GI</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+            <span>o.berrada@enset-media.ac.ma</span>
+            <span class="tabular-nums">+212 6 68 45 67 89</span>
+          </div>
+        </article>
+
+      </section>
+  </template>
+  <template data-view="bilans-presences" data-nav="bilans-presences" data-title="Portail Club — Bilans &amp; Présences — N7SL ENSET">
+    <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">
+            Bilans &amp; Présences
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1" data-design-text-token="body-lg">
+            Club Génie Industriel · Suivi des bilans post-événement, émargements CSV/Excel et participation
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="./vie-etudiante.html#presences-statistiques" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change ease-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Importer CSV / Excel</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <section aria-label="Indicateurs de participation et bilans" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 items-stretch">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Bilans clôturés</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">4 / 6 activités</h2>
+          <p class="font-body text-body-md text-light-secondary" data-design-text-token="body-md">2 bilans en attente de dépôt</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Total émargements</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">1 120 présents</h2>
+          <p class="font-body text-body-md text-light-tertiary tabular-nums" data-design-text-token="body-md">450 au Forum Entreprises</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Taux de présence</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">88,4%</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Moyenne sur les listes importées</p>
+        </article>
+      </section>
+
+      <!-- Charts Row -->
+      <section aria-label="Statistiques de présence du club" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left: Attendance per Activity (7 cols) -->
+        <article class="lg:col-span-7 h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col justify-between gap-5">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+              Participants par activité (2026)
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">
+              Nombre d&#39;émargements validés via les feuilles importées
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3.5">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Forum Entreprises &amp; Stages</span>
+                <span class="font-mono text-label-md text-light-primary tabular-nums" data-design-text-token="label-md">450</span>
+              </div>
+              <div class="w-full h-4 bg-light-surface-container border-2 border-light-outline rounded-sm overflow-hidden">
+                <div class="h-full bg-light-primary" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Conférence Supply Chain 4.0</span>
+                <span class="font-mono text-label-md text-light-on-surface tabular-nums" data-design-text-token="label-md">210</span>
+              </div>
+              <div class="w-full h-4 bg-light-surface-container border-2 border-light-outline rounded-sm overflow-hidden">
+                <div class="h-full bg-light-secondary-container" style="width: 47%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Atelier Lean Six Sigma</span>
+                <span class="font-mono text-label-md text-light-on-surface tabular-nums" data-design-text-token="label-md">185</span>
+              </div>
+              <div class="w-full h-4 bg-light-surface-container border-2 border-light-outline rounded-sm overflow-hidden">
+                <div class="h-full bg-light-tertiary-container" style="width: 41%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Hackathon Logistique</span>
+                <span class="font-mono text-label-md text-light-on-surface tabular-nums" data-design-text-token="label-md">155</span>
+              </div>
+              <div class="w-full h-4 bg-light-surface-container border-2 border-light-outline rounded-sm overflow-hidden">
+                <div class="h-full bg-light-primary-container" style="width: 34%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Visite Usine Renault Tanger</span>
+                <span class="font-mono text-label-md text-light-on-surface tabular-nums" data-design-text-token="label-md">120</span>
+              </div>
+              <div class="w-full h-4 bg-light-surface-container border-2 border-light-outline rounded-sm overflow-hidden">
+                <div class="h-full bg-light-surface-variant" style="width: 27%"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right: Breakdown by Student Level (5 cols) -->
+        <article class="lg:col-span-5 h-full bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col justify-between gap-5">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+              Répartition du public
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1 text-balance" data-design-text-token="body-md">
+              Profil des participants sur l&#39;ensemble des listes CSV
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded flex items-center justify-between gap-3">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">2ème année Cycle Ingénieur</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">470 étudiants</p>
+              </div>
+              <span class="px-2.5 py-0.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">42%</span>
+            </div>
+
+            <div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded flex items-center justify-between gap-3">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">1ère année Cycle Ingénieur</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">347 étudiants</p>
+              </div>
+              <span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">31%</span>
+            </div>
+
+            <div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded flex items-center justify-between gap-3">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">3ème année Cycle Ingénieur</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">202 étudiants</p>
+              </div>
+              <span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18%</span>
+            </div>
+
+            <div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded flex items-center justify-between gap-3">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Lauréats &amp; Intervenants</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">101 invités</p>
+              </div>
+              <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">9%</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Activities Bilans & Presence Table -->
+      <!-- Activities List -->
+      <section aria-label="Activités réalisées" class="md:hidden flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Activités réalisées</h2>
+
+        <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 shadow-brutal-sm flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Forum Entreprises &amp; Stages</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">12/03/2026 · 450 présents (CSV)</p>
+            </div>
+            <span class="px-2 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm shrink-0" data-design-text-token="label-sm">Déposé</span>
+          </div>
+          <div class="pt-2 border-t-2 border-light-outline-variant flex items-center justify-end">
+            <a href="./vie-etudiante.html#presences-statistiques" class="inline-flex items-center gap-1 px-3 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bar_chart</span>
+              <span>Voir présences</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 shadow-brutal-sm flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Conférence Supply Chain 4.0</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">26/02/2026 · 210 présents (XLSX)</p>
+            </div>
+            <span class="px-2 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm shrink-0" data-design-text-token="label-sm">À déposer</span>
+          </div>
+          <div class="pt-2 border-t-2 border-light-outline-variant flex items-center justify-end">
+            <a href="#depot-bilan-photos" class="inline-flex items-center gap-1 px-3 py-1.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_document</span>
+              <span>Déposer bilan</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 shadow-brutal-sm flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Hackathon Logistique</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">30/01/2026 · Aucun fichier</p>
+            </div>
+            <span class="px-2 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm shrink-0" data-design-text-token="label-sm">À déposer</span>
+          </div>
+          <div class="pt-2 border-t-2 border-light-outline-variant flex items-center justify-end">
+            <a href="./vie-etudiante.html#presences-statistiques" class="inline-flex items-center gap-1 px-3 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span>Importer CSV</span>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <section aria-label="Liste des bilans et feuilles de présence" class="hidden md:block bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal overflow-hidden">
+        <div class="px-6 py-4 bg-light-surface-container-low border-b-2 border-light-outline flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
+              Activités réalisées — Bilans &amp; Émargements
+            </h2>
+          </div>
+          <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">6 activités</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-light-surface-container border-b-2 border-light-outline">
+                <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant uppercase">Activité</th>
+                <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant uppercase">Date</th>
+                <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant uppercase">Bilan</th>
+                <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant uppercase">Feuille de présence</th>
+                <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y-2 divide-light-outline-variant">
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-5 py-4">
+                  <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Forum Entreprises &amp; Stages</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Hall Principal &amp; Amphi A</p>
+                </td>
+                <td class="px-5 py-4 font-mono text-label-md text-light-on-surface tabular-nums">12/03/2026</td>
+                <td class="px-5 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm" data-design-text-token="label-sm">Déposé</span>
+                </td>
+                <td class="px-5 py-4 font-body text-body-md text-light-on-surface tabular-nums">450 présents · CSV</td>
+                <td class="px-5 py-4 text-right">
+                  <a href="./vie-etudiante.html#presences-statistiques" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm hover:bg-light-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bar_chart</span>
+                    <span>Présences</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-5 py-4">
+                  <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Conférence Supply Chain 4.0</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Amphithéâtre B</p>
+                </td>
+                <td class="px-5 py-4 font-mono text-label-md text-light-on-surface tabular-nums">26/02/2026</td>
+                <td class="px-5 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm" data-design-text-token="label-sm">À déposer</span>
+                </td>
+                <td class="px-5 py-4 font-body text-body-md text-light-on-surface tabular-nums">210 présents · XLSX</td>
+                <td class="px-5 py-4 text-right">
+                  <a href="./vie-etudiante.html#details-bilan-activite" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-sm" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_document</span>
+                    <span>Déposer bilan</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-5 py-4">
+                  <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Atelier Lean Six Sigma</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Salle B-204</p>
+                </td>
+                <td class="px-5 py-4 font-mono text-label-md text-light-on-surface tabular-nums">14/02/2026</td>
+                <td class="px-5 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm" data-design-text-token="label-sm">Déposé</span>
+                </td>
+                <td class="px-5 py-4 font-body text-body-md text-light-on-surface tabular-nums">185 présents · CSV</td>
+                <td class="px-5 py-4 text-right">
+                  <a href="./vie-etudiante.html#presences-statistiques" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm hover:bg-light-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bar_chart</span>
+                    <span>Présences</span>
+                  </a>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-5 py-4">
+                  <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Hackathon Logistique</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Salle Polyvalente</p>
+                </td>
+                <td class="px-5 py-4 font-mono text-label-md text-light-on-surface tabular-nums">30/01/2026</td>
+                <td class="px-5 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded-sm font-label text-label-sm" data-design-text-token="label-sm">À déposer</span>
+                </td>
+                <td class="px-5 py-4 font-body text-body-md text-light-on-surface-variant">Aucun fichier importé</td>
+                <td class="px-5 py-4 text-right">
+                  <a href="./vie-etudiante.html#presences-statistiques" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm hover:bg-light-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                    <span>Importer CSV</span>
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+  </template>
+  <template data-view="depot-bilan-photos" data-nav="bilans-presences" data-title="Portail Club — Dépôt de bilan &amp; photos — N7SL ENSET">
+    <div>
+        <a href="#bilans-presences" class="inline-flex items-center gap-2 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Retour aux bilans &amp; présences</span>
+        </a>
+      </div>
+
+      <!-- Page Header + Target Activity -->
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
+            Dépôt de bilan &amp; photos
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1 text-pretty" data-design-text-token="body-lg">
+            Forum Entreprises ENSET 2026 · 08 oct 2026 · Grand Amphi
+          </p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-md whitespace-nowrap shrink-0">
+          Bilan attendu (J+5)
+        </span>
+      </header>
+
+      <form data-demo-submit="Enregistré avec succès." class="flex flex-col gap-6">
+
+        <!-- Section 1: Synthèse post-événement -->
+        <section aria-labelledby="sec-synthese" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex items-center gap-2.5 border-b-2 border-light-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">description</span>
+            <h2 id="sec-synthese" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Compte-rendu de l&#39;activité</h2>
+          </div>
+
+          <div>
+            <label for="resume" class="block font-label text-label-md text-light-on-surface mb-1.5">Résumé du déroulement *</label>
+            <textarea id="resume" rows="3" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary" required minlength="30" maxlength="1500" placeholder="Ex : Accueil de 18 entreprises partenaires, deux tables rondes sur l&#39;industrie 4.0 et sessions de mentorat CV p…"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="points-forts" class="block font-label text-label-md text-light-on-surface mb-1.5">Points forts &amp; retombées</label>
+              <textarea id="points-forts" rows="2" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary" maxlength="1000" placeholder="Ex : 42 entretiens PFE planifiés sur place et forte participation des filières GI et GE.…"></textarea>
+            </div>
+            <div>
+              <label for="recommandations" class="block font-label text-label-md text-light-on-surface mb-1.5">Remarques logistiques</label>
+              <textarea id="recommandations" rows="2" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary" maxlength="1000" placeholder="Ex : Prévoir deux prises électriques supplémentaires dans le hall d&#39;exposition pour la prochaine édition.…"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Présences & Budget -->
+        <section aria-labelledby="sec-presences" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex items-center gap-2.5 border-b-2 border-light-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">analytics</span>
+            <h2 id="sec-presences" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Effectifs, budget &amp; émargement</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div>
+              <label for="nb-participants" class="block font-label text-label-md text-light-on-surface mb-1.5">Participants réels *</label>
+              <input id="nb-participants" type="number" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-mono text-label-lg text-light-on-surface tabular-nums" required min="0" max="100000" placeholder="Ex : 312">
+            </div>
+            <div>
+              <label for="nb-invites" class="block font-label text-label-md text-light-on-surface mb-1.5">Intervenants externes</label>
+              <input id="nb-invites" type="number" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-mono text-label-lg text-light-on-surface tabular-nums" min="0" max="100000" placeholder="Ex : 18">
+            </div>
+            <div>
+              <label for="budget-reel" class="block font-label text-label-md text-light-on-surface mb-1.5">Dépenses réelles (MAD) *</label>
+              <input id="budget-reel" type="number" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-mono text-label-lg text-light-on-surface tabular-nums" required min="0" max="1000000" placeholder="Ex : 4200">
+            </div>
+          </div>
+
+          <!-- CSV Upload -->
+          <div class="p-4 bg-light-surface-container-low border-2 border-dashed border-light-outline rounded-md flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[24px] text-light-tertiary" aria-hidden="true">upload_file</span>
+              <div>
+                <p class="font-label text-label-md text-light-on-surface">Feuille d&#39;émargement : <span id="bilan-csv-name" class="font-mono">presences_forum_2026.csv</span></p>
+                <p class="font-body text-body-md text-light-on-surface-variant">312 lignes validées · CSV ou Excel (.xlsx)</p>
+              </div>
+            </div>
+            <button data-file-pick=".csv,.xlsx,.xls" data-file-label="#bilan-csv-name" data-file-max-mb="10" type="button" class="px-3.5 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md hover:bg-light-secondary-container whitespace-nowrap">
+              Remplacer le fichier
+            </button>
+          </div>
+        </section>
+
+        <!-- Section 3: Galerie photos -->
+        <section aria-labelledby="sec-photos" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-light-outline-variant pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">photo_library</span>
+              <h2 id="sec-photos" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Photos de l&#39;activité (<span data-photo-count>3</span> / 10)</h2>
+            </div>
+            <button data-photo-add type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_a_photo</span>
+              <span>Ajouter des photos</span>
+            </button>
+          </div>
+
+          <div data-photo-grid data-photo-max="10" data-photo-min="1" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <article class="border-2 border-light-outline rounded-md overflow-hidden bg-light-surface-container-low flex flex-col">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCBeg8pX4yjlWMUsdCAVyvlSXY7opqK9NJFuOx4LkDh3UHNi3_sX6Q_D_sZsy1GAzL4ZXqTDEvlW-avBxJpvogCNvKhrTNdxv6ifPUr4TleiNnTx5GnMOybuQCVRXLN2SCPJeHhACX78XLVuVr4U5JRfIa89G93qLrwizsGqvdvoDmgRcnT541YMe7KbQ4wb9baxeywuVsZ5ORIWHMV5AEeD83VMDzOXUaYwpxT3bYnTUWCbMMfVBConQVK35k" alt="Ouverture en Grand Amphi" class="w-full h-36 object-cover border-b-2 border-light-outline">
+              <div class="p-3 flex items-center justify-between gap-2">
+                <span class="font-label text-label-sm text-light-on-surface truncate">Ouverture Grand Amphi</span>
+                <button data-photo-remove type="button" class="text-light-error hover:underline font-label text-label-sm shrink-0">Retirer</button>
+              </div>
+            </article>
+
+            <article class="border-2 border-light-outline rounded-md overflow-hidden bg-light-surface-container-low flex flex-col">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD7tloXc-wD2O-WiaY-cpwKW3AVz-2QcFY5HT1Z7yx_b-CMy8QsMQkOuwZeZLWU0j9eiY2645FCScE9WzXv9eKq7rkH0GjBF513t1iNZFbXqaD0x9LJn_IfHiJgX5-VHsqk8xdin6867bo4oAXu8cwiF0c6OdbGTrNf-mX0_VVyPhIGpYJraYPK4hjSjB3BHdMlz23zzX8T_GBEbm_6HDLn9k5d5JD2wvhQmXUVOdCnXwxXeJBJJtxKU0BpyXzimDo" alt="Table ronde entreprises" class="w-full h-36 object-cover border-b-2 border-light-outline">
+              <div class="p-3 flex items-center justify-between gap-2">
+                <span class="font-label text-label-sm text-light-on-surface truncate">Table ronde Industrie 4.0</span>
+                <button data-photo-remove type="button" class="text-light-error hover:underline font-label text-label-sm shrink-0">Retirer</button>
+              </div>
+            </article>
+
+            <article class="border-2 border-light-outline rounded-md overflow-hidden bg-light-surface-container-low flex flex-col">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAv5p2Os42z3dYM9BdTaajCEFKuCDQVrAqdncXo_LCLZNV-RGIO89PJ4bARFoXLmJVimixWAiEiOgLV7kvzu9PRL9jbyu-p_npRNdCP2XM_-eHrXNpqkZ8wEPayHi0wXd0qzCC-4PlDK-6cKDzzXBAR_RC4LSoRSj_EIPFXfLnTP5lN8ZCZrEMsm3bbCNEjKSEHZ8ilYaFlR7bDgIqzWkVXKqt1rEMFEbZ7Ptf_KJjbXkI7-CmrFgZ4FDkRnrnjo_yfCvA" alt="Stands et entretiens" class="w-full h-36 object-cover border-b-2 border-light-outline">
+              <div class="p-3 flex items-center justify-between gap-2">
+                <span class="font-label text-label-sm text-light-on-surface truncate">Stands &amp; entretiens PFE</span>
+                <button data-photo-remove type="button" class="text-light-error hover:underline font-label text-label-sm shrink-0">Retirer</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button type="button" class="px-5 py-2.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal hover:bg-light-surface-container-low font-label text-label-lg" data-toast="Brouillon enregistré localement.">
+            Enregistrer en brouillon
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none font-label text-label-lg" data-toast="Bilan et photos soumis à la Direction VEI.">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+            <span>Soumettre le bilan à la VEI</span>
+          </button>
+        </div>
+
+      </form>
+  </template>
+  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
+    <header>
+        <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
+          Paramètres &amp; notifications
+        </h1>
+        <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1 text-pretty" data-design-text-token="body-lg">
+          Gérez vos coordonnées, vos alertes du circuit de validation et votre mot de passe.
+        </p>
+      </header>
+
+      <form data-demo-submit="Enregistré avec succès." class="flex flex-col gap-6">
+
+        <!-- Section 1: Profil & Rôle -->
+        <section aria-labelledby="sec-profil" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-light-outline-variant pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">person</span>
+              <h2 id="sec-profil" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Profil &amp; rôle serveur</h2>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-light-primary text-light-on-primary border-2 border-light-outline rounded font-label text-label-sm whitespace-nowrap">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+              <span>Responsable N7SL</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="prof-nom" class="block font-label text-label-md text-light-on-surface mb-1.5">Nom affiché</label>
+              <input id="prof-nom" type="text" value="Pr. Nadia Benmoussa" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md text-light-on-surface">
+            </div>
+            <div>
+              <label for="prof-email" class="block font-label text-label-md text-light-on-surface mb-1.5">E-mail institutionnel</label>
+              <input id="prof-email" type="email" value="n.benmoussa@enset-media.ac.ma" readonly class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-mono text-label-md text-light-on-surface-variant">
+            </div>
+            <div>
+              <label for="prof-tel" class="block font-label text-label-md text-light-on-surface mb-1.5">Téléphone de contact</label>
+              <input id="prof-tel" type="tel" value="+212 6 61 42 88 10" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-mono text-label-md text-light-on-surface">
+            </div>
+            <div>
+              <label for="prof-service" class="block font-label text-label-md text-light-on-surface mb-1.5">Entité rattachée</label>
+              <input id="prof-service" type="text" value="Service Vie Estudiantine · ENSET" readonly class="w-full px-3.5 py-2.5 bg-light-surface-container-low border-2 border-light-outline rounded font-body text-body-md text-light-on-surface-variant">
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Notifications -->
+        <section aria-labelledby="sec-notifs" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-4">
+          <div class="flex items-center gap-2.5 border-b-2 border-light-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">notifications_active</span>
+            <h2 id="sec-notifs" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Préférences de notifications</h2>
+          </div>
+
+          <div class="divide-y-2 divide-light-outline-variant">
+            <label class="py-3.5 flex items-center justify-between gap-4 cursor-pointer">
+              <div>
+                <p class="font-label text-label-lg text-light-on-surface">Nouvelles demandes d&#39;activités</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Alerte immédiate dès qu&#39;un club soumet un dossier.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 text-light-primary border-2 border-light-outline rounded focus:ring-light-primary shrink-0">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-4 cursor-pointer">
+              <div>
+                <p class="font-label text-label-lg text-light-on-surface">Visas Parrain &amp; Bureau ADE</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Notification à chaque étape franchie dans le circuit à 4 niveaux.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 text-light-primary border-2 border-light-outline rounded focus:ring-light-primary shrink-0">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-4 cursor-pointer">
+              <div>
+                <p class="font-label text-label-lg text-light-on-surface">Conflits de salles &amp; créneaux</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Avertissement prioritaire en cas de chevauchement sur le Grand Amphi.</p>
+              </div>
+              <input type="checkbox" checked class="w-5 h-5 text-light-primary border-2 border-light-outline rounded focus:ring-light-primary shrink-0">
+            </label>
+
+            <label class="py-3.5 flex items-center justify-between gap-4 cursor-pointer">
+              <div>
+                <p class="font-label text-label-lg text-light-on-surface">Rappels de bilans J+5</p>
+                <p class="font-body text-body-md text-light-on-surface-variant">Relance automatique si le bilan ou la feuille CSV manque après l&#39;événement.</p>
+              </div>
+              <input type="checkbox" class="w-5 h-5 text-light-primary border-2 border-light-outline rounded focus:ring-light-primary shrink-0">
+            </label>
+          </div>
+        </section>
+
+        <!-- Section 3: Sécurité -->
+        <section aria-labelledby="sec-mdp" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-5">
+          <div class="flex items-center gap-2.5 border-b-2 border-light-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">security</span>
+            <h2 id="sec-mdp" class="font-display text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Sécurité &amp; mot de passe</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label for="mdp-actuel" class="block font-label text-label-md text-light-on-surface mb-1.5">Mot de passe actuel</label>
+              <input id="mdp-actuel" type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md">
+            </div>
+            <div>
+              <label for="mdp-nouveau" class="block font-label text-label-md text-light-on-surface mb-1.5">Nouveau mot de passe</label>
+              <input id="mdp-nouveau" type="password" placeholder="Minimum 10 caractères" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md">
+            </div>
+            <div>
+              <label for="mdp-confirm" class="block font-label text-label-md text-light-on-surface mb-1.5">Confirmation</label>
+              <input id="mdp-confirm" type="password" placeholder="Répéter le mot de passe" class="w-full px-3.5 py-2.5 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md">
+            </div>
+          </div>
+        </section>
+
+        <!-- Sécurité -->
+        <section aria-labelledby="sec-securite" class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-6 shadow-brutal flex flex-col gap-4">
+          <div class="flex items-center gap-2.5 border-b-2 border-light-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">lock</span>
+            <h2 id="sec-securite" class="font-display text-headline-sm text-light-on-surface">Sécurité du compte</h2>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="font-body text-body-md text-light-on-surface-variant">Modifiez régulièrement votre mot de passe. Il doit contenir 8 caractères minimum, avec majuscule, minuscule et chiffre.</p>
+            <button type="button" data-dialog="change-password" class="inline-flex items-center gap-2 px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm hover:bg-light-surface-container-low font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock_reset</span>
+              <span>Changer le mot de passe</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal transition-transform duration-state-change hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-brutal-none font-label text-label-lg" data-toast="Préférences et paramètres enregistrés.">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
+            <span>Enregistrer les préférences</span>
+          </button>
+        </div>
+
+      </form>
+  </template>
+
+  <script src="./js/store.js"></script>
+  <script src="./js/core-ui.js"></script>
+  <script src="./js/export.js"></script>
+  <script src="./js/views/_kit.js"></script>
+  <script src="./js/views/club-views.js"></script>
+  <script defer src="./js/app.js"></script>
+  <script defer src="./js/spa-router.js"></script>
+</body>
+</html>

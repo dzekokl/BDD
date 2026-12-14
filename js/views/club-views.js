@@ -1,0 +1,332 @@
+/* Club portal views (data-driven). */
+(function () {
+  'use strict';
+  const N = window.N7SL, K = N.kit, e = N.esc, cls = K.cls;
+  const TYPES = ['Atelier', 'Conférence', 'Forum', 'Tournoi', 'Visite', 'Événement', 'Réunion', 'Autre'];
+  const POSTES = ['Président(e)', 'Vice-président(e)', 'Secrétaire général(e)', 'Trésorier(ère)', 'Resp. Communication', 'Resp. Logistique', 'Resp. Partenariats', 'Membre du bureau'];
+  const club = (u) => N.clubs.get(u.clubId);
+  const NOTIF = { workflow: 'Circuit', revision: 'Correction', refus: 'Refus', validation: 'Validation', bilan: 'Bilan', info: 'Info' };
+  const selOpts = (list, cur, ph) => `<option value="">${e(ph || '—')}</option>${list.map((x) => `<option value="${e(x)}" ${x === cur ? 'selected' : ''}>${e(x)}</option>`).join('')}`;
+  const studentFields = (extra) => [
+    { name: 'cne', label: 'CNE', type: 'text', required: true, half: true, maxlength: 12, placeholder: 'R130012345' },
+  ].concat(extra, [
+    { name: 'name', label: 'Nom complet (si CNE inconnu)', type: 'text', half: true, maxlength: 80 },
+    { name: 'email', label: 'Email (si CNE inconnu)', type: 'email', half: true, placeholder: 'prenom.nom@enset-media.ac.ma' },
+    { name: 'filiere', label: 'Filière', type: 'select', half: true, options: N.FILIERES, placeholder: '—' },
+    { name: 'niveau', label: 'Niveau', type: 'select', half: true, options: N.NIVEAUX, placeholder: '—' },
+  ]);
+  const STUDENT_HINT = 'Si le CNE existe déjà dans le registre étudiant, les autres champs sont ignorés. Sinon, renseignez nom, e-mail, filière et niveau : la fiche sera créée.';
+  const pickSheet = K.pickSheet, reportImport = K.reportImport;
+  const MODEL = [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Fonction'], ['R130012345', 'Nom Prénom', 'nom.prenom@enset-media.ac.ma', 'Génie Informatique', '2ᵉ année', 'Membre']];
+  const field = (label, name, input, err) => `<label class="flex flex-col gap-1 font-label text-label-md">${label}${input}<span data-err="${name}" class="font-body text-label-sm text-light-on-error-container min-h-[1em]">${err ? e(err) : ''}</span></label>`;
+  const showErrors = (root, errors) => { root.querySelectorAll('[data-err]').forEach((s) => { s.textContent = (errors && errors[s.getAttribute('data-err')]) || ''; }); const first = errors && Object.keys(errors)[0]; if (first) { const el = root.querySelector(`[name="${first}"]`); if (el) el.focus(); } };
+
+  /* ---------------- mon-club ---------------- */
+  N.views.register('mon-club', (main, ctx) => {
+    const u = ctx.user, c = club(u), st = N.stats.club(u.clubId);
+    const rs = N.requests.list({ clubId: u.clubId, sort: 'date-desc' });
+    const notifs = N.notifications.list(u, { limit: 5 });
+    const rowActions = (r) => {
+      const a = [];
+      if (r.status === 'revision') a.push(K.btn('Corriger', `data-act="edit" data-id="${e(r.id)}"`, 'p', 'edit'));
+      if (r.status === 'draft') { a.push(K.btn('Modifier', `data-act="edit" data-id="${e(r.id)}"`, 's', 'edit')); a.push(K.btn('Soumettre', `data-act="submit" data-id="${e(r.id)}"`, 'p', 'send')); a.push(K.btn('Supprimer', `data-act="del" data-id="${e(r.id)}"`, 'd', 'delete')); }
+      if (r.status === 'validated' && r.date <= N.dates.todayISO()) a.push(K.btn('Déposer le bilan', `data-act="bilan" data-id="${e(r.id)}"`, 'p', 'upload_file'));
+      return a.join('');
+    };
+    const card = (r) => `<article class="${cls.card} flex flex-col gap-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="font-mono text-label-sm">#${e(r.id)}</span><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">${e(K.when(r))} · ${e(K.where(r))}</p></div>${N.ui.statusBadge(r.status)}</div>
+      ${r.status === 'revision' || r.status === 'refused' ? `<p class="p-3 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-body text-body-md"><strong>Motif :</strong> ${e(r.note)}</p>` : ''}
+      <details><summary class="font-label text-label-md cursor-pointer">Circuit de validation</summary><div class="mt-2">${K.timeline(r)}</div></details>
+      <div class="flex flex-wrap gap-2 justify-end">${rowActions(r)}</div></article>`;
+    const root = K.mount(main, K.page(c ? c.name : 'Mon club', 'Tableau de bord du club', K.btn('Nouvelle demande', 'data-act="new"', 'p', 'add_circle'),
+      K.kpis([['Dossiers en cours', String(st.active), 'dans le circuit de validation'], ['Activités validées', String(st.validated), 'à venir ou à clôturer'], ['Bilans à déposer', String(st.bilanDue), st.bilanDue ? 'activités passées sans bilan' : 'aucun en retard'], ['Activités archivées', String(st.archived), `${st.present} présences enregistrées`]])
+      + (notifs.length ? `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications récentes</h2><ul class="flex flex-col gap-1.5">${notifs.map((n) => `<li class="font-body text-body-md ${n.read[u.id] ? 'text-light-on-surface-variant' : 'text-light-on-surface font-semibold'}">${e(N.dates.ts(n.at))} — <span class="font-label text-label-sm uppercase">${e(NOTIF[n.type] || 'Info')}</span> · ${e(n.text)}</li>`).join('')}</ul><div class="mt-3">${K.btn('Tout marquer comme lu', 'data-act="read"', 'sm')}</div></section>` : '')
+      + `<section class="flex flex-col gap-4"><h2 class="font-headline text-headline-md">Mes dossiers</h2>${rs.length ? rs.map(card).join('') : N.ui.emptyState('Aucun dossier. Créez votre première demande d\'activité.', 'event_note')}</section>`));
+    K.on(root, {
+      new: () => ctx.go('nouvelle-demande', {}),
+      edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
+      bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
+      read: () => { N.notifications.markRead(u); ctx.refresh(); },
+      submit: (b) => { const r = N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à la marraine / au parrain.')) { N.ui.updateBadges(); ctx.refresh(); } },
+      del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, () => { const r = N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
+    });
+  });
+
+  /* ---------------- nouvelle-demande ---------------- */
+  N.views.register('nouvelle-demande', (main, ctx) => {
+    const u = ctx.user;
+    const ex = ctx.params.id ? N.requests.get(ctx.params.id) : null;
+    if (ex && (ex.clubId !== u.clubId || !['draft', 'revision'].includes(ex.status))) { N.toast('Ce dossier n\'est plus modifiable.', 'error'); ctx.go('mon-club', {}); return; }
+    const v = ex || { type: 'Atelier', roomWishId: '', place: '', attendance: '', budget: '', endDate: '', audience: '', objectives: '', speakers: '', logistics: { needed: false, detail: '' } };
+    const roomOpts = N.rooms.list({ available: true }).concat(v.roomWishId && !N.rooms.list({ available: true }).some((r) => r.id === v.roomWishId) ? [N.rooms.get(v.roomWishId)].filter(Boolean) : []);
+    const opt = (list, cur) => list.map((x) => `<option value="${e(x.id || x)}" ${(x.id || x) === cur ? 'selected' : ''}>${e(x.label || x)}</option>`).join('');
+    const I = (n, t, val, extra) => `<input name="${n}" type="${t}" value="${e(val == null ? '' : val)}" ${extra || ''} class="${cls.input}">`;
+    const root = K.mount(main, K.page(ex ? 'Corriger la demande' : 'Nouvelle demande d\'activité', ex ? `Dossier #${ex.id}` : 'Renseignez le dossier : il sera transmis à votre marraine / parrain', '', `
+      ${ex && ex.status === 'revision' && ex.note ? `<p class="p-3 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-body text-body-md"><strong>Motif de la demande de correction :</strong> ${e(ex.note)}</p>` : ''}
+      <form data-f="req" class="${cls.card} grid grid-cols-1 md:grid-cols-2 gap-4" novalidate>
+        <div class="md:col-span-2">${field('Titre de l\'activité *', 'title', I('title', 'text', v.title, 'maxlength="120" required'))}</div>
+        ${field('Type d\'activité *', 'type', `<select name="type" class="${cls.input}">${opt(TYPES, v.type)}</select>`)}
+        ${field('Participants attendus *', 'attendance', I('attendance', 'number', v.attendance, 'min="1" max="2000" required'))}
+        ${field('Date de début *', 'date', I('date', 'date', v.date, `min="${N.dates.todayISO()}" required`))}
+        ${field('Date de fin (activité sur plusieurs jours)', 'endDate', I('endDate', 'date', v.endDate && v.endDate !== v.date ? v.endDate : '', `min="${N.dates.todayISO()}"`))}
+        ${field('Budget estimé (MAD)', 'budget', I('budget', 'number', v.budget, 'min="0" step="50"'))}
+        ${field('Public cible', 'audience', I('audience', 'text', v.audience, 'maxlength="100" placeholder="Ex. étudiants de 2ᵉ année"'))}
+        ${field('Début *', 'start', I('start', 'time', v.start, 'required'))}
+        ${field('Fin *', 'end', I('end', 'time', v.end, 'required'))}
+        ${field('Salle souhaitée', 'roomWishId', `<select name="roomWishId" class="${cls.input}"><option value="">— Autre lieu (préciser) —</option>${opt(roomOpts, v.roomWishId)}</select>`)}
+        ${field('Autre lieu (si pas de salle)', 'place', I('place', 'text', v.place, 'maxlength="120"'))}
+        <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
+        <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
+        <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
+        <div class="md:col-span-2">${field('Intervenants / invités', 'speakers', `<textarea name="speakers" rows="2" maxlength="600" class="${cls.input}" placeholder="Noms, fonctions, organismes">${e(v.speakers || '')}</textarea>`)}</div>
+        <label class="md:col-span-2 flex items-center gap-3 font-body text-body-md"><input type="checkbox" name="logNeeded" ${v.logistics && v.logistics.needed ? 'checked' : ''}> Besoin logistique / achats (validé par le Secrétariat Général)</label>
+        <div data-log class="md:col-span-2 ${v.logistics && v.logistics.needed ? '' : 'hidden'}">${field('Détail des besoins logistiques *', 'logistics', I('logDetail', 'text', v.logistics && v.logistics.detail, 'maxlength="300"'))}</div>
+        <div class="md:col-span-2 flex flex-wrap justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}${!ex || ex.status === 'draft' ? K.btn('Enregistrer en brouillon', 'data-act="draft"', 's', 'save') : ''}<button type="submit" class="${cls.p}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span><span>${ex && ex.status === 'revision' ? 'Corriger et renvoyer' : 'Soumettre la demande'}</span></button></div>
+      </form>`));
+    const f = root.querySelector('form');
+    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, logistics: { needed: !!fd.logNeeded, detail: fd.logDetail || '' } }; };
+    const avail = () => {
+      const d = data(), el = root.querySelector('[data-avail]');
+      if (!d.roomWishId || !d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) { el.textContent = ''; return; }
+      const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
+      let c = [];
+      for (let i = 0; i < days.length && !c.length; i++) c = N.bookings.conflicts(d.roomWishId, days[i], d.start, d.end, ex && ex.id);
+      el.className = 'md:col-span-2 font-body text-body-md ' + (c.length ? 'text-light-on-error-container' : 'text-light-secondary');
+      el.textContent = c.length ? `⚠ La salle est déjà occupée sur ce créneau (${c[0].reason || 'réservation'} ${N.dates.short(c[0].date)} ${c[0].start}–${c[0].end}). La Vie Étudiante arbitrera.` : '✓ Aucune réservation connue sur ce créneau.';
+    };
+    f.addEventListener('input', avail); f.addEventListener('change', avail); avail();
+    f.logNeeded.addEventListener('change', () => root.querySelector('[data-log]').classList.toggle('hidden', !f.logNeeded.checked));
+    const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
+    f.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (ex) { const r = N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
+      else finish(N.requests.create(u.clubId, data(), u), 'Demande soumise à votre marraine / parrain.');
+    });
+    K.on(root, {
+      cancel: () => ctx.go('mon-club', {}),
+      draft: () => { const r = ex ? N.requests.update(ex.id, data(), u) : N.requests.create(u.clubId, data(), u, { draft: true }); finish(r, 'Brouillon enregistré.'); },
+    });
+  });
+
+  /* ---------------- bureau-club (bureau · adhérents · historique) ---------------- */
+  N.views.register('bureau-club', (main, ctx) => {
+    const u = ctx.user, c = club(u);
+    const tab = ['bureau', 'membres', 'historique'].includes(ctx.params.tab) ? ctx.params.tab : 'bureau';
+    const b = c.bureau || [];
+    const members = N.adhesions.list({ clubId: u.clubId, status: 'active' });
+    const hist = N.clubs.bureauHistory(u.clubId);
+    const right = tab === 'bureau' ? `${K.btn('Trombinoscope PDF', 'data-act="pdf"', 's', 'picture_as_pdf')}${K.btn('Ajouter un membre du bureau', 'data-act="add"', 'p', 'person_add')}`
+      : tab === 'membres' ? `${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload')}${K.btn('Ajouter un adhérent', 'data-act="member"', 'p', 'group_add')}` : '';
+    const bureauTable = K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat', ''], b.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—'), e(m.email), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`), m.userId === u.id ? '<span class="font-label text-label-sm">Vous</span>' : K.btn('Mettre fin', `data-act="rm" data-id="${e(m.id)}"`, 'sm', 'person_remove')]), 'Le bureau est vide.');
+    const memberRow = (a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e([a.filiere, a.niveau].filter(Boolean).join(' · ') || '—'), e(a.fonction || 'Membre'), e(N.dates.short(a.date)), `<div class="flex flex-wrap gap-2">${K.btn('Fonction', `data-act="fn" data-id="${e(a.id)}" data-v="${e(a.fonction || '')}"`, 'sm', 'edit')}${K.btn('Retirer', `data-act="leave" data-id="${e(a.id)}"`, 'sm', 'person_remove')}</div>`];
+    const body = tab === 'bureau' ? bureauTable
+      : tab === 'membres' ? `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher un adhérent" placeholder="Rechercher (nom, CNE, email)…" class="${cls.input} max-w-xs"><span data-count class="font-label text-label-md text-light-on-surface-variant"></span></div><div data-members></div>`
+      : K.table(['Nom', 'CNE', 'Poste', 'Année', 'Début', 'Fin'], hist.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e(m.year || '—'), e(N.dates.short(m.start)), e(m.end ? N.dates.short(m.end) : '—')]), 'Aucun mandat terminé.');
+    const root = K.mount(main, K.page('Bureau & adhérents', `${c.name} · bureau ${b.length}/${N.clubs.BUREAU_MAX} · ${c.memberCount} adhérent(s)`, right, K.tabs([['bureau', `Bureau (${b.length})`], ['membres', `Adhérents (${c.memberCount})`], ['historique', 'Historique des mandats']], tab) + body));
+    root.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => ctx.go('bureau-club', { tab: t.dataset.tab })));
+    if (tab === 'membres') {
+      const box = root.querySelector('[data-members]');
+      const draw = (q) => {
+        const l = q ? members.filter((a) => `${a.name} ${a.cne} ${a.email}`.toLowerCase().includes(q)) : members;
+        box.innerHTML = K.table(['Nom', 'CNE', 'Filière · niveau', 'Fonction', 'Adhésion', ''], l.map(memberRow), 'Aucun adhérent. Importez une liste ou ajoutez un adhérent par son CNE.');
+        root.querySelector('[data-count]').textContent = `${l.length} / ${members.length}`;
+      };
+      root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
+      draw('');
+    }
+    K.on(root, {
+      add: () => N.openDialog({ title: 'Ajouter un membre du bureau', icon: 'person_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'poste', label: 'Poste', type: 'select', required: true, half: true, options: POSTES }]),
+        onSubmit(v) { const r = N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, poste: v.poste }, u); if (!r.ok) return { error: r.error }; N.toast('Membre du bureau ajouté.', 'success'); ctx.refresh(); } }),
+      rm: (el) => N.ui.ask({ title: 'Mettre fin au mandat ?', text: 'Le mandat est conservé dans l’historique ; la personne reste adhérente du club.', submit: 'Mettre fin', danger: true }, () => { const r = N.clubs.removeBureauMember(u.clubId, el.dataset.id, u); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }),
+      pdf: () => N.export.pdf({ title: `Trombinoscope — ${c.name}`, subtitle: `Bureau du club · ${b.length} membre(s)`, filename: 'trombinoscope-' + c.id, columns: ['Nom', 'CNE', 'Poste', 'Filière', 'Email'], rows: b.map((m) => [m.name, m.cne, m.poste, m.filiere, m.email]) }),
+      member: () => N.openDialog({ title: 'Ajouter un adhérent', icon: 'group_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'fonction', label: 'Fonction (optionnel)', type: 'text', half: true, maxlength: 60 }]),
+        onSubmit(v) { const r = N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
+      leave: (el) => N.ui.ask({ title: 'Retirer cet adhérent ?', text: 'Son adhésion est terminée (conservée dans l’historique).', submit: 'Retirer', danger: true }, () => { const r = N.adhesions.leave(el.dataset.id, u); if (r.ok) { N.toast('Adhésion terminée.', 'success'); ctx.refresh(); } return r; }),
+      fn: (el) => N.openDialog({ title: 'Fonction de l’adhérent', icon: 'edit', submitLabel: 'Enregistrer', fields: [{ name: 'fonction', label: 'Fonction', type: 'text', value: el.dataset.v, maxlength: 60 }], onSubmit(v) { const r = N.adhesions.update(el.dataset.id, { fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Fonction mise à jour.', 'success'); ctx.refresh(); } }),
+      model: () => N.export.csv('modele-adherents', MODEL),
+      export: () => N.export.csv(`adherents-${c.id}`, [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Fonction', 'Adhésion']].concat(members.map((a) => [a.cne, a.name, a.email, a.filiere, a.niveau, a.fonction, a.date]))),
+      import: () => pickSheet((rows) => { const r = N.adhesions.importRows(u.clubId, rows, u); reportImport('Import des adhérents', `${r.added} adhérent(s) ajouté(s) dont ${r.created} nouvelle(s) fiche(s) étudiant`, r.errors); ctx.refresh(); }),
+    });
+  });
+
+  /* ---------------- bilans-presences (liste + gestion d'une activité) ---------------- */
+  N.views.register('bilans-presences', (main, ctx) => {
+    const u = ctx.user;
+    const rs = N.requests.list({ clubId: u.clubId, status: ['validated', 'archived'], sort: 'date-desc' });
+    const today = N.dates.todayISO();
+    const cur = ctx.params.id ? rs.find((r) => r.id === ctx.params.id) : null;
+    if (cur) return activityManager(main, ctx, cur);
+    const root = K.mount(main, K.page('Bilans & présences', 'Activités validées : pointage des étudiants, prix, documents et bilan', '', K.table(['Activité', 'Date', 'Statut', 'Présents identifiés', 'Participants réels', 'Bilan', ''], rs.map((r) => {
+      const att = N.participation.list(r.id);
+      const present = att.filter((a) => a.present).length;
+      const past = r.date <= today;
+      return [`<strong>${e(r.title)}</strong>`, e(r.endDate && r.endDate > r.date ? `${N.dates.short(r.date)} → ${N.dates.short(r.endDate)}` : N.dates.short(r.date)), N.ui.statusBadge(r.status, true), att.length ? `${present} / ${att.length}` : '—', r.bilan && r.bilan.submittedAt ? String(r.bilan.participants) : '—', r.status === 'archived' ? 'Déposé' : past ? '<span class="font-label text-label-md text-light-on-error-container">À déposer</span>' : 'Après l\'activité',
+        `<div class="flex flex-wrap gap-2">${K.btn('Gérer', `data-act="open" data-id="${e(r.id)}"`, 'sm', 'fact_check')}${past && r.status === 'validated' ? K.btn('Déposer le bilan', `data-act="bilan" data-id="${e(r.id)}"`, 'sm', 'upload_file') : ''}</div>`];
+    }), 'Aucune activité validée pour le moment.')));
+    K.on(root, { open: (b) => ctx.go('bilans-presences', { id: b.dataset.id }), bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }) });
+  });
+
+  function activityManager(main, ctx, r) {
+    const u = ctx.user, today = N.dates.todayISO();
+    const tab = ['presences', 'prix', 'documents'].includes(ctx.params.tab) ? ctx.params.tab : 'presences';
+    const past = r.date <= today;
+    const att = N.participation.list(r.id);
+    const sum = N.stats.attendance({ requestId: r.id });
+    const members = N.adhesions.list({ clubId: u.clubId, status: 'active' });
+    const kp = K.kpis([['Étudiants pointés', String(att.length), 'registre nominatif (CNE)'], ['Présents', String(sum.present), Object.keys(sum.byNiveau).map((k) => `${k} : ${sum.byNiveau[k]}`).join(' · ') || 'aucun'], ['Absents', String(sum.absent), 'inscrits non présents'], ['Participants réels', r.bilan && r.bilan.submittedAt ? String(r.bilan.participants) : '—', r.bilan && r.bilan.submittedAt ? 'déclarés dans le bilan' : 'renseignés au dépôt du bilan']]);
+    let body = '';
+    if (tab === 'presences') {
+      body = !past ? N.ui.emptyState('Le pointage est ouvert à partir du jour de l’activité.', 'schedule')
+        : `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher (nom, CNE)…" class="${cls.input} max-w-xs">${K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload')}${K.btn('Pointer par CNE', 'data-act="byc"', 's', 'badge')}${K.btn('Charger les adhérents', 'data-act="load"', 's', 'groups')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}</div><div data-att></div>`;
+    } else if (tab === 'prix') {
+      const pz = N.prizes.list({ requestId: r.id });
+      body = `<div class="flex justify-end">${K.btn('Ajouter un prix', 'data-act="pz"', 'p', 'emoji_events')}</div>` + K.table(['Rang', 'Prix', 'Lauréat', 'Montant', ''], pz.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—', K.btn('Supprimer', `data-act="pzrm" data-id="${e(p.id)}"`, 'sm', 'delete')]), 'Aucun prix décerné pour cette activité.');
+    } else {
+      const docs = N.documents.list({ requestId: r.id });
+      const types = Object.keys(N.DOC_TYPES).filter((k) => k !== 'autorisation');
+      body = `<div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-2 font-label text-label-md">Type<select data-doctype class="${cls.input} w-auto">${types.map((k) => `<option value="${k}">${e(N.DOC_TYPES[k])}</option>`).join('')}</select></label>${K.btn('Téléverser un document', 'data-act="up"', 'p', 'upload_file')}<span class="font-body text-label-sm text-light-on-surface-variant">PDF, images, Office — 10 Mo max. Un nouveau dépôt du même type crée une nouvelle version.</span></div>` + K.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], K.docsRows(docs, { remove: true }), 'Aucun document pour cette activité.');
+    }
+    const right = `${K.btn('Retour', 'data-act="back"', 's', 'arrow_back')}${r.status === 'validated' && past ? K.btn('Déposer le bilan', 'data-act="bilan"', 'p', 'upload_file') : ''}`;
+    const root = K.mount(main, K.page(r.title, `${K.when(r)} · ${K.where(r)}`, right, kp + K.tabs([['presences', 'Présences'], ['prix', 'Prix'], ['documents', 'Documents']], tab) + body));
+    root.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => ctx.go('bilans-presences', { id: r.id, tab: t.dataset.tab })));
+    if (tab === 'presences' && past) {
+      const box = root.querySelector('[data-att]');
+      const draw = (q) => {
+        const l = q ? att.filter((a) => `${a.name} ${a.cne}`.toLowerCase().includes(q)) : att;
+        box.innerHTML = K.table(['Nom', 'CNE', 'Filière', 'Niveau', 'Statut', ''], l.map((a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e(a.filiere || '—'), e(a.niveau || '—'), a.present ? '<span class="font-label text-label-md text-light-secondary">Présent</span>' : '<span class="font-label text-label-md text-light-on-error-container">Absent</span>', `<div class="flex flex-wrap gap-2">${K.btn(a.present ? 'Marquer absent' : 'Marquer présent', `data-act="tg" data-id="${e(a.studentId)}" data-p="${a.present ? 0 : 1}"`, 'sm', a.present ? 'person_off' : 'how_to_reg')}${K.btn('Retirer', `data-act="prm" data-id="${e(a.studentId)}"`, 'sm', 'delete')}</div>`]), 'Aucun étudiant pointé. Importez une liste, pointez par CNE ou chargez les adhérents du club.');
+      };
+      root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
+      draw('');
+    }
+    const after = (res, msg) => { if (N.ui.report(res, msg)) ctx.refresh(); };
+    K.on(root, {
+      back: () => ctx.go('bilans-presences', {}),
+      bilan: () => ctx.go('depot-bilan-photos', { id: r.id }),
+      tg: (b) => after(N.participation.set(r.id, b.dataset.id, b.dataset.p === '1', u)),
+      prm: (b) => after(N.participation.remove(r.id, b.dataset.id, u)),
+      import: () => pickSheet((rows) => { const res = N.participation.importRows(r.id, rows, u); if (!res.ok) { N.toast(res.error, 'error'); return; } reportImport('Import des présences', `${res.matched} étudiant(s) pointé(s)`, res.unmatched.map((x) => ({ line: x.line, cne: x.cne || x.email, error: 'étudiant inconnu du registre' }))); ctx.refresh(); }),
+      byc: () => N.openDialog({ title: 'Pointer un étudiant', icon: 'badge', submitLabel: 'Pointer', fields: [{ name: 'cne', label: 'CNE', type: 'text', required: true, maxlength: 12 }, { name: 'p', label: 'Présent', type: 'checkbox', checked: true }],
+        onSubmit(v) { const res = N.participation.importRows(r.id, [{ cne: v.cne, present: !!v.p }], u); if (!res.ok) return { error: res.error }; if (!res.matched) return { error: 'CNE inconnu du registre étudiant.' }; N.toast('Étudiant pointé.', 'success'); ctx.refresh(); } }),
+      load: () => { const have = new Set(att.map((a) => a.studentId)); const rows = members.filter((m) => !have.has(m.studentId)).map((m) => ({ cne: m.cne, present: false })); if (!rows.length) { N.toast('Tous les adhérents sont déjà dans la liste.', 'info'); return; } after(N.participation.importRows(r.id, rows, u), `${rows.length} adhérent(s) ajouté(s) (absents par défaut) : pointez les présents.`); },
+      export: () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(att.map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))),
+      model: () => N.export.csv('modele-presences', [['CNE', 'Présent'], ['R130012345', 'Oui']]),
+      pz: () => N.openDialog({ title: 'Ajouter un prix', icon: 'emoji_events', submitLabel: 'Ajouter', fields: [
+        { name: 'title', label: 'Intitulé', type: 'text', required: true, minlength: 3, maxlength: 100 },
+        { name: 'rank', label: 'Rang', type: 'number', half: true, min: 1 }, { name: 'amount', label: 'Montant (MAD)', type: 'number', half: true, min: 0 },
+        { name: 'cne', label: 'CNE du lauréat (optionnel)', type: 'text', maxlength: 12 }, { name: 'description', label: 'Description', type: 'textarea', maxlength: 300 }],
+      onSubmit(v) { const res = N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
+      pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, () => { const res = N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
+      up: () => {
+        const type = root.querySelector('[data-doctype]').value;
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+        inp.addEventListener('change', async () => {
+          const f = inp.files[0]; if (!f) return;
+          if (f.size > 10 * 1024 * 1024) { N.toast('Fichier trop volumineux (10 Mo max).', 'error'); return; }
+          const meta = await N.files.put(f, { kind: 'document' });
+          const res = N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+          if (!res.ok) { N.files.remove(meta.id); N.toast(res.error, 'error'); return; }
+          N.toast(`Document déposé (version ${res.document.version}).`, 'success'); ctx.refresh();
+        });
+        inp.click();
+      },
+    });
+  }
+
+  /* ---------------- depot-bilan-photos ---------------- */
+  N.views.register('depot-bilan-photos', (main, ctx) => {
+    const u = ctx.user, today = N.dates.todayISO();
+    const due = N.requests.list({ clubId: u.clubId, status: 'validated' }).filter((r) => r.date <= today);
+    const cur = due.find((r) => r.id === ctx.params.id) || due[0];
+    if (!cur) { K.mount(main, K.page('Déposer un bilan', 'Compte rendu et photos de l\'activité', '', N.ui.emptyState('Aucune activité validée en attente de bilan.', 'task_alt'))); return; }
+    const att = cur.bilan && cur.bilan.attendance;
+    const identified = N.participation.list(cur.id).filter((p) => p.present).length;
+    const pre = cur.bilan || {};
+    const photos = [];
+    const root = K.mount(main, K.page('Déposer un bilan', 'Compte rendu et photos de l\'activité', '', `
+      <form data-f="bilan" class="${cls.card} grid grid-cols-1 md:grid-cols-2 gap-4" novalidate>
+        <div class="md:col-span-2">${field('Activité *', 'id', `<select name="id" class="${cls.input}">${due.map((r) => `<option value="${e(r.id)}" ${r.id === cur.id ? 'selected' : ''}>${e(r.title)} — ${e(N.dates.short(r.date))}</option>`).join('')}</select>`)}</div>
+        ${field('Participants réels *', 'participants', `<input name="participants" type="number" min="0" value="${att ? att.count : (identified || '')}" class="${cls.input}" required>`)}
+        ${field('Nombre d\'invités / intervenants', 'guests', `<input name="guests" type="number" min="0" value="0" class="${cls.input}">`)}
+        ${field('Budget réel dépensé (MAD) *', 'budgetReal', `<input name="budgetReal" type="number" min="0" step="10" class="${cls.input}" required>`)}
+        <p class="font-body text-body-md self-end">Budget prévu : ${e(N.money(cur.budget))}${identified ? ` · ${identified} présent(s) pointé(s) au registre` : ''} · <a href="#bilans-presences?id=${e(cur.id)}" class="underline">Gérer les présences et les prix</a></p>
+        <div class="md:col-span-2">${field('Résumé * (30 caractères minimum)', 'summary', `<textarea name="summary" rows="4" maxlength="2000" class="${cls.input}">${e(pre.summary || '')}</textarea>`)}</div>
+        ${field('Points forts', 'strengths', `<textarea name="strengths" rows="2" maxlength="800" class="${cls.input}"></textarea>`)}
+        ${field('Difficultés rencontrées', 'difficulties', `<textarea name="difficulties" rows="2" maxlength="800" class="${cls.input}"></textarea>`)}
+        <div class="md:col-span-2 flex flex-col gap-2"><span class="font-label text-label-md">Photos * (JPEG/PNG/WebP, 8 Mo max chacune)</span>
+          <div class="flex flex-wrap items-center gap-3">${K.btn('Ajouter des photos', 'data-act="pick"', 's', 'add_a_photo')}<span data-err="photos" class="font-body text-label-sm text-light-on-error-container"></span></div>
+          <div data-thumbs class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div></div>
+        <div class="md:col-span-2 flex justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}<button type="submit" class="${cls.p}">Déposer le bilan</button></div>
+      </form>`));
+    const f = root.querySelector('form');
+    f.id.addEventListener('change', () => ctx.go('depot-bilan-photos', { id: f.id.value }));
+    const thumbs = root.querySelector('[data-thumbs]');
+    const draw = async () => {
+      thumbs.innerHTML = '';
+      for (const p of photos) {
+        const url = await N.files.url(p.id); const d = document.createElement('div'); d.className = 'relative border-2 border-light-outline rounded overflow-hidden';
+        d.innerHTML = `<img alt="${e(p.name)}" src="${e(url || '')}" class="w-full h-24 object-cover"><button type="button" data-rm="${e(p.id)}" aria-label="Retirer la photo" class="absolute top-1 right-1 bg-light-surface-container-lowest border-2 border-light-outline rounded px-1.5 font-label text-label-sm">✕</button>`;
+        thumbs.appendChild(d);
+      }
+    };
+    thumbs.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rm]'); if (!b) return; const i = photos.findIndex((p) => p.id === b.dataset.rm); if (i >= 0) { N.files.remove(photos[i].id); photos.splice(i, 1); draw(); } });
+    K.on(root, {
+      cancel: () => ctx.go('bilans-presences', {}),
+      pick: () => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.multiple = true;
+        inp.addEventListener('change', async () => {
+          for (const file of Array.from(inp.files)) {
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { N.toast(`« ${file.name} » : format non accepté.`, 'error'); continue; }
+            if (file.size > 8 * 1024 * 1024) { N.toast(`« ${file.name} » dépasse 8 Mo.`, 'error'); continue; }
+            if (photos.length >= 12) { N.toast('12 photos maximum.', 'error'); break; }
+            photos.push(await N.files.put(file, { kind: 'photo' }));
+          }
+          root.querySelector('[data-err=photos]').textContent = ''; draw();
+        });
+        inp.click();
+      },
+    });
+    f.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const fd = Object.fromEntries(new FormData(f).entries());
+      const r = N.workflow.submitBilan(cur.id, u, { summary: fd.summary, strengths: fd.strengths, difficulties: fd.difficulties, participants: fd.participants, guests: fd.guests, budgetReal: fd.budgetReal, photos: photos.slice(), attendance: att || undefined });
+      if (!r.ok) { showErrors(root, r.errors); N.toast(r.error, 'error'); return; }
+      N.toast('Bilan déposé. Activité archivée.', 'success'); ctx.go('bilans-presences', {});
+    });
+  });
+
+  N.views.register('parametres', (main, ctx) => {
+    K.profile(main, ctx);
+    const u = ctx.user, c = club(u);
+    if (!c) return;
+    const root = main.firstElementChild;
+    const sec = document.createElement('section');
+    sec.className = `${cls.card} flex flex-col gap-4`;
+    sec.innerHTML = `<h2 class="font-headline text-headline-sm">Profil du club</h2>
+      <div class="flex flex-wrap items-center gap-4"><div data-logo class="w-20 h-20 border-2 border-light-outline rounded-md bg-light-surface-container flex items-center justify-center font-headline text-headline-md overflow-hidden">${e(c.short || '')}</div><div class="flex flex-wrap gap-2">${K.btn('Changer le logo', 'data-act="logo"', 'sm', 'add_photo_alternate')}${c.logo ? K.btn('Retirer', 'data-act="logo-rm"', 'sm', 'delete') : ''}</div></div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${K.box('Club', c.name)}${K.box('Sigle', c.short || '—')}${K.box('Domaine', c.category || '—')}${K.box('Créé le', N.dates.short(c.createdAt))}</div>
+      <form data-f="club" class="grid grid-cols-1 md:grid-cols-2 gap-4" novalidate>
+        <label class="flex flex-col gap-1 font-label text-label-md">E-mail du club<input name="email" type="email" maxlength="100" value="${e(c.email || '')}" class="${cls.input}" placeholder="club@enset-media.ac.ma"></label>
+        <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Description<textarea name="description" rows="3" maxlength="600" class="${cls.input}">${e(c.description || '')}</textarea></label>
+        <div class="md:col-span-2 flex justify-end"><button type="submit" class="${cls.p}">Enregistrer le club</button></div></form>`;
+    root.insertBefore(sec, root.children[2] || null);
+    if (c.logo) N.files.url(c.logo).then((url) => { if (url) sec.querySelector('[data-logo]').innerHTML = `<img alt="Logo du club" src="${e(url)}" class="w-full h-full object-cover">`; });
+    K.on(sec, {
+      logo: () => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp';
+        inp.addEventListener('change', async () => {
+          const f = inp.files[0]; if (!f) return;
+          if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
+          const meta = await N.files.put(f, { kind: 'logo', maxDim: 400 });
+          if (c.logo) N.files.remove(c.logo);
+          if (N.ui.report(N.clubs.update(c.id, { logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
+        });
+        inp.click();
+      },
+      'logo-rm': () => { if (c.logo) N.files.remove(c.logo); if (N.ui.report(N.clubs.update(c.id, { logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
+    });
+    sec.querySelector('[data-f=club]').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      if (N.ui.report(N.clubs.update(c.id, { email: f.email.value.trim(), description: f.description.value.trim() }, u), 'Club mis à jour.')) ctx.refresh();
+    });
+  });
+})();

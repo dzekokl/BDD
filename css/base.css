@@ -1,0 +1,88 @@
+/* ==========================================================================
+   N7SL — Base Styles & Typography Helpers
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--n7sl-surface);
+  color: var(--n7sl-on-surface);
+  font-family: var(--n7sl-font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.font-mono {
+  font-family: var(--n7sl-font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--n7sl-primary);
+  outline-offset: 2px;
+}
+
+/* Subtle Neo-Brutalist Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--n7sl-surface-container);
+  border-left: 2px solid var(--n7sl-outline-variant);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--n7sl-outline-variant);
+  border: 2px solid var(--n7sl-outline);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--n7sl-on-surface-variant);
+}
+
+@media print {
+  aside,
+  nav,
+  .n7sl-mobile-header,
+  .n7sl-mobile-bottom-nav,
+  .n7sl-no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .shadow-brutal,
+  .shadow-brutal-sm {
+    box-shadow: none !important;
+  }
+}

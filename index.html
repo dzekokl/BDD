@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>N7SL SPA — Portails des Activités Parauniversitaires ENSET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="./js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@600&amp;family=Wix+Madefor+Display:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 sm:px-8 py-4">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-11 h-11 object-contain mix-blend-multiply shrink-0">
+          <div>
+            <span class="font-display text-headline-sm text-light-on-surface block leading-none">N7SL · SPA</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET MOHAMMEDIA · PORTAILS UNIFIÉS</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="./public.html" class="n7sl-pressable inline-flex items-center gap-2 px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
+            <span>Agenda public</span>
+          </a>
+          <a href="./auth.html" class="n7sl-pressable inline-flex items-center gap-2 px-4 py-2 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span>Connexion</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-8 flex flex-col gap-8">
+      <section class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-6 sm:p-8 shadow-brutal">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm uppercase mb-3">
+          Architecture SPA · Navigation instantanée sans rechargement
+        </span>
+        <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">
+          Portails N7SL — Version SPA
+        </h1>
+        <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-2 max-w-2xl">
+          Chaque portail est regroupé dans un seul fichier HTML : la barre latérale et la navigation mobile restent fixes pendant que seul le contenu principal et l'état actif changent dynamiquement via JavaScript.
+        </p>
+      </section>
+
+      <section aria-label="Portails N7SL" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <a href="./club.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase">club.html · 6 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Portail Club</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">groups</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Mon Club, Nouvelle demande, Bureau du club, Bilans &amp; Présences, Dépôt de bilan.</p>
+        </a>
+
+        <a href="./vie-etudiante.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase">vie-etudiante.html · 18 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Vie Étudiante &amp; Admin</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">admin_panel_settings</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Tableau de bord, Boîte d'activités, Salles, Clubs/ADE/Parrains, Comptes &amp; Archives.</p>
+        </a>
+
+        <a href="./ade.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase">ade.html · 4 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Bureau ADE</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">campaign</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Demandes à viser, Planning inter-clubs, Clubs &amp; Subventions.</p>
+        </a>
+
+        <a href="./parrain.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-primary uppercase">parrain.html · 4 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Marraine / Parrain</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">fact_check</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Demandes à viser, Mes clubs parrainés, Historique des avis.</p>
+        </a>
+
+        <a href="./direction.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-tertiary uppercase">direction.html · 6 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">VEI &amp; Secrétariat Général</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-tertiary" aria-hidden="true">verified</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Validation finale, Salles &amp; Réservations, Activités validées, Rapports &amp; Achats SG.</p>
+        </a>
+
+        <a href="./auth.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">auth.html · 2 vues</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Connexion &amp; Mot de passe</h2>
+            </div>
+            <span class="material-symbols-outlined text-[24px] text-light-on-surface" aria-hidden="true">lock</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Authentification avec accès rapide démo aux 6 rôles et réinitialisation.</p>
+        </a>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

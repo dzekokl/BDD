@@ -1,0 +1,21 @@
+from tlib import *
+r=R()
+with sync_playwright() as pw:
+    b,ctx=newctx(pw); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(B+'parrain.html'); pg.wait_for_timeout(300)
+    r.ok('unauth redirects to auth with next',('auth.html' in pg.url and 'next=' in pg.url),pg.url)
+    # real login through UI
+    pg.fill('#login-email','parrain.gi@enset-media.ac.ma'); pg.fill('#login-password','Wrong@1234'); pg.click('#login-form button[type=submit]'); pg.wait_for_timeout(200)
+    r.ok('bad password shows error',pg.locator('#login-error:not(.hidden)').count()==1)
+    pg.fill('#login-password','Demo@2026'); pg.click('#login-form button[type=submit]'); pg.wait_for_timeout(900)
+    r.ok('login lands on parrain (next honoured)',pg.url.split('#')[0].endswith('parrain.html'),pg.url)
+    r.ok('persona hydrated',pg.locator('[data-me=name]').first.inner_text()!='Pr. Nadia Benmoussa' and len(pg.locator('[data-me=name]').first.inner_text())>3,pg.locator('[data-me=name]').first.inner_text())
+    pg.goto(B+'club.html'); pg.wait_for_timeout(300)
+    r.ok('wrong-role portal bounces to own home',pg.url.endswith('parrain.html'),pg.url)
+    pg.click('[data-logout]'); pg.wait_for_timeout(400)
+    r.ok('logout -> auth',pg.url.endswith('auth.html'),pg.url)
+    pg.goto(B+'parrain.html'); pg.wait_for_timeout(300)
+    r.ok('after logout portal is protected','auth.html' in pg.url)
+    r.ok('no page errors',not errs,errs)
+    b.close()
+r.done()

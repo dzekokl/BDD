@@ -1,0 +1,116 @@
+/* ==========================================================================
+   N7SL — Design System Tokens (Neo-Brutalisme Épuré)
+   ========================================================================== */
+
+:root {
+  /* Core Ink */
+  --n7sl-ink: #1A1B23;
+
+  /* Light Palette */
+  --n7sl-primary: #0037B0;
+  --n7sl-on-primary: #FFFFFF;
+  --n7sl-primary-container: #1D4ED8;
+  --n7sl-on-primary-container: #FFFFFF;
+
+  --n7sl-secondary: #735C00;
+  --n7sl-on-secondary: #FFFFFF;
+  --n7sl-secondary-container: #FED01B;
+  --n7sl-on-secondary-container: #1A1B23;
+
+  --n7sl-tertiary: #004F35;
+  --n7sl-on-tertiary: #FFFFFF;
+  --n7sl-tertiary-container: #6FFBBE;
+  --n7sl-on-tertiary-container: #002113;
+
+  --n7sl-error: #BA1A1A;
+  --n7sl-on-error: #FFFFFF;
+  --n7sl-error-container: #FFDAD6;
+  --n7sl-on-error-container: #410002;
+
+  --n7sl-background: #FAF8FF;
+  --n7sl-on-background: #1A1B23;
+  --n7sl-surface: #FAF8FF;
+  --n7sl-surface-dim: #D9D9E5;
+  --n7sl-surface-bright: #FFFFFF;
+  --n7sl-surface-container-lowest: #FFFFFF;
+  --n7sl-surface-container-low: #F3F2FE;
+  --n7sl-surface-container: #EDEDF9;
+  --n7sl-surface-container-high: #E8E7F3;
+  --n7sl-surface-container-highest: #E2E1ED;
+  --n7sl-on-surface: #1A1B23;
+  --n7sl-surface-variant: #E0E1F4;
+  --n7sl-on-surface-variant: #434655;
+  --n7sl-outline: #1A1B23;
+  --n7sl-outline-variant: #C4C5D7;
+  --n7sl-inverse-surface: #1A1B23;
+  --n7sl-inverse-on-surface: #FAF8FF;
+
+  /* Typography */
+  --n7sl-font-display: "Wix Madefor Display", sans-serif;
+  --n7sl-font-body: "Instrument Sans", sans-serif;
+  --n7sl-font-mono: "Red Hat Mono", monospace;
+
+  /* Radii */
+  --n7sl-radius-none: 0px;
+  --n7sl-radius-sm: 4px;
+  --n7sl-radius-default: 6px;
+  --n7sl-radius-md: 8px;
+  --n7sl-radius-lg: 12px;
+  --n7sl-radius-full: 9999px;
+
+  /* Spacing */
+  --n7sl-gutter-xs: 4px;
+  --n7sl-gutter-sm: 8px;
+  --n7sl-gutter-md: 16px;
+  --n7sl-gutter-lg: 24px;
+  --n7sl-gutter-xl: 32px;
+  --n7sl-section: 40px;
+  --n7sl-page-margin: 24px;
+
+  /* Shadows */
+  --n7sl-shadow-brutal: 4px 4px 0px #1A1B23;
+  --n7sl-shadow-brutal-sm: 2px 2px 0px #1A1B23;
+
+  /* Motion */
+  --n7sl-duration-state: 100ms;
+  --n7sl-duration-enter: 180ms;
+  --n7sl-duration-exit: 120ms;
+  --n7sl-ease-state: ease-out;
+  --n7sl-ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --n7sl-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+.dark {
+  --n7sl-primary: #B7C4FF;
+  --n7sl-on-primary: #002682;
+  --n7sl-secondary: #FFE083;
+  --n7sl-on-secondary: #3C2F00;
+  --n7sl-secondary-container: #EEC200;
+  --n7sl-tertiary: #4EDEA3;
+  --n7sl-on-tertiary: #003824;
+  --n7sl-tertiary-container: #006A48;
+  --n7sl-on-tertiary-container: #FFFFFF;
+  --n7sl-error: #FFB4AB;
+  --n7sl-on-error: #690005;
+  --n7sl-error-container: #93000A;
+  --n7sl-on-error-container: #FFDAD6;
+  --n7sl-background: #11131B;
+  --n7sl-on-background: #E2E1ED;
+  --n7sl-surface: #11131B;
+  --n7sl-surface-dim: #11131B;
+  --n7sl-surface-bright: #373942;
+  --n7sl-surface-container-lowest: #0C0E16;
+  --n7sl-surface-container-low: #1A1B23;
+  --n7sl-surface-container: #1E1F27;
+  --n7sl-surface-container-high: #282932;
+  --n7sl-surface-container-highest: #33343D;
+  --n7sl-on-surface: #E2E1ED;
+  --n7sl-surface-variant: #434655;
+  --n7sl-on-surface-variant: #C4C5D7;
+  --n7sl-outline: #E2E1ED;
+  --n7sl-outline-variant: #434655;
+  --n7sl-inverse-surface: #E2E1ED;
+  --n7sl-inverse-on-surface: #1A1B23;
+  --n7sl-shadow-brutal: 4px 4px 0px #E2E1ED;
+  --n7sl-shadow-brutal-sm: 2px 2px 0px #E2E1ED;
+}

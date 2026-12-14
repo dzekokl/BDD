@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendrier public étudiant — N7SL ENSET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="./js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@600&amp;family=Wix+Madefor+Display:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- Public Top Navbar (No login required) -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 sm:px-8 py-3 sm:py-4">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-9 h-9 sm:w-11 sm:h-11 object-contain mix-blend-multiply shrink-0">
+          <div>
+            <span class="font-display text-headline-sm text-light-on-surface block leading-none" data-design-text-token="headline-sm">N7SL</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant block mt-1" data-design-text-token="label-sm">AGENDA PUBLIC · ENSET MOHAMMEDIA</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">public</span>
+            <span>Accès libre étudiant</span>
+          </span>
+          <a href="./auth.html" class="inline-flex items-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm transition-transform duration-state-change hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-none font-label text-label-md whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span>Connexion membres</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Public Content -->
+    <main class="flex-1 w-full max-w-6xl mx-auto p-8 flex flex-col gap-7">
+
+      <!-- Page Title -->
+      <section class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
+            Agenda des activités étudiantes
+          </h1>
+          <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1 text-pretty" data-design-text-token="body-lg">
+            Événements, ateliers et conférences validés par l&#39;établissement.
+          </p>
+        </div>
+
+        <div class="relative w-full sm:w-72">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="pub-search" type="search" placeholder="Rechercher un club ou salle..." aria-label="Rechercher une activité" class="w-full pl-9 pr-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-body text-body-md">
+        </div>
+      </section>
+
+      <!-- Category Filter Tabs -->
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filtrer par catégorie">
+        <button type="button" data-cat="all" role="tab" aria-selected="true" class="pub-filter px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">Toutes (<span data-count="all">0</span>)
+        </button>
+        <button type="button" data-cat="conference" role="tab" aria-selected="false" class="pub-filter px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">Conférences &amp; Forums (<span data-count="conference">0</span>)
+        </button>
+        <button type="button" data-cat="atelier" role="tab" aria-selected="false" class="pub-filter px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">Ateliers &amp; Tech (<span data-count="atelier">0</span>)
+        </button>
+        <button type="button" data-cat="culture" role="tab" aria-selected="false" class="pub-filter px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">Culture &amp; Sport (<span data-count="culture">0</span>)
+        </button>
+      </div>
+
+      <div id="pub-featured"></div>
+
+      <!-- Events Grid -->
+      <div id="pub-empty" class="hidden bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-8 text-center shadow-brutal"><p class="font-headline text-headline-sm text-light-on-surface">Aucune activité trouvée</p><p class="font-body text-body-md text-light-on-surface-variant mt-1">Essayez un autre mot-clé ou réinitialisez le filtre.</p></div>
+      <section id="pub-grid" aria-label="Prochains événements validés" class="grid grid-cols-1 md:grid-cols-2 gap-6"></section>
+
+    </main>
+  </div>
+
+  
+  <script src="./js/store.js"></script>
+  <script>
+  (function () {
+    var N = window.N7SL, e = N.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var CAT = { 'Conférence': 'conference', 'Forum': 'conference', 'Atelier': 'atelier', 'Tournoi': 'culture', 'Visite': 'culture', 'Événement': 'culture', 'Réunion': 'culture', 'Autre': 'culture' };
+    var LAB = { conference: 'Conférences & Forums', atelier: 'Ateliers & Tech', culture: 'Culture & Sport' };
+    var today = N.dates.todayISO();
+    var list = N.requests.list({ status: 'validated', from: today }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
+    var rooms = {}; N.ROOMS.forEach(function (r) { rooms[r.id] = r.name; });
+    function club(id) { var c = N.clubs.get(id); return c ? c.name : ''; }
+    function where(r) { return r.roomId ? rooms[r.roomId] : (rooms[r.roomWishId] || r.place || ''); }
+    function cat(r) { return CAT[r.type] || 'culture'; }
+    function attrs(r) { return 'data-cat="' + cat(r) + '" data-search="' + e((r.title + ' ' + club(r.clubId) + ' ' + where(r) + ' ' + r.type).toLowerCase()) + '"'; }
+    var cnt = { all: list.length, conference: 0, atelier: 0, culture: 0 };
+    list.forEach(function (r) { cnt[cat(r)]++; });
+    document.querySelectorAll('[data-count]').forEach(function (s) { s.textContent = cnt[s.getAttribute('data-count')]; });
+    var feat = list.slice().sort(function (a, b) { return b.attendance - a.attendance; })[0];
+    var rest = list.filter(function (r) { return r !== feat; });
+    if (feat) document.getElementById('pub-featured').innerHTML = '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col justify-between gap-4" ' + attrs(feat) + '><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-sm">À la une</span><span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Validé</span></div><h2 class="font-display text-headline-md text-light-on-surface">' + e(feat.title) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">Organisé par <strong>' + e(club(feat.clubId)) + '</strong> · ' + e(feat.description) + '</p></div><div class="flex flex-wrap items-center gap-5 pt-3 border-t-2 border-light-outline-variant font-mono text-label-md text-light-on-surface"><span>' + e(N.dates.short(feat.date)) + ' · ' + e(feat.start) + '–' + e(feat.end) + '</span><span>' + e(where(feat)) + '</span></div></article>';
+    document.getElementById('pub-grid').innerHTML = rest.map(function (r) { return '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4" ' + attrs(r) + '><div class="flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + e(LAB[cat(r)]) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(N.dates.short(r.date)) + ' · ' + e(r.start) + '</span></div><h3 class="font-display text-headline-sm text-light-on-surface">' + e(r.title) + '</h3><p class="font-body text-body-md text-light-on-surface-variant">' + e(r.description.slice(0, 140)) + '</p></div><div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-light-outline-variant text-light-on-surface"><span class="font-label text-label-md">' + e(club(r.clubId)) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(where(r)) + '</span></div></article>'; }).join('');
+    if (!list.length) { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); }
+  })();
+  </script>
+  <script defer src="./js/app.js"></script>
+  
+</body>
+</html>
