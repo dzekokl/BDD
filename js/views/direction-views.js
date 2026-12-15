@@ -14,21 +14,21 @@
     const mineDone = (r) => !!(r.signatures && r.signatures[u.role]);
     const todo = list.filter((r) => !mineDone(r)).length;
     const queue = list.length ? list.map((r) => K.item(r, r.id === pickId, mineDone(r) ? 'Déjà visé par vous' : 'À viser')).join('') : N.ui.emptyState('Aucun dossier en attente de visa.', 'task_alt');
-    const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-md uppercase">Visas :</span>${sigBadge(cur)}</div>${cur.ade && cur.ade.material ? `<p class="font-body text-body-md"><strong>Matériel ADE :</strong> ${e(cur.ade.material)}</p>` : ''}${!cur.roomId && cur.roomWishId ? '<p class="font-body text-body-md text-light-on-error-container">⚠ Aucune salle réservée : visa impossible.</p>' : ''}`)}
+    const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-md uppercase">Visas :</span>${sigBadge(cur)}</div>${cur.ade && cur.ade.material ? `<p class="font-body text-body-md"><strong>Matériel ADE :</strong> ${e(cur.ade.material)}</p>` : ''}${!cur.roomId && !cur.roomWishId && !cur.place ? '<p class="font-body text-body-md text-light-on-error-container">⚠ Aucun lieu ou salle précisé.</p>' : ''}`)}
       <div class="pt-4 border-t-2 border-light-outline-variant flex flex-col gap-3">
         <label class="font-label text-label-md" for="dnote">Observation (obligatoire pour une révision ou un refus)</label><textarea id="dnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
-        <div class="flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${mineDone(cur) ? `<span class="font-label text-label-md">Vous avez visé ce dossier (${ROLE_LABEL[u.role]}).</span>` : K.btn(`Viser en tant que ${u.role === 'vd' ? 'VD (VEI)' : 'SG'}`, 'data-act="sign"', 'p', 'draw')}</div></div></article>`
+        <div class="flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${mineDone(cur) ? `<span class="font-label text-label-md">Vous avez visé ce dossier (${ROLE_LABEL[u.role]}).</span>` : K.btn('Accepter et transmettre au RVE', 'data-act="sign"', 'p', 'draw')}</div></div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier.')}</div>`;
-    const root = K.mount(main, K.page('Validation finale', 'Étape 4 du circuit · Double visa VD (VEI) et SG', K.pill(ROLE_LABEL[u.role]),
+    const root = K.mount(main, K.page('Validation Administration', 'Étape 3 du circuit · Validation Administration avant RVE', K.pill(ROLE_LABEL[u.role]),
       K.kpis([['À viser par vous', String(todo), 'dossiers'], ['En attente du double visa', String(list.length), 'dossiers au total'], ['Validées', String(N.stats.global().validated), 'activités']])
       + `<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers reçus</h2>${queue}</div>${panel}</section>`));
     root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('validation-finale', { id: b.dataset.pick })));
     if (!cur) return;
     const decide = (decision, msg) => { const r = N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#dnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('validation-finale', {}); } };
     K.on(root, {
-      sign: () => N.ui.ask({ title: 'Apposer votre visa ?', text: `Vous visez « ${cur.title} ». Le dossier est validé lorsque la VD et le SG ont tous deux visé.`, submit: 'Viser', icon: 'draw' }, () => {
+      sign: () => N.ui.ask({ title: 'Valider et transmettre au RVE ?', text: `Vous validez « ${cur.title} » au nom de l'Administration. Le dossier sera immédiatement transmis au RVE.`, submit: 'Valider et transmettre', icon: 'draw' }, () => {
         const r = N.workflow.sign(cur.id, u); if (!r.ok) return r;
-        N.toast(r.complete ? (r.request.status === 'pending_logistics' ? 'Double visa obtenu : transmis à la logistique.' : 'Double visa obtenu : activité validée.') : 'Visa enregistré. En attente de l\'autre signataire.', 'success');
+        N.toast('Validation Administration enregistrée : dossier transmis au RVE.', 'success');
         N.ui.updateBadges(); ctx.go('validation-finale', {});
       }),
       revise: () => decide('revise', 'Révision demandée au club.'),

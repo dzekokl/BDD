@@ -8,10 +8,10 @@ require_once __DIR__ . '/auth.php';
  * Correspondance code_etape => statut attendu de l'activité avant décision.
  */
 const WORKFLOW_EXPECTED_STATUS = [
-    'AVIS_PARRAIN'     => 'EN_ATTENTE_PARRAINS',
-    'VERIF_ADE'        => 'EN_ATTENTE_ADE',
-    'RECEPTION_PAPIER' => 'EN_ATTENTE_PAPIER',
-    'DECISION_RVE'     => 'EN_ATTENTE_RVE',
+    'AVIS_PARRAIN'              => 'EN_ATTENTE_PARRAINS',
+    'VERIF_ADE'                 => 'EN_ATTENTE_ADE',
+    'VALIDATION_ADMINISTRATION' => 'EN_ATTENTE_ADMINISTRATION',
+    'DECISION_RVE'              => 'EN_ATTENTE_RVE',
 ];
 
 function resolve_actor(array|int $acteur): array
@@ -38,6 +38,63 @@ function get_etape_by_code(PDO $pdo, string $codeEtape): array
         throw new RuntimeException("Étape introuvable : {$codeEtape}");
     }
     return $row;
+}
+
+/**
+ * Vérifie que toutes les phases précédentes (CREATION, AVIS_PARRAIN pour tous les clubs,
+ * VERIF_ADE avec document généré, VALIDATION_ADMINISTRATION) ont été validées.
+ */
+function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
+{
+    $requiredSingleSteps = ['CREATION', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION'];
+    $stStep = $pdo->prepare(
+        "SELECT 1
+           FROM Validation v
+           JOIN Etape e ON e.id_etape = v.id_etape
+          WHERE v.id_activite = :a
+            AND e.code_etape = :c
+            AND v.decision = 'ACCEPTE'
+          LIMIT 1"
+    );
+    foreach ($requiredSingleSteps as $stepCode) {
+        $stStep->execute([':a' => $idActivite, ':c' => $stepCode]);
+        if (!$stStep->fetch()) {
+            throw new RuntimeException(
+                "Toutes les phases précédentes doivent être validées avant l'acceptation finale du RVE (phase manquante : {$stepCode})."
+            );
+        }
+    }
+
+    $stClubs = $pdo->prepare('SELECT COUNT(*) AS n FROM Organiser WHERE id_activite = :a');
+    $stClubs->execute([':a' => $idActivite]);
+    $totalClubs = (int)$stClubs->fetch()['n'];
+
+    $stParrains = $pdo->prepare(
+        "SELECT COUNT(DISTINCT v.id_club) AS n
+           FROM Validation v
+           JOIN Etape e ON e.id_etape = v.id_etape
+          WHERE v.id_activite = :a
+            AND e.code_etape = 'AVIS_PARRAIN'
+            AND v.decision = 'ACCEPTE'"
+    );
+    $stParrains->execute([':a' => $idActivite]);
+    $parrainsOk = (int)$stParrains->fetch()['n'];
+
+    if ($totalClubs === 0 || $parrainsOk < $totalClubs) {
+        throw new RuntimeException(
+            'Toutes les phases précédentes doivent être validées : avis des parrains incomplet.'
+        );
+    }
+
+    $stDoc = $pdo->prepare(
+        "SELECT 1 FROM Document WHERE id_activite = :a AND type = 'FICHE_ACTIVITE' LIMIT 1"
+    );
+    $stDoc->execute([':a' => $idActivite]);
+    if (!$stDoc->fetch()) {
+        throw new RuntimeException(
+            'Toutes les phases précédentes doivent être validées : document ADE manquant.'
+        );
+    }
 }
 
 /**
@@ -110,9 +167,15 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
   .meta { background: #f3f4f6; padding: 14px; border-radius: 6px; margin-bottom: 18px; }
   .sign { margin-top: 40px; display: flex; justify-content: space-between; }
   .box { border: 1px dashed #6b7280; padding: 18px; width: 45%; min-height: 80px; }
+  .print-bar { margin-bottom: 20px; text-align: right; }
+  .print-btn { padding: 8px 16px; background: #0f3d75; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+  @media print { .no-print { display: none; } }
 </style>
 </head>
 <body>
+  <div class="print-bar no-print">
+    <button type="button" class="print-btn" onclick="window.print()">Imprimer &amp; Cacheter (ADE)</button>
+  </div>
   <h1>ENSET — Fiche d'Activité Parauniversitaire #{$idActivite} (v{$version})</h1>
   <div class="meta">
     <p><strong>Titre :</strong> {$esc($activite['titre'])}</p>
@@ -130,7 +193,7 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
   <p>{$esc($activite['objectifs'])}</p>
   <div class="sign">
     <div class="box"><strong>Cachet &amp; Visa ADE</strong><br><small>Émis le {$esc(date('Y-m-d H:i:s'))}</small></div>
-    <div class="box"><strong>Réception Responsable d'activités</strong><br><small>À signer lors du dépôt papier</small></div>
+    <div class="box"><strong>Visa Administration &amp; RVE</strong><br><small>Réception document ADE &amp; validation</small></div>
   </div>
 </body>
 </html>
@@ -478,39 +541,43 @@ function changerStatut(
                     $pdo->prepare("UPDATE Reserver SET statut_reservation = 'CONFIRMEE' WHERE id_activite = :a")
                         ->execute([':a' => $idActivite]);
 
-                    // Générer le document FICHE_ACTIVITE seulement à l'acceptation ADE
+                    // Générer le document FICHE_ACTIVITE pour transmission à l'Administration
                     $docGenere = genererDocumentFicheActivite($pdo, $activite, (int)$acteur['id_personnel']);
 
-                    $nouveauStatut = 'EN_ATTENTE_PAPIER';
-                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'RECEPTION_PAPIER')['id_etape'];
+                    $nouveauStatut = 'EN_ATTENTE_ADMINISTRATION';
+                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'VALIDATION_ADMINISTRATION')['id_etape'];
                 }
                 break;
 
-            case 'RECEPTION_PAPIER':
-                if (($acteur['role_workflow'] ?? null) !== 'RESP_ACTIVITES') {
-                    throw new RuntimeException('Action réservée au responsable d\'activités.');
-                }
-                if ($decision === 'REFUSE') {
-                    throw new RuntimeException('À l\'étape papier, l\'activité reste en attente tant que le document papier n\'est pas reçu.');
+            case 'VALIDATION_ADMINISTRATION':
+                if (($acteur['role_workflow'] ?? null) !== 'ADMINISTRATION') {
+                    throw new RuntimeException('Action réservée à l\'Administration.');
                 }
                 $idClub = null;
 
                 $stDoc = $pdo->prepare(
-                    "SELECT id_document, recu_papier
-                       FROM Document
-                      WHERE id_activite = :a AND type = 'FICHE_ACTIVITE'
-                      ORDER BY version DESC
-                      LIMIT 1
-                      FOR UPDATE"
+                    "SELECT id_document, recu_papier FROM Document WHERE id_activite = :a AND type = 'FICHE_ACTIVITE' ORDER BY version DESC LIMIT 1"
                 );
                 $stDoc->execute([':a' => $idActivite]);
-                $doc = $stDoc->fetch();
-                if (!$doc || !(int)$doc['recu_papier']) {
-                    throw new RuntimeException('Acceptation refusée : le document papier (recu_papier = 1) n\'a pas encore été réceptionné.');
+                $docRow = $stDoc->fetch();
+                if (!$docRow) {
+                    throw new RuntimeException('Aucun document généré par l\'ADE trouvé pour cette activité.');
                 }
 
-                $nouveauStatut = 'EN_ATTENTE_RVE';
-                $prochaineEtapeId = (int)get_etape_by_code($pdo, 'DECISION_RVE')['id_etape'];
+                if ($decision === 'REFUSE') {
+                    $pdo->prepare("UPDATE Reserver SET statut_reservation = 'ANNULEE' WHERE id_activite = :a")
+                        ->execute([':a' => $idActivite]);
+                    $nouveauStatut = 'REFUSEE_ADMINISTRATION';
+                } else {
+                    if (!(int)$docRow['recu_papier']) {
+                        throw new RuntimeException(
+                            'Document non reçu : l\'Administration doit d\'abord confirmer la réception du document généré par l\'ADE. La demande reste en attente.'
+                        );
+                    }
+
+                    $nouveauStatut = 'EN_ATTENTE_RVE';
+                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'DECISION_RVE')['id_etape'];
+                }
                 break;
 
             case 'DECISION_RVE':
@@ -518,7 +585,14 @@ function changerStatut(
                     throw new RuntimeException('Action réservée au responsable de la vie estudiantine (RVE).');
                 }
                 $idClub = null;
-                $nouveauStatut = ($decision === 'ACCEPTE') ? 'ACCEPTEE' : 'REFUSEE_RVE';
+                if ($decision === 'ACCEPTE') {
+                    verifierPhasesPrecedentesValides($pdo, $idActivite);
+                    $nouveauStatut = 'ACCEPTEE';
+                } else {
+                    $pdo->prepare("UPDATE Reserver SET statut_reservation = 'ANNULEE' WHERE id_activite = :a")
+                        ->execute([':a' => $idActivite]);
+                    $nouveauStatut = 'REFUSEE_RVE';
+                }
                 break;
 
             default:
@@ -609,8 +683,8 @@ function enregistrerReceptionPapier(int $idActivite, array|int $acteur, bool $re
         return ['ok' => false, 'error' => $e->getMessage()];
     }
 
-    if (($acteur['role_workflow'] ?? null) !== 'RESP_ACTIVITES') {
-        return ['ok' => false, 'error' => 'Seul le responsable d\'activités peut enregistrer la réception papier.'];
+    if (!in_array($acteur['role_workflow'] ?? null, ['ADMINISTRATION', 'RVE'], true)) {
+        return ['ok' => false, 'error' => 'Seule l\'Administration ou le RVE peut enregistrer la réception papier.'];
     }
 
     $pdo = db();
@@ -645,24 +719,28 @@ function listerActivitesPourActeur(array $acteur): array
 
     if (in_array('ADE', $roles, true)) {
         $st = $pdo->query(
-            "SELECT a.*, e.code_etape, e.libelle_etape
+            "SELECT a.*, e.code_etape, e.libelle_etape,
+                    d.id_document, d.fichier
                FROM Activite a
                JOIN Etape e ON e.id_etape = a.id_etape_courante
-              WHERE a.statut = 'EN_ATTENTE_ADE' AND e.code_etape = 'VERIF_ADE'
-              ORDER BY a.date_soumission ASC, a.id_activite DESC"
+          LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'
+              WHERE (a.statut = 'EN_ATTENTE_ADE' AND e.code_etape = 'VERIF_ADE')
+                 OR a.statut IN ('EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION', 'EN_ATTENTE_RVE', 'ACCEPTEE', 'REFUSEE_RVE')
+              ORDER BY (a.statut = 'EN_ATTENTE_ADE') DESC, a.date_soumission ASC, a.id_activite DESC"
         );
         return $st->fetchAll();
     }
 
-    if (in_array('RESP_ACTIVITES', $roles, true)) {
+    if (in_array('ADMINISTRATION', $roles, true)) {
         $st = $pdo->query(
             "SELECT a.*, e.code_etape, e.libelle_etape,
-                    d.id_document, d.fichier, d.recu_papier, d.date_reception_papier, d.date_depot
+                    d.id_document, d.fichier, d.recu_papier, d.date_reception_papier
                FROM Activite a
                JOIN Etape e ON e.id_etape = a.id_etape_courante
           LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'
-              WHERE a.statut = 'EN_ATTENTE_PAPIER' AND e.code_etape = 'RECEPTION_PAPIER'
-              ORDER BY a.date_soumission ASC, a.id_activite DESC"
+              WHERE (a.statut = 'EN_ATTENTE_ADMINISTRATION' AND e.code_etape = 'VALIDATION_ADMINISTRATION')
+                 OR a.statut IN ('EN_ATTENTE_RVE', 'ACCEPTEE', 'REFUSEE_RVE')
+              ORDER BY (a.statut = 'EN_ATTENTE_ADMINISTRATION') DESC, a.date_soumission ASC, a.id_activite DESC"
         );
         return $st->fetchAll();
     }
@@ -670,7 +748,7 @@ function listerActivitesPourActeur(array $acteur): array
     if (in_array('RVE', $roles, true)) {
         $st = $pdo->query(
             "SELECT a.*, e.code_etape, e.libelle_etape,
-                    d.id_document, d.fichier, d.recu_papier, d.date_reception_papier
+                    d.id_document, d.fichier
                FROM Activite a
                JOIN Etape e ON e.id_etape = a.id_etape_courante
           LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'

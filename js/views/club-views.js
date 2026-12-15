@@ -40,13 +40,25 @@
     const root = K.mount(main, K.page(c ? c.name : 'Mon club', 'Tableau de bord du club', K.btn('Nouvelle demande', 'data-act="new"', 'p', 'add_circle'),
       K.kpis([['Dossiers en cours', String(st.active), 'dans le circuit de validation'], ['Activités validées', String(st.validated), 'à venir ou à clôturer'], ['Bilans à déposer', String(st.bilanDue), st.bilanDue ? 'activités passées sans bilan' : 'aucun en retard'], ['Activités archivées', String(st.archived), `${st.present} présences enregistrées`]])
       + (notifs.length ? `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications récentes</h2><ul class="flex flex-col gap-1.5">${notifs.map((n) => `<li class="font-body text-body-md ${n.read[u.id] ? 'text-light-on-surface-variant' : 'text-light-on-surface font-semibold'}">${e(N.dates.ts(n.at))} — <span class="font-label text-label-sm uppercase">${e(NOTIF[n.type] || 'Info')}</span> · ${e(n.text)}</li>`).join('')}</ul><div class="mt-3">${K.btn('Tout marquer comme lu', 'data-act="read"', 'sm')}</div></section>` : '')
-      + `<section class="flex flex-col gap-4"><h2 class="font-headline text-headline-md">Mes dossiers</h2>${rs.length ? rs.map(card).join('') : N.ui.emptyState('Aucun dossier. Créez votre première demande d\'activité.', 'event_note')}</section>`));
+      + `<section class="flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Mes dossiers</h2><div class="flex flex-wrap items-center gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm">Tri : Plus récents</button><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input} max-w-xs"></div></div><div data-dossiers class="flex flex-col gap-4">${rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).length ? rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(card).join('') : N.ui.emptyState('Aucun dossier. Créez votre première demande d\'activité.', 'event_note')}</div></section>`));
+    let sortDir = 'desc';
+    const qInput = root.querySelector('[data-q]');
+    const sortBtn = root.querySelector('[data-sort]');
+    const drawDossiers = () => {
+      const q = (qInput ? qInput.value : '').trim().toLowerCase();
+      const filtered = rs.slice()
+        .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0))
+        .filter((r) => !q || `${r.title} ${r.type} ${r.date}`.toLowerCase().includes(q));
+      root.querySelector('[data-dossiers]').innerHTML = filtered.length ? filtered.map(card).join('') : N.ui.emptyState('Aucune activité ne correspond à votre recherche.', 'search_off');
+    };
+    if (qInput) qInput.addEventListener('input', drawDossiers);
+    if (sortBtn) sortBtn.addEventListener('click', () => { sortDir = sortDir === 'desc' ? 'asc' : 'desc'; sortBtn.textContent = sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'; drawDossiers(); });
     K.on(root, {
       new: () => ctx.go('nouvelle-demande', {}),
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
       read: () => { N.notifications.markRead(u); ctx.refresh(); },
-      submit: (b) => { const r = N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à la marraine / au parrain.')) { N.ui.updateBadges(); ctx.refresh(); } },
+      submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, () => { const r = N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
       del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, () => { const r = N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
     });
   });
@@ -72,34 +84,49 @@
         ${field('Public cible', 'audience', I('audience', 'text', v.audience, 'maxlength="100" placeholder="Ex. étudiants de 2ᵉ année"'))}
         ${field('Début *', 'start', I('start', 'time', v.start, 'required'))}
         ${field('Fin *', 'end', I('end', 'time', v.end, 'required'))}
-        ${field('Salle souhaitée', 'roomWishId', `<select name="roomWishId" class="${cls.input}"><option value="">— Autre lieu (préciser) —</option>${opt(roomOpts, v.roomWishId)}</select>`)}
-        ${field('Autre lieu (si pas de salle)', 'place', I('place', 'text', v.place, 'maxlength="120"'))}
+        <div class="md:col-span-2">${field('Clubs co-organisateurs (optionnel — leurs parrains devront tous accepter)', 'coClubIds', `<div class="flex flex-wrap gap-3 p-2.5 border-2 border-light-outline rounded bg-white">${N.clubs.list().filter((cl) => cl.id !== u.clubId).map((cl) => `<label class="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" name="coClubIds" value="${e(cl.id)}" ${(v.clubIds || []).includes(cl.id) ? 'checked' : ''}><span>${e(cl.short || cl.name)}</span></label>`).join('')}</div>`)}</div>
+        <div class="md:col-span-2">${field('Salle souhaitée', 'roomWishId', `<input type="hidden" name="roomWishId" value="${e(v.roomWishId || '')}"><div data-rooms class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>`)}</div>
+        <div class="md:col-span-2">${field('Autre lieu (si pas de salle)', 'place', I('place', 'text', v.place, 'maxlength="120"'))}</div>
         <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
         <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Intervenants / invités', 'speakers', `<textarea name="speakers" rows="2" maxlength="600" class="${cls.input}" placeholder="Noms, fonctions, organismes">${e(v.speakers || '')}</textarea>`)}</div>
-        <label class="md:col-span-2 flex items-center gap-3 font-body text-body-md"><input type="checkbox" name="logNeeded" ${v.logistics && v.logistics.needed ? 'checked' : ''}> Besoin logistique / achats (validé par le Secrétariat Général)</label>
-        <div data-log class="md:col-span-2 ${v.logistics && v.logistics.needed ? '' : 'hidden'}">${field('Détail des besoins logistiques *', 'logistics', I('logDetail', 'text', v.logistics && v.logistics.detail, 'maxlength="300"'))}</div>
         <div class="md:col-span-2 flex flex-wrap justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}${!ex || ex.status === 'draft' ? K.btn('Enregistrer en brouillon', 'data-act="draft"', 's', 'save') : ''}<button type="submit" class="${cls.p}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span><span>${ex && ex.status === 'revision' ? 'Corriger et renvoyer' : 'Soumettre la demande'}</span></button></div>
       </form>`));
     const f = root.querySelector('form');
-    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, logistics: { needed: !!fd.logNeeded, detail: fd.logDetail || '' } }; };
-    const avail = () => {
-      const d = data(), el = root.querySelector('[data-avail]');
-      if (!d.roomWishId || !d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) { el.textContent = ''; return; }
+    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: false, detail: '' } }; };
+    const isRoomBusy = (roomId, d) => {
+      if (!d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) return false;
       const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
-      let c = [];
-      for (let i = 0; i < days.length && !c.length; i++) c = N.bookings.conflicts(d.roomWishId, days[i], d.start, d.end, ex && ex.id);
-      el.className = 'md:col-span-2 font-body text-body-md ' + (c.length ? 'text-light-on-error-container' : 'text-light-secondary');
-      el.textContent = c.length ? `⚠ La salle est déjà occupée sur ce créneau (${c[0].reason || 'réservation'} ${N.dates.short(c[0].date)} ${c[0].start}–${c[0].end}). La Vie Étudiante arbitrera.` : '✓ Aucune réservation connue sur ce créneau.';
+      return days.some((day) => N.bookings.conflicts(roomId, day, d.start, d.end, ex && ex.id).length > 0);
     };
-    f.addEventListener('input', avail); f.addEventListener('change', avail); avail();
-    f.logNeeded.addEventListener('change', () => root.querySelector('[data-log]').classList.toggle('hidden', !f.logNeeded.checked));
+    const renderRooms = () => {
+      const d = data(), box = root.querySelector('[data-rooms]'), el = root.querySelector('[data-avail]');
+      const curRoom = f.roomWishId.value;
+      const cards = [`<button type="button" data-pick-room="" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${!curRoom ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}">Aucun / Autre lieu</button>`]
+        .concat(roomOpts.map((r) => {
+          const busy = r.available === false || isRoomBusy(r.id, d);
+          const selected = curRoom === r.id && !busy;
+          if (curRoom === r.id && busy) f.roomWishId.value = '';
+          if (busy) {
+            return `<button type="button" disabled class="text-left p-2.5 border-2 border-red-500 rounded bg-red-100 text-red-800 opacity-60 cursor-not-allowed font-label text-label-sm" title="Salle indisponible"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs">Indisponible sur ce créneau</span></button>`;
+          }
+          return `<button type="button" data-pick-room="${e(r.id)}" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${selected ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs text-light-on-surface-variant">Disponible</span></button>`;
+        }));
+      box.innerHTML = cards.join('');
+      box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
+      if (!f.roomWishId.value) { el.textContent = ''; return; }
+      el.className = 'md:col-span-2 font-body text-body-md text-light-secondary';
+      el.textContent = '✓ Salle disponible sur ce créneau.';
+    };
+    f.addEventListener('input', renderRooms); f.addEventListener('change', renderRooms); renderRooms();
     const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
     f.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      if (ex) { const r = N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
-      else finish(N.requests.create(u.clubId, data(), u), 'Demande soumise à votre marraine / parrain.');
+      N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, () => {
+        if (ex) { const r = N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
+        else finish(N.requests.create(u.clubId, data(), u), 'Demande soumise à votre parrain.');
+      });
     });
     K.on(root, {
       cancel: () => ctx.go('mon-club', {}),

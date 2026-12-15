@@ -1,7 +1,7 @@
 -- ============================================================================
 -- ENSET - Gestion des activités parauniversitaires des clubs
 -- Script de création de la base de données (MySQL 8+ / InnoDB / utf8mb4)
--- Conforme au MCD : MCD_Module_Suivi_Dossier_v2_workflow.cdm
+-- Workflow : Président/Vice -> Parrain -> ADE -> Administration -> RVE
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `n7sl`
@@ -30,7 +30,7 @@ DROP TABLE IF EXISTS `Personne`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------------------------
--- 1. Personne (entité mère)
+-- 1. Personne
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Personne` (
   `id_personne`        INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -52,7 +52,7 @@ CREATE TABLE `Personne` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 2. Etudiant (héritage 0,1 -- 1,1 de Personne via ETRE_ETUDIANT)
+-- 2. Etudiant
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Etudiant` (
   `id_etudiant`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -70,7 +70,7 @@ CREATE TABLE `Etudiant` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 3. Parrain (héritage 0,1 -- 1,1 de Personne via ETRE_PARRAIN)
+-- 3. Parrain
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Parrain` (
   `id_parrain`  INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -86,7 +86,7 @@ CREATE TABLE `Parrain` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 4. Personnel_administratif (héritage 0,1 -- 1,1 via ETRE_PERSONNEL)
+-- 4. Personnel_administratif (ADE, ADMINISTRATION ou RVE)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Personnel_administratif` (
   `id_personnel`      INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -95,7 +95,7 @@ CREATE TABLE `Personnel_administratif` (
   `service`           VARCHAR(100) NULL,
   `bureau`            VARCHAR(20)  NULL,
   `telephone_interne` VARCHAR(20)  NULL,
-  `role_workflow`     ENUM('ADE', 'RESP_ACTIVITES', 'RVE') NOT NULL,
+  `role_workflow`     ENUM('ADE', 'ADMINISTRATION', 'RVE') NOT NULL,
   PRIMARY KEY (`id_personnel`),
   UNIQUE KEY `uq_personnel_personne` (`id_personne`),
   CONSTRAINT `fk_personnel_personne`
@@ -121,14 +121,14 @@ CREATE TABLE `Club` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 6. Etape (référentiel des 5 étapes du workflow)
+-- 6. Etape (5 étapes : CREATION -> AVIS_PARRAIN -> VERIF_ADE -> VALIDATION_ADMINISTRATION -> DECISION_RVE)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Etape` (
   `id_etape`      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `code_etape`    ENUM('CREATION', 'AVIS_PARRAIN', 'VERIF_ADE', 'RECEPTION_PAPIER', 'DECISION_RVE') NOT NULL,
+  `code_etape`    ENUM('CREATION', 'AVIS_PARRAIN', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION', 'DECISION_RVE') NOT NULL,
   `ordre_etape`   TINYINT UNSIGNED NOT NULL,
   `libelle_etape` VARCHAR(100) NOT NULL,
-  `role_attendu`  ENUM('PRESIDENT_OU_VICE', 'PARRAIN', 'ADE', 'RESP_ACTIVITES', 'RVE') NOT NULL,
+  `role_attendu`  ENUM('PRESIDENT_OU_VICE', 'PARRAIN', 'ADE', 'ADMINISTRATION', 'RVE') NOT NULL,
   PRIMARY KEY (`id_etape`),
   UNIQUE KEY `uq_etape_code` (`code_etape`),
   UNIQUE KEY `uq_etape_ordre` (`ordre_etape`),
@@ -136,7 +136,7 @@ CREATE TABLE `Etape` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 7. Activite (Saisir -> Etudiant, Se_trouver_a_etape -> Etape)
+-- 7. Activite
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Activite` (
   `id_activite`            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -157,7 +157,8 @@ CREATE TABLE `Activite` (
     'REFUSEE_PARRAIN',
     'EN_ATTENTE_ADE',
     'REFUSEE_ADE',
-    'EN_ATTENTE_PAPIER',
+    'EN_ATTENTE_ADMINISTRATION',
+    'REFUSEE_ADMINISTRATION',
     'EN_ATTENTE_RVE',
     'ACCEPTEE',
     'REFUSEE_RVE'
@@ -196,7 +197,7 @@ CREATE TABLE `Salle` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 9. Document (Generer -> Activite, Emettre -> Personnel, Deposer -> Etudiant, Receptionner -> Personnel)
+-- 9. Document (généré par l'ADE pour transmission au RVE)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Document` (
   `id_document`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -229,20 +230,18 @@ CREATE TABLE `Document` (
 
 -- ----------------------------------------------------------------------------
 -- 10. Validation
--- Contrainte UNIQUE (id_activite, id_etape, id_club) : empêche un doublon de
--- décision pour un même club à l'étape AVIS_PARRAIN (id_club NOT NULL).
 -- ----------------------------------------------------------------------------
 CREATE TABLE `Validation` (
-  `id_validation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `decision`      ENUM('ACCEPTE', 'REFUSE', 'EN_ATTENTE') NOT NULL,
-  `motif_refus`   TEXT         NULL,
-  `date_decision` DATETIME     NOT NULL,
-  `ancien_statut` VARCHAR(30)  NULL,
-  `nouveau_statut` VARCHAR(30) NOT NULL,
-  `id_activite`   INT UNSIGNED NOT NULL,
-  `id_etape`      INT UNSIGNED NOT NULL,
-  `id_personne`   INT UNSIGNED NOT NULL,
-  `id_club`       INT UNSIGNED NULL,
+  `id_validation`  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `decision`       ENUM('ACCEPTE', 'REFUSE', 'EN_ATTENTE') NOT NULL,
+  `motif_refus`    TEXT         NULL,
+  `date_decision`  DATETIME     NOT NULL,
+  `ancien_statut`  VARCHAR(30)  NULL,
+  `nouveau_statut` VARCHAR(30)  NOT NULL,
+  `id_activite`    INT UNSIGNED NOT NULL,
+  `id_etape`       INT UNSIGNED NOT NULL,
+  `id_personne`    INT UNSIGNED NOT NULL,
+  `id_club`        INT UNSIGNED NULL,
   PRIMARY KEY (`id_validation`),
   UNIQUE KEY `uq_validation_activite_etape_club` (`id_activite`, `id_etape`, `id_club`),
   KEY `idx_validation_activite_date` (`id_activite`, `date_decision`),
@@ -263,8 +262,6 @@ CREATE TABLE `Validation` (
 -- ----------------------------------------------------------------------------
 -- 11. Tables d'association (N:N)
 -- ----------------------------------------------------------------------------
-
--- Organiser : Club (0,n) -- Activite (1,n)
 CREATE TABLE `Organiser` (
   `id_club`        INT UNSIGNED NOT NULL,
   `id_activite`    INT UNSIGNED NOT NULL,
@@ -278,13 +275,14 @@ CREATE TABLE `Organiser` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Parrainer : Parrain (0,n) -- Club (1,n)
+-- Un parrain possède un seul club uniquement (UNIQUE sur id_parrain)
 CREATE TABLE `Parrainer` (
   `id_parrain`            INT UNSIGNED NOT NULL,
   `id_club`               INT UNSIGNED NOT NULL,
   `date_debut_parrainage` DATE         NOT NULL,
   `date_fin_parrainage`   DATE         NULL,
-  PRIMARY KEY (`id_parrain`, `id_club`, `date_debut_parrainage`),
+  PRIMARY KEY (`id_parrain`, `id_club`),
+  UNIQUE KEY `uq_parrainer_un_seul_club` (`id_parrain`),
   CONSTRAINT `fk_parrainer_parrain`
     FOREIGN KEY (`id_parrain`) REFERENCES `Parrain` (`id_parrain`)
     ON DELETE CASCADE ON UPDATE CASCADE,
@@ -293,7 +291,6 @@ CREATE TABLE `Parrainer` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Diriger_club : Etudiant (0,n) -- Club (0,n)
 CREATE TABLE `Diriger_club` (
   `id_etudiant`      INT UNSIGNED NOT NULL,
   `id_club`          INT UNSIGNED NOT NULL,
@@ -310,7 +307,6 @@ CREATE TABLE `Diriger_club` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Reserver : Activite (0,n) -- Salle (0,n)
 CREATE TABLE `Reserver` (
   `id_activite`        INT UNSIGNED NOT NULL,
   `id_salle`           INT UNSIGNED NOT NULL,

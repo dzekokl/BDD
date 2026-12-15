@@ -23,7 +23,7 @@
   'use strict';
 
   const N7SL = (global.N7SL = global.N7SL || {});
-  const DATA_KEY = 'n7sl.data.v1';
+  const DATA_KEY = 'n7sl.data.v2';
   const SESSION_KEY = 'n7sl.session.v1';
   const SCHEMA = 2;
   const DEMO_PASSWORD = 'Demo@2026';
@@ -130,9 +130,9 @@
     club: { label: 'Bureau de club', home: 'club.html' },
     parrain: { label: 'Marraine / Parrain', home: 'parrain.html' },
     ade: { label: 'Bureau ADE', home: 'ade.html' },
-    ve: { label: 'Responsable N7SL', home: 'vie-etudiante.html' },
-    vd: { label: 'Vice-Directeur VEI', home: 'direction.html' },
-    sg: { label: 'Secrétaire Générale', home: 'direction.html#logistique-achats' },
+    vd: { label: 'Administration · Vice-Directeur (VEI)', home: 'direction.html' },
+    sg: { label: 'Administration · Secrétaire Générale', home: 'direction.html' },
+    ve: { label: 'RVE · Responsable N7SL', home: 'vie-etudiante.html' },
   };
   const ROOMS = [
     { id: 'amphi-a', name: 'Amphi A', capacity: 250, type: 'amphi', label: 'Amphi A (250 places)', building: 'Bloc A', equipment: 'Vidéoprojecteur, sonorisation, micros sans fil, climatisation', available: true },
@@ -146,23 +146,22 @@
     draft: { label: 'Brouillon', tone: 'neutral', step: 0 },
     pending_parrain: { label: 'Chez la marraine / le parrain', short: 'Marraine / Parrain', tone: 'warning', step: 1, stage: 'parrain' },
     pending_ade: { label: 'Chez le Bureau ADE', short: 'Bureau ADE', tone: 'warning', step: 2, stage: 'ade' },
-    pending_ve: { label: 'À la Vie Étudiante (papier & salle)', short: 'Vie Étudiante', tone: 'warning', step: 3, stage: 've' },
-    pending_direction: { label: 'Chez VD (VEI) & SG', short: 'VD (VEI) & SG', tone: 'warning', step: 4, stage: 'direction' },
-    pending_logistics: { label: 'Logistique & achat (SG)', short: 'Logistique', tone: 'warning', step: 5, stage: 'logistics' },
-    validated: { label: 'Validée', tone: 'success', step: 6 },
+    pending_direction: { label: 'Chez l’Administration', short: 'Administration', tone: 'warning', step: 3, stage: 'direction' },
+    pending_ve: { label: 'Chez le RVE', short: 'RVE', tone: 'warning', step: 4, stage: 've' },
+    validated: { label: 'Confirmée (RVE)', tone: 'success', step: 5 },
     revision: { label: 'À corriger par le club', tone: 'error', step: 0 },
     refused: { label: 'Refusée', tone: 'error', step: 0 },
-    archived: { label: 'Archivée (bilan déposé)', tone: 'neutral', step: 7 },
+    archived: { label: 'Archivée (bilan déposé)', tone: 'neutral', step: 6 },
   };
-  const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', ve: 'pending_ve', direction: 'pending_direction', logistics: 'pending_logistics' };
-  const DOC_TYPES = { autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
-  const STAGE_ORDER = ['parrain', 'ade', 've', 'direction', 'logistics'];
+  const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', direction: 'pending_direction', ve: 'pending_ve' };
+  const DOC_TYPES = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
+  const STAGE_ORDER = ['parrain', 'ade', 'direction', 've'];
   const NIVEAUX = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année', 'Cycle ingénieur 1', 'Cycle ingénieur 2'];
   const FILIERES = ['Génie Industriel', 'Génie Informatique', 'Génie Électrique', 'Génie Mécanique', 'Génie Civil'];
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };
   const UNIQUE_POSTS = ['Président(e)', 'Vice-président(e)', 'Secrétaire général(e)', 'Trésorier(ère)'];
-  const ACTIVE_STATUSES = ['pending_parrain', 'pending_ade', 'pending_ve', 'pending_direction', 'pending_logistics', 'validated'];
+  const ACTIVE_STATUSES = ['pending_parrain', 'pending_ade', 'pending_direction', 'pending_ve', 'validated'];
 
   const splitName = (n) => {
     const t = String(n || '').trim();
@@ -198,21 +197,26 @@
       mkUser('u-sg', 'Mme Samira Bennani', 's.bennani@enset-media.ac.ma', 'sg', { title: 'Secrétaire Générale', phone: '+212 5 37 00 00 03', fonction: 'Secrétaire Générale', service: 'Secrétariat Général', office: 'A-105', phoneInternal: '105', sexe: 'F' }),
       mkUser('u-ade1', 'Othmane Amrani', 'othmane.amrani@enset-media.ac.ma', 'ade', { title: 'Président ADE', phone: '+212 6 11 22 33 44' }),
       mkUser('u-ade2', 'Ayoub Rahmani', 'a.rahmani@enset-media.ac.ma', 'ade', { title: 'Trésorier ADE' }),
-      mkUser('p-elamrani', 'Pr. Karim El Amrani', 'parrain.gi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Génie Industriel', grade: 'Pr.', office: 'D-201', dept: 'Génie Industriel', clubIds: ['club-gi', 'club-robo'] }),
-      mkUser('p-elfassi', 'Pr. Hassan El Fassi', 'h.elfassi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Génie Électrique', grade: 'Pr.', office: 'D-202', dept: 'Génie Électrique', clubIds: ['club-secops', 'club-echecs'] }),
-      mkUser('p-bennani', 'Pr. Rachid Bennani', 'r.bennani@enset-media.ac.ma', 'parrain', { title: 'Parrain · Génie Informatique', grade: 'Pr.', office: 'D-203', dept: 'Génie Informatique', clubIds: ['club-arts', 'club-social'] }),
-      mkUser('p-alaoui', 'Pr. Mohamed Alaoui', 'm.alaoui@enset-media.ac.ma', 'parrain', { title: 'Parrain · Génie Mécanique', grade: 'Pr.', office: 'D-204', dept: 'Génie Mécanique', clubIds: ['club-sport', 'club-enactus', 'club-it'] }),
+      mkUser('p-elamrani', 'Pr. Karim El Amrani', 'parrain.gi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Génie Industriel', grade: 'Pr.', office: 'D-201', dept: 'Génie Industriel', clubIds: ['club-gi'] }),
+      mkUser('p-elfassi', 'Pr. Hassan El Fassi', 'h.elfassi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club SecOps', grade: 'Pr.', office: 'D-202', dept: 'Génie Électrique', clubIds: ['club-secops'] }),
+      mkUser('p-bennani', 'Pr. Rachid Bennani', 'r.bennani@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Arts & Culture', grade: 'Pr.', office: 'D-203', dept: 'Génie Informatique', clubIds: ['club-arts'] }),
+      mkUser('p-alaoui', 'Pr. Mohamed Alaoui', 'm.alaoui@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Sportif', grade: 'Pr.', office: 'D-204', dept: 'Génie Mécanique', clubIds: ['club-sport'] }),
+      mkUser('p-tazi', 'Pr. Nadia Tazi', 'n.tazi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Robotique & IA', grade: 'Pr.', office: 'D-205', dept: 'Génie Électrique', clubIds: ['club-robo'] }),
+      mkUser('p-chraibi', 'Pr. Omar Chraibi', 'o.chraibi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Échecs', grade: 'Pr.', office: 'D-206', dept: 'Mathématiques', clubIds: ['club-echecs'] }),
+      mkUser('p-idrissi', 'Pr. Salma Idrissi', 's.idrissi@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Social', grade: 'Pr.', office: 'D-207', dept: 'Humanités', clubIds: ['club-social'] }),
+      mkUser('p-filali', 'Pr. Youssef Filali', 'y.filali@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Enactus', grade: 'Pr.', office: 'D-208', dept: 'Économie & Gestion', clubIds: ['club-enactus'] }),
+      mkUser('p-sefrioui', 'Pr. Amine Sefrioui', 'a.sefrioui@enset-media.ac.ma', 'parrain', { title: 'Parrain · Club Génie Logiciel', grade: 'Pr.', office: 'D-209', dept: 'Génie Informatique', clubIds: ['club-it'] }),
     ];
     const clubDefs = [
       ['club-gi', 'Club Génie Industriel', 'GI', 'Académique & scientifique', 'Génie Industriel', 'p-elamrani', ['Salma El Amrani', 's.elamrani@enset-media.ac.ma', 'Présidente'], ['Reda Chraibi|Vice-président', 'Nour Haddad|Secrétaire générale', 'Amine Zahidi|Trésorier', 'Ghita Moussaoui|Resp. Communication', 'Ilyas Tahiri|Resp. Logistique', 'Hiba Ouali|Resp. Événements']],
-      ['club-robo', 'Club Robotique & IA', 'CRIA', 'Académique & scientifique', 'Génie Électrique', 'p-elamrani', ['Youssef Mansouri', 'y.mansouri@enset-media.ac.ma', 'Président'], ['Sofia Lamrani|Vice-présidente', 'Anas Kettani|Secrétaire général', 'Meryem Akhdar|Trésorière']],
+      ['club-robo', 'Club Robotique & IA', 'CRIA', 'Académique & scientifique', 'Génie Électrique', 'p-tazi', ['Youssef Mansouri', 'y.mansouri@enset-media.ac.ma', 'Président'], ['Sofia Lamrani|Vice-présidente', 'Anas Kettani|Secrétaire général', 'Meryem Akhdar|Trésorière']],
       ['club-secops', 'Club SecOps', 'SEC', 'Académique & scientifique', 'Génie Informatique', 'p-elfassi', ['Hamza Idrissi', 'h.idrissi@enset-media.ac.ma', 'Président'], ['Rim Skalli|Vice-présidente', 'Yahya Daoudi|Trésorier']],
-      ['club-echecs', 'Club Échecs', 'ECH', 'Culturel & artistique', 'Toutes filières', 'p-elfassi', ['Imane Tazi', 'i.tazi@enset-media.ac.ma', 'Présidente'], ['Adam Bouzid|Secrétaire général']],
+      ['club-echecs', 'Club Échecs', 'ECH', 'Culturel & artistique', 'Toutes filières', 'p-chraibi', ['Imane Tazi', 'i.tazi@enset-media.ac.ma', 'Présidente'], ['Adam Bouzid|Secrétaire général']],
       ['club-arts', 'Club Arts & Culture', 'ARTS', 'Culturel & artistique', 'Toutes filières', 'p-bennani', ['Lina Bennis', 'l.bennis@enset-media.ac.ma', 'Présidente'], ['Zakaria Fennan|Vice-président', 'Salwa Cherkaoui|Resp. Communication']],
-      ['club-social', 'Club Social', 'SOC', 'Social & citoyen', 'Toutes filières', 'p-bennani', ['Anas Berrada', 'a.berrada@enset-media.ac.ma', 'Président'], ['Chaimae Filali|Trésorière']],
+      ['club-social', 'Club Social', 'SOC', 'Social & citoyen', 'Toutes filières', 'p-idrissi', ['Anas Berrada', 'a.berrada@enset-media.ac.ma', 'Président'], ['Chaimae Filali|Trésorière']],
       ['club-sport', 'Club Sportif', 'SPT', 'Sportif', 'Toutes filières', 'p-alaoui', ['Walid Chraibi', 'w.chraibi@enset-media.ac.ma', 'Président'], ['Oussama Naciri|Resp. Événements']],
-      ['club-enactus', 'Club Enactus', 'ENA', 'Entrepreneuriat', 'Toutes filières', 'p-alaoui', ['Sara Kabbaj', 's.kabbaj@enset-media.ac.ma', 'Présidente'], ['Driss Benali|Vice-président']],
-      ['club-it', 'Club Génie Logiciel', 'CGL', 'Académique & scientifique', 'Génie Informatique', 'p-alaoui', ['Mehdi Ouazzani', 'm.ouazzani@enset-media.ac.ma', 'Président'], ['Nada Sefrioui|Secrétaire générale']],
+      ['club-enactus', 'Club Enactus', 'ENA', 'Entrepreneuriat', 'Toutes filières', 'p-filali', ['Sara Kabbaj', 's.kabbaj@enset-media.ac.ma', 'Présidente'], ['Driss Benali|Vice-président']],
+      ['club-it', 'Club Génie Logiciel', 'CGL', 'Académique & scientifique', 'Génie Informatique', 'p-sefrioui', ['Mehdi Ouazzani', 'm.ouazzani@enset-media.ac.ma', 'Président'], ['Nada Sefrioui|Secrétaire générale']],
     ];
     const acad = acadYear(todayISO);
     const students = [];
@@ -596,8 +600,9 @@
       const user = { id: uid('u'), name, email, role: data.role, initials: name.replace(/^(Pr\.|Dr\.|Mme|M\.)\s+/, '').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase(), title: data.title || '', status: data.status === 'suspended' ? 'suspended' : 'active', salt, hash: hashPassword(pw, salt), mustChange: data.mustChange !== false, failed: 0, lockedUntil: 0, lastLogin: 0, createdAt: clock.now().getTime(), prefs: {} };
       ['clubId', 'clubIds', 'grade', 'dept', 'phone', 'studentId', 'sexe', 'birthDate', 'cin', 'photo', 'office', 'fonction', 'service', 'phoneInternal'].forEach((k) => { if (data[k] != null) user[k] = data[k]; });
       { const nm = splitName(name); user.firstName = data.firstName || nm.firstName; user.lastName = data.lastName || nm.lastName; }
+      if (data.role === 'parrain' && Array.isArray(data.clubIds) && data.clubIds.length > 1) return fail('Un parrain ne peut encadrer qu\'un seul club.');
       { const bad = checkStudentLink(d, data.role, data.studentId, email, null); if (bad) return fail(bad.error, { field: bad.field }); }
-      commit((dd) => { dd.users.push(user); if (user.studentId) { const st = dd.students.find((x) => x.id === user.studentId); if (st) st.userId = user.id; } if (user.role === 'parrain' && user.clubIds) user.clubIds.forEach((cid) => { const c = dd.clubs.find((x) => x.id === cid); if (c && !c.parrainIds.includes(user.id)) c.parrainIds.push(user.id); }); audit(dd, by, 'user.create', user.id, `${user.role} ${user.email}`); });
+      commit((dd) => { dd.users.push(user); if (user.studentId) { const st = dd.students.find((x) => x.id === user.studentId); if (st) st.userId = user.id; } if (user.role === 'parrain' && user.clubIds && user.clubIds.length) { const cid = user.clubIds[0]; user.clubIds = [cid]; const c = dd.clubs.find((x) => x.id === cid); if (c && !c.parrainIds.includes(user.id)) c.parrainIds.push(user.id); } audit(dd, by, 'user.create', user.id, `${user.role} ${user.email}`); });
       return ok({ user: publicUser(user), temporaryPassword: pw });
     },
     update(id, patch, by) {
@@ -612,6 +617,7 @@
       if (patch.role && !ROLES[patch.role]) return fail('Rôle inconnu.');
       if (by && by.id === id && patch.status === 'suspended') return fail('Vous ne pouvez pas suspendre votre propre compte.');
       if (by && by.id === id && patch.role && patch.role !== u.role) return fail('Vous ne pouvez pas modifier votre propre rôle.');
+      if ((patch.role || u.role) === 'parrain' && Array.isArray(patch.clubIds) && patch.clubIds.length > 1) return fail('Un parrain ne peut encadrer qu\'un seul club.');
       if (['role', 'studentId', 'email'].some((k) => patch[k] !== undefined)) {
         const role = patch.role || u.role; const sid = patch.studentId !== undefined ? patch.studentId : u.studentId;
         const bad = checkStudentLink(d, role, sid, patch.email != null ? patch.email : u.email, id);
@@ -868,7 +874,7 @@
       if (filter.from) l = l.filter((b) => b.date >= filter.from);
       if (filter.to) l = l.filter((b) => b.date <= filter.to);
       if (filter.status) l = l.filter((b) => (Array.isArray(filter.status) ? filter.status.includes(b.status) : b.status === filter.status));
-      return clone(l).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      return clone(l).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     },
     conflicts(roomId, date, start, end, excludeRequestId, excludeBookingId) {
       return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
@@ -931,8 +937,9 @@
       filter = filter || {};
       let l = load().requests;
       if (filter.status) l = l.filter((r) => (Array.isArray(filter.status) ? filter.status.includes(r.status) : r.status === filter.status));
-      if (filter.clubId) l = l.filter((r) => r.clubId === filter.clubId);
-      if (filter.clubIds) l = l.filter((r) => filter.clubIds.includes(r.clubId));
+      const hasClub = (r, cid) => r.clubId === cid || (Array.isArray(r.clubIds) && r.clubIds.includes(cid));
+      if (filter.clubId) l = l.filter((r) => hasClub(r, filter.clubId));
+      if (filter.clubIds) l = l.filter((r) => filter.clubIds.some((cid) => hasClub(r, cid)));
       if (filter.from) l = l.filter((r) => r.date >= filter.from);
       if (filter.to) l = l.filter((r) => r.date <= filter.to);
       if (filter.q) { const q = String(filter.q).toLowerCase(); const cl = load().clubs; l = l.filter((r) => `${r.id} ${r.title} ${(cl.find((c) => c.id === r.clubId) || {}).name || ''}`.toLowerCase().includes(q)); }
@@ -981,13 +988,14 @@
         id = `ACT-2026-${String(dd.seq.act).padStart(3, '0')}`;
         const now = clock.now().getTime();
         const req = {
-          id, clubId, title: String(data.title).trim(), type: data.type || 'Autre', roomWishId: data.roomWishId || null, place: data.place || '', date: data.date || '', endDate: data.endDate || data.date || '', objectives: String(data.objectives || '').trim(), audience: String(data.audience || '').trim(), speakers: String(data.speakers || '').trim(), start: data.start || '', end: data.end || '', attendance: Number(data.attendance) || 0, budget: Number(data.budget) || 0, description: String(data.description || '').trim(),
-          logistics: { needed: !!(data.logistics && data.logistics.needed), detail: (data.logistics && data.logistics.detail) || '' }, files: data.files || [],
+          id, clubId, clubIds: Array.from(new Set([clubId].concat(Array.isArray(data.clubIds) ? data.clubIds : []).filter(Boolean))), parrainApprovals: {},
+          title: String(data.title).trim(), type: data.type || 'Autre', roomWishId: data.roomWishId || null, place: data.place || '', date: data.date || '', endDate: data.endDate || data.date || '', objectives: String(data.objectives || '').trim(), audience: String(data.audience || '').trim(), speakers: String(data.speakers || '').trim(), start: data.start || '', end: data.end || '', attendance: Number(data.attendance) || 0, budget: Number(data.budget) || 0, description: String(data.description || '').trim(),
+          logistics: { needed: false, detail: '' }, files: data.files || [],
           status: opts.draft ? 'draft' : 'pending_parrain', returnTo: null, note: '', createdBy: user.id, createdAt: now, updatedAt: now,
           ade: { subvention: 0, material: '', note: '' }, paper: { received: false, posters: 0, note: '' }, signatures: { vd: null, sg: null }, roomId: null, bilan: null,
           log: [{ at: now, by: user.id, action: 'created', stage: null, note: '' }],
         };
-        if (!opts.draft) { req.log.push({ at: now, by: user.id, action: 'submitted', stage: null, note: '' }); notify(dd, { parrainOfClub: clubId }, `Nouveau dossier à viser : « ${req.title} » (${club.name}).`, id); }
+        if (!opts.draft) { req.log.push({ at: now, by: user.id, action: 'submitted', stage: null, note: '' }); req.clubIds.forEach((cid) => notify(dd, { parrainOfClub: cid }, `Nouveau dossier à viser : « ${req.title} » (${club.name}).`, id)); }
         dd.requests.push(req);
         audit(dd, user, 'request.create', id);
         return req;
@@ -1003,7 +1011,7 @@
       const merged = Object.assign({}, clone(r), patch, { logistics: patch.logistics || r.logistics });
       const errors = requests.validate(merged);
       if (r.status === 'revision' && Object.keys(errors).length) return fail('Le dossier est incomplet ou invalide.', { errors });
-      commit((dd) => { const x = dd.requests.find((y) => y.id === id); ['title', 'type', 'roomWishId', 'place', 'date', 'endDate', 'objectives', 'audience', 'speakers', 'start', 'end', 'attendance', 'budget', 'description', 'logistics', 'files'].forEach((k) => { if (patch[k] !== undefined) x[k] = k === 'attendance' || k === 'budget' ? Number(patch[k]) || 0 : patch[k]; }); if (!x.endDate || x.endDate < x.date) x.endDate = x.date; x.updatedAt = clock.now().getTime(); });
+      commit((dd) => { const x = dd.requests.find((y) => y.id === id); ['title', 'type', 'roomWishId', 'place', 'date', 'endDate', 'objectives', 'audience', 'speakers', 'start', 'end', 'attendance', 'budget', 'description', 'logistics', 'files'].forEach((k) => { if (patch[k] !== undefined) x[k] = k === 'attendance' || k === 'budget' ? Number(patch[k]) || 0 : patch[k]; }); if (Array.isArray(patch.clubIds)) x.clubIds = Array.from(new Set([x.clubId].concat(patch.clubIds).filter(Boolean))); if (!x.endDate || x.endDate < x.date) x.endDate = x.date; x.updatedAt = clock.now().getTime(); });
       return ok({ request: requests.get(id), errors });
     },
     remove(id, user) {
@@ -1027,15 +1035,23 @@
   };
 
   /* -------------------------------------------------------------- workflow */
+  function parrainPendingClubId(d, r, user) {
+    if (!user || user.role !== 'parrain') return null;
+    const cids = Array.isArray(r.clubIds) && r.clubIds.length ? r.clubIds : [r.clubId];
+    const approvals = r.parrainApprovals || {};
+    for (let i = 0; i < cids.length; i++) {
+      const c = d.clubs.find((x) => x.id === cids[i]);
+      if (c && c.parrainIds.includes(user.id) && !approvals[c.id]) return c.id;
+    }
+    return null;
+  }
   function actorFor(d, r, user) {
-    const club = d.clubs.find((c) => c.id === r.clubId);
     if (!user) return false;
     switch (r.status) {
-      case 'pending_parrain': return user.role === 'parrain' && !!club && club.parrainIds.includes(user.id);
+      case 'pending_parrain': return !!parrainPendingClubId(d, r, user);
       case 'pending_ade': return user.role === 'ade';
+      case 'pending_direction': return ['vd', 'sg'].includes(user.role);
       case 'pending_ve': return user.role === 've';
-      case 'pending_direction': return user.role === 'vd' || user.role === 'sg';
-      case 'pending_logistics': return user.role === 'sg';
       case 'revision': case 'draft': return user.role === 'club' && user.clubId === r.clubId;
       default: return false;
     }
@@ -1060,7 +1076,7 @@
       if (user.role === 'vd' || user.role === 'sg') {
         l = l.filter((r) => { if (r.status === 'pending_direction') return !(r.signatures && r.signatures[user.role]); return r.status === 'pending_logistics'; });
       }
-      return clone(l).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      return clone(l).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     },
     inboxCount(user) { return workflow.inbox(user).length; },
     /** club (re)submits a draft or a revised request. Goes back to the stage that asked for the changes. */
@@ -1078,7 +1094,7 @@
         x.status = target; x.returnTo = null; x.note = ''; x.updatedAt = clock.now().getTime();
         pushLog(x, user, was === 'draft' ? 'submitted' : 'resubmitted', STATUS[target].stage, '');
         const st = STATUS[target].stage;
-        if (st === 'parrain') notify(dd, { parrainOfClub: x.clubId }, `Dossier à viser : « ${x.title} ».`, id);
+        if (st === 'parrain') { x.parrainApprovals = {}; (x.clubIds || [x.clubId]).forEach((cid) => notify(dd, { parrainOfClub: cid }, `Dossier à viser : « ${x.title} ».`, id)); }
         if (st === 'ade') notify(dd, { roles: ['ade'] }, `Dossier corrigé à viser : « ${x.title} ».`, id);
         if (st === 've') notify(dd, { roles: ['ve'] }, `Dossier corrigé à contrôler : « ${x.title} ».`, id);
         if (st === 'direction') notify(dd, { roles: ['vd', 'sg'] }, `Dossier corrigé à viser : « ${x.title} ».`, id);
@@ -1111,13 +1127,17 @@
           if (Number.isNaN(sub) || sub < 0) return fail('Subvention invalide.', { field: 'subvention' });
           const remaining = budget.currentAmount(d) - envelopeUsed(d, id);
           if (sub > remaining) return fail(`La subvention dépasse l’enveloppe disponible (${money(remaining)}).`, { field: 'subvention' });
+          const targetRoomId = r.roomId || r.roomWishId;
+          if (targetRoomId) {
+            const room = roomList().find((rm) => rm.id === targetRoomId);
+            if (room && room.available === false) return fail(`${room.name} est actuellement indisponible.`);
+            const days = dayRange(r.date, r.endDate || r.date);
+            for (let i = 0; i < days.length; i++) {
+              const c = bookings.conflicts(targetRoomId, days[i], r.start, r.end, r.id);
+              if (c.length) return fail(`${room ? room.name : targetRoomId} est déjà occupée le ${dates.long ? dates.long(days[i]) : days[i]} (${c[0].reason || 'réservation'} ${c[0].start}–${c[0].end}).`, { conflicts: c });
+            }
+          }
           extra = { subvention: sub, material: String((opts && opts.material) || ''), adeNote: note };
-        }
-        if (stage === 've') {
-          const problems = [];
-          if (!r.paper.received) problems.push('le dossier papier n’a pas été reçu');
-          if (!r.roomId) problems.push('aucune salle n’est réservée');
-          if (problems.length) return fail(`Impossible de transmettre : ${problems.join(' et ')}.`);
         }
       }
       let result;
@@ -1127,11 +1147,35 @@
         x.updatedAt = clock.now().getTime();
         if (decision === 'approve') {
           pushLog(x, user, 'approved', stage, note);
-          if (stage === 'parrain') { x.status = 'pending_ade'; notify(dd, { roles: ['ade'] }, `Dossier à viser : « ${x.title} » (${club.name}).`, id); }
-          else if (stage === 'ade') { x.status = 'pending_ve'; x.ade = { subvention: extra.subvention, material: extra.material, note: extra.adeNote }; notify(dd, { roles: ['ve'] }, `Dossier à contrôler : « ${x.title} » (${club.name}).`, id); }
-          else if (stage === 've') { x.status = 'pending_direction'; notify(dd, { roles: ['vd', 'sg'] }, `Dossier à viser : « ${x.title} » (${club.name}).`, id); }
-          else if (stage === 'logistics') { x.status = 'validated'; confirmBooking(dd, x); genDoc(dd, x, 'autorisation', user.id); notify(dd, { clubId: x.clubId }, `Logistique validée : « ${x.title} » est définitivement validée.`, id); }
-          notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a franchi l’étape « ${STATUS[STAGE_STATUS[stage]].short} ».`, id);
+          if (stage === 'parrain') {
+            x.parrainApprovals = x.parrainApprovals || {};
+            const myCid = parrainPendingClubId(dd, x, user) || x.clubId;
+            x.parrainApprovals[myCid] = { by: user.id, at: clock.now().getTime(), note };
+            const allCids = Array.isArray(x.clubIds) && x.clubIds.length ? x.clubIds : [x.clubId];
+            if (allCids.every((cid) => !!x.parrainApprovals[cid])) {
+              x.status = 'pending_ade';
+              notify(dd, { roles: ['ade'] }, `Dossier à viser : « ${x.title} » (${club.name}).`, id);
+              notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a franchi l’étape « ${STATUS[STAGE_STATUS[stage]].short} ».`, id);
+            }
+          }
+          else if (stage === 'ade') {
+            x.status = 'pending_direction';
+            x.ade = { subvention: extra.subvention, material: extra.material, note: extra.adeNote };
+            if (!x.roomId && x.roomWishId) {
+              x.roomId = x.roomWishId;
+              dd.bookings = dd.bookings.filter((b) => b.requestId !== id);
+              dayRange(x.date, x.endDate || x.date).forEach((dy, k) => dd.bookings.push({ id: k ? `bk-${id}-d${k + 1}` : `bk-${id}`, roomId: x.roomId, requestId: id, date: dy, start: x.start, end: x.end, status: 'confirmed', reason: x.title, createdBy: user.id, createdAt: clock.now().getTime() }));
+            } else {
+              confirmBooking(dd, x);
+            }
+            genDoc(dd, x, 'fiche_activite', user.id);
+            notify(dd, { roles: ['vd', 'sg'] }, `Fiche émise par l'ADE pour « ${x.title} » (${club.name}) — en attente Administration.`, id);
+            notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a franchi l’étape « ${STATUS[STAGE_STATUS[stage]].short} ».`, id);
+          }
+          else if (stage === 've') {
+            x.status = 'validated';
+            notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » est confirmé par le RVE.`, id);
+          }
         } else if (decision === 'revise') {
           x.status = 'revision'; x.returnTo = stage; x.note = note; pushLog(x, user, 'revision', stage, note);
           notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » doit être corrigé : ${note}`, id);
@@ -1184,28 +1228,31 @@
       });
       return ok({ request: requests.get(id), room: clone(room) });
     },
-    /** Direction visa. VD and SG each sign once; when both signed -> validated (or logistics if needed). */
+    /** Administration visa (VD or SG) -> moves dossier to RVE (pending_ve). */
     sign(id, user) {
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
       if (r.status !== 'pending_direction' || !['vd', 'sg'].includes(user.role)) return fail('Visa impossible à cette étape.');
       if (r.signatures[user.role]) return fail('Vous avez déjà visé ce dossier.');
-      if (!r.roomId && r.roomWishId) return fail('Réservez d’abord une salle avant de viser.');
       let result;
       commit((dd) => {
         const x = dd.requests.find((y) => y.id === id);
+        if (!x.roomId && x.roomWishId) {
+          x.roomId = x.roomWishId;
+          dd.bookings = dd.bookings.filter((b) => b.requestId !== id);
+          dayRange(x.date, x.endDate || x.date).forEach((dy, k) => dd.bookings.push({ id: k ? `bk-${id}-d${k + 1}` : `bk-${id}`, roomId: x.roomId, requestId: id, date: dy, start: x.start, end: x.end, status: 'confirmed', reason: x.title, createdBy: user.id, createdAt: clock.now().getTime() }));
+        }
         x.signatures[user.role] = { by: user.id, at: clock.now().getTime() };
         pushLog(x, user, 'signed', 'direction', '');
         x.updatedAt = clock.now().getTime();
-        if (x.signatures.vd && x.signatures.sg) {
-          if (x.logistics && x.logistics.needed) { x.status = 'pending_logistics'; notify(dd, { roles: ['sg'] }, `Logistique & achat à valider : « ${x.title} ».`, id); }
-          else { x.status = 'validated'; confirmBooking(dd, x); genDoc(dd, x, 'autorisation', user.id); notify(dd, { clubId: x.clubId }, `Votre activité « ${x.title} » est validée.`, id); notify(dd, { roles: ['ve'] }, `Activité validée : « ${x.title} ».`, id); }
-        }
+        x.status = 'pending_ve';
+        notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a été validé par l'Administration et transmis au RVE.`, id);
+        notify(dd, { roles: ['ve'] }, `Dossier validé par l'Administration : « ${x.title} » — en attente de décision finale RVE.`, id);
         audit(dd, user, 'request.sign', id);
         result = clone(x);
       });
-      return ok({ request: result, complete: result.status !== 'pending_direction' });
+      return ok({ request: result, complete: true });
     },
     /** club deposits the post-event bilan. Allowed once the activity date has been reached. */
     submitBilan(id, user, bilan) {
@@ -1247,7 +1294,7 @@
       const r = d.requests.find((x) => x.id === id);
       if (!r) return [];
       let cur = null; let signed = 0;
-      const next = { parrain: 'pending_ade', ade: 'pending_ve', ve: 'pending_direction', logistics: 'validated' };
+      const next = { parrain: 'pending_ade', ade: 'pending_direction', direction: 'pending_ve', ve: 'validated', logistics: 'validated' };
       const out = [];
       r.log.forEach((l, i) => {
         let to = null;
@@ -1255,7 +1302,7 @@
         else if (l.action === 'submitted') to = 'pending_parrain';
         else if (l.action === 'resubmitted') to = STAGE_STATUS[l.stage] || 'pending_parrain';
         else if (l.action === 'approved') to = next[l.stage] || cur;
-        else if (l.action === 'signed') { signed += 1; to = signed >= 2 ? (r.logistics && r.logistics.needed ? 'pending_logistics' : 'validated') : 'pending_direction'; }
+        else if (l.action === 'signed') { to = 'pending_ve'; }
         else if (l.action === 'revision') to = 'revision';
         else if (l.action === 'refused') to = 'refused';
         else if (l.action === 'bilan') to = 'archived';
@@ -1273,10 +1320,9 @@
       const steps = [
         { key: 'parrain', n: 1, label: 'Marraine / Parrain' },
         { key: 'ade', n: 2, label: 'Bureau ADE' },
-        { key: 've', n: 3, label: 'Boîte & Papier' },
-        { key: 'direction', n: 4, label: 'VD (VEI) & SG' },
+        { key: 'direction', n: 3, label: 'Administration (Validation document)' },
+        { key: 've', n: 4, label: 'RVE (Décision finale)' },
       ];
-      if (r.logistics && r.logistics.needed) steps.push({ key: 'logistics', n: 5, label: 'Logistique & achat' });
       const cur = (STATUS[r.status] || {}).stage || null;
       const curIdx = steps.findIndex((s) => s.key === cur);
       const doneAll = ['validated', 'archived'].includes(r.status);

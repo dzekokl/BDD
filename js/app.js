@@ -360,11 +360,14 @@
     (cfg.fields || []).forEach((f) => grid.appendChild(buildField(f, uid)));
     if ((cfg.fields || []).length) form.appendChild(grid);
     const actions = el('div', 'flex flex-wrap items-center justify-end gap-3 pt-1');
-    const cancel = el('button', BTN_S, cfg.cancelLabel || 'Annuler');
-    cancel.type = 'button';
+    const hideCancel = cfg.cancelLabel === false || (cfg.submitLabel === 'Fermer' && !(cfg.fields || []).length);
+    const cancel = hideCancel ? null : el('button', BTN_S, cfg.cancelLabel || 'Annuler');
+    if (cancel) {
+      cancel.type = 'button';
+      actions.appendChild(cancel);
+    }
     const ok = el('button', cfg.danger ? BTN_D : BTN_P, cfg.submitLabel || 'Confirmer');
     ok.type = 'submit';
-    actions.appendChild(cancel);
     actions.appendChild(ok);
     form.appendChild(actions);
     panel.appendChild(form);
@@ -388,9 +391,9 @@
       else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
     }
     document.addEventListener('keydown', onKey, true);
-    if (cfg.forced) { x.remove(); cancel.remove(); }
+    if (cfg.forced) { x.remove(); if (cancel) cancel.remove(); }
     x.addEventListener('click', close);
-    cancel.addEventListener('click', close);
+    if (cancel) cancel.addEventListener('click', close);
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay && !cfg.forced) close(); });
     form.addEventListener('input', (e) => { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') N7SL.validateField(e.target); });
     form.addEventListener('submit', (e) => {
