@@ -2,4 +2,5 @@ node_modules/
 twbuild/
 tests/__pycache__/
 shots/
-api/config/config.php/storage/
+api/config/config.php
+/storage/
