@@ -493,32 +493,30 @@
     ROLES,
     DEMO_PASSWORD,
     hash: sha,
-    login(email, password) {
-      email = String(email || '').trim().toLowerCase();
-      const d = load();
-      const u = d.users.find((x) => x.email.toLowerCase() === email);
-      const bad = fail('Identifiants incorrects.');
-      if (!u) { commit((dd) => audit(dd, null, 'login.fail', email, 'compte inconnu')); return bad; }
-      const nowMs = clock.now().getTime();
-      if (u.lockedUntil && nowMs < u.lockedUntil) return fail(`Compte temporairement verrouillé. Réessayez dans ${Math.ceil((u.lockedUntil - nowMs) / 60000)} min.`);
-      if (hashPassword(String(password || ''), u.salt) !== u.hash) {
-        commit((dd) => { const x = dd.users.find((y) => y.id === u.id); x.failed = (x.failed || 0) + 1; audit(dd, u.id, 'login.fail', u.email, `tentative ${x.failed}`); if (x.failed >= 5) { x.lockedUntil = nowMs + 10 * 60000; x.failed = 0; audit(dd, u.id, 'login.locked', u.email, 'verrouillage 10 min'); } });
-        return bad;
+    async login(email, password) {
+      try {
+        const res = await fetch('./api/public/login.php', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({email, password})
+        });
+        const data = await res.json();
+        if (!data.ok) return data;
+        return {ok:true, user:{role:data.actor.portal}};
+      } catch {
+        return {ok:false, error:'Connexion au serveur impossible.'};
       }
-      if (u.status !== 'active') return fail('Ce compte est suspendu. Contactez le service Vie Estudiantine.');
-      commit((dd) => { const x = dd.users.find((y) => y.id === u.id); x.failed = 0; x.lockedUntil = 0; x.lastLogin = nowMs; audit(dd, u.id, 'login.ok', u.email); });
-      storage.set(SESSION_KEY, JSON.stringify({ userId: u.id, exp: nowMs + SESSION_HOURS * 3600000 }));
-      return ok({ user: publicUser(load().users.find((y) => y.id === u.id)) });
     },
-    logout() { storage.del(SESSION_KEY); },
+    async logout() {
+      const res = await fetch('./api/public/logout.php', {method:'POST'});
+      if (!res.ok || !(await res.json()).ok) throw new Error('Déconnexion impossible');
+    },
     current() {
-      const raw = storage.get(SESSION_KEY);
-      if (!raw) return null;
-      let s; try { s = JSON.parse(raw); } catch (e) { return null; }
-      if (!s || !s.userId || s.exp < clock.now().getTime()) { storage.del(SESSION_KEY); return null; }
-      const u = load().users.find((x) => x.id === s.userId);
-      if (!u || u.status !== 'active') { storage.del(SESSION_KEY); return null; }
-      return publicUser(u);
+      const a = global.n7Actor;
+      if (!a) return null;
+      return {id:'db-'+a.id_personne, role:a.portal, name:a.prenom+' '+a.nom,
+        initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
+        firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active',
+        clubId:a.clubs_diriges[0]?.id_club, studentId:a.id_etudiant};
     },
     homeFor(user) { return (ROLES[user.role] || ROLES.club).home; },
     /** Redirects when there is no session or the role is not allowed. Returns true when the page may render. */

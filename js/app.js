@@ -998,18 +998,10 @@
       });
     });
 
-    // Auth login demo role routing
+    // Connexion PHP
     const loginForm = root.querySelector('#login-form');
     if (loginForm) {
       const emailInput = root.querySelector('#login-email');
-      const ROUTES = {
-        club: 'club.html',
-        'vie-etudiante': 'vie-etudiante.html',
-        ade: 'ade.html',
-        parrain: 'parrain.html',
-        direction: 'direction.html',
-        secretariat: 'direction.html#logistique-achats',
-      };
       const pwdInput = root.querySelector('#login-password');
       const byEmail = {};
       root.querySelectorAll('[data-demo-role]').forEach((b) => { byEmail[(b.getAttribute('data-demo-email') || '').toLowerCase()] = b.getAttribute('data-demo-role'); });
@@ -1032,11 +1024,11 @@
         });
       });
       const loginErr = (() => { let e = root.querySelector('#login-error'); if (!e) { e = document.createElement('p'); e.id = 'login-error'; e.setAttribute('role', 'alert'); e.className = 'hidden p-2.5 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-label text-label-md'; loginForm.insertBefore(e, loginForm.firstChild); } return e; })();
-      loginForm.addEventListener('submit', (e) => {
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         loginErr.classList.add('hidden');
         if (!N7SL.auth) { N7SL.toast('Service d’authentification indisponible.', 'error'); return; }
-        const r = N7SL.auth.login(emailInput ? emailInput.value : '', pwdInput ? pwdInput.value : '');
+        const r = await N7SL.auth.login(emailInput ? emailInput.value : '', pwdInput ? pwdInput.value : '');
         if (!r.ok) { loginErr.textContent = r.error; loginErr.classList.remove('hidden'); return; }
         N7SL.toast('Authentification réussie...', 'success', 1000);
         const next = new URLSearchParams(location.search).get('next');
