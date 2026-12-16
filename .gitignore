@@ -3,3 +3,4 @@ twbuild/
 tests/__pycache__/
 shots/
 api/config/config.php
+storage/
