@@ -163,7 +163,7 @@ HTML;
 /**
  * Étape 1 : Création d'une activité par un président ou vice-président actif d'un club organisateur.
  */
-function creerActivite(array $data, array|int $acteur): array
+function creerActivite(array $data, array|int $acteur, bool $brouillon = false): array
 {
     $acteur = resolve_actor($acteur);
     if (empty($acteur['id_etudiant'])) {
@@ -221,7 +221,7 @@ function creerActivite(array $data, array|int $acteur): array
              VALUES
                 (:titre, :type, :description, :objectifs, :public_cible, :date_debut, :date_fin,
                  :heure_debut, :heure_fin, :nb_part, :budget, :intervenants,
-                 'EN_ATTENTE_PARRAINS', CURDATE(), CURDATE(), :id_etudiant, :id_etape)"
+                 :statut, CURDATE(), :date_soumission, :id_etudiant, :id_etape)"
         );
         $stIns->execute([
             ':titre'       => $titre,
@@ -237,7 +237,9 @@ function creerActivite(array $data, array|int $acteur): array
             ':budget'      => (float)($data['budget_prevu'] ?? 0),
             ':intervenants'=> $data['intervenants'] ?? null,
             ':id_etudiant' => $acteur['id_etudiant'],
-            ':id_etape'    => (int)$etapeParrain['id_etape'],
+            ':statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS',
+            ':date_soumission' => $brouillon ? null : date('Y-m-d'),
+            ':id_etape'    => $brouillon ? (int)get_etape_by_code($pdo, 'CREATION')['id_etape'] : (int)$etapeParrain['id_etape'],
         ]);
         $idActivite = (int)$pdo->lastInsertId();
 
@@ -278,7 +280,7 @@ function creerActivite(array $data, array|int $acteur): array
                 (decision, motif_refus, date_decision, ancien_statut, nouveau_statut,
                  id_activite, id_etape, id_personne, id_club)
              VALUES
-                ('ACCEPTE', NULL, NOW(), NULL, 'EN_ATTENTE_PARRAINS',
+                 ('ACCEPTE', NULL, NOW(), NULL, :nouveau_statut,
                  :a, :e, :p, :c)"
         );
         $stVal->execute([
@@ -286,13 +288,83 @@ function creerActivite(array $data, array|int $acteur): array
             ':e' => (int)$etapeCreation['id_etape'],
             ':p' => $acteur['id_personne'],
             ':c' => $idInitiateur,
+            ':nouveau_statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS',
         ]);
 
         $pdo->commit();
-        return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'EN_ATTENTE_PARRAINS'];
+        return ['ok' => true, 'id_activite' => $idActivite, 'statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS'];
     } catch (Throwable $e) {
         $pdo->rollBack();
         return ['ok' => false, 'error' => $e->getMessage()];
+    }
+}
+
+/** Update a creator's draft only; submitted files are owned by the approval workflow. */
+function modifierBrouillonActivite(int $idActivite, array $data, array|int $acteur): array
+{
+    $acteur = resolve_actor($acteur);
+    if (empty($acteur['id_etudiant'])) return ['ok' => false, 'error' => 'Compte étudiant requis.'];
+    $pdo = db();
+    $st = $pdo->prepare("SELECT a.id_activite, a.id_etudiant_createur, a.statut, o.id_club
+        FROM Activite a JOIN Organiser o ON o.id_activite = a.id_activite AND o.est_initiateur = 1
+        JOIN Diriger_club dc ON dc.id_club = o.id_club AND dc.id_etudiant = :ide
+          AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())
+          AND dc.poste IN ('Président', 'Vice-président')
+        WHERE a.id_activite = :id AND a.id_etudiant_createur = :ide2 AND a.statut = 'BROUILLON'");
+    $st->execute([':ide' => $acteur['id_etudiant'], ':ide2' => $acteur['id_etudiant'], ':id' => $idActivite]);
+    $row = $st->fetch();
+    if (!$row) return ['ok' => false, 'error' => 'Brouillon introuvable ou non modifiable.'];
+
+    $titre = trim((string)($data['titre'] ?? ''));
+    $type = trim((string)($data['type'] ?? ''));
+    $debut = trim((string)($data['date_debut'] ?? ''));
+    $fin = trim((string)($data['date_fin'] ?? $debut));
+    $hd = trim((string)($data['heure_debut'] ?? '09:00:00'));
+    $hf = trim((string)($data['heure_fin'] ?? '18:00:00'));
+    if ($titre === '' || $type === '' || $debut === '' || $fin < $debut || $hd >= $hf) {
+        return ['ok' => false, 'error' => 'Titre, type, dates et horaires valides sont requis.'];
+    }
+    $upd = $pdo->prepare('UPDATE Activite SET titre=:t, type=:ty, description=:d, objectifs=:o, public_cible=:pc,
+        date_debut=:dd, date_fin=:df, heure_debut=:hd, heure_fin=:hf, nb_participants_prevus=:np,
+        budget_prevu=:b, intervenants=:i WHERE id_activite=:id AND statut=\'BROUILLON\'');
+    $upd->execute([':t'=>$titre, ':ty'=>$type, ':d'=>$data['description'] ?? null, ':o'=>$data['objectifs'] ?? null,
+        ':pc'=>$data['public_cible'] ?? null, ':dd'=>$debut, ':df'=>$fin, ':hd'=>$hd, ':hf'=>$hf,
+        ':np'=>isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
+        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':id'=>$idActivite]);
+    return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'BROUILLON'];
+}
+
+/** Submit a saved draft atomically and make it visible in the sponsor's inbox. */
+function soumettreBrouillonActivite(int $idActivite, array|int $acteur): array
+{
+    $acteur = resolve_actor($acteur);
+    if (empty($acteur['id_etudiant'])) return ['ok' => false, 'error' => 'Compte étudiant requis.'];
+    $pdo = db();
+    try {
+        $pdo->beginTransaction();
+        $st = $pdo->prepare("SELECT a.*, o.id_club FROM Activite a
+            JOIN Organiser o ON o.id_activite=a.id_activite AND o.est_initiateur=1
+            JOIN Diriger_club dc ON dc.id_club=o.id_club AND dc.id_etudiant=:ide
+              AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste>=CURDATE())
+              AND dc.poste IN ('Président','Vice-président')
+            WHERE a.id_activite=:id AND a.id_etudiant_createur=:ide2 AND a.statut='BROUILLON' FOR UPDATE");
+        $st->execute([':ide'=>$acteur['id_etudiant'], ':ide2'=>$acteur['id_etudiant'], ':id'=>$idActivite]);
+        $a = $st->fetch();
+        if (!$a) throw new RuntimeException('Brouillon introuvable ou non soumis par votre compte.');
+        if (trim((string)$a['description']) === '' || strlen(trim((string)$a['description'])) < 20) throw new RuntimeException('La description doit contenir au moins 20 caractères.');
+        if ($a['date_debut'] < date('Y-m-d')) throw new RuntimeException('La date de l’activité doit être à venir.');
+        $step = get_etape_by_code($pdo, 'AVIS_PARRAIN');
+        $creationStep = get_etape_by_code($pdo, 'CREATION');
+        $pdo->prepare("UPDATE Activite SET statut='EN_ATTENTE_PARRAINS', date_soumission=CURDATE(), id_etape_courante=:e WHERE id_activite=:id")
+            ->execute([':e'=>(int)$step['id_etape'], ':id'=>$idActivite]);
+        $pdo->prepare("INSERT INTO Validation (decision, date_decision, ancien_statut, nouveau_statut, id_activite, id_etape, id_personne, id_club)
+            VALUES ('ACCEPTE', NOW(), 'BROUILLON', 'EN_ATTENTE_PARRAINS', :a, :e, :p, :c)")
+            ->execute([':a'=>$idActivite, ':e'=>(int)$creationStep['id_etape'], ':p'=>$acteur['id_personne'], ':c'=>(int)$a['id_club']]);
+        $pdo->commit();
+        return ['ok'=>true, 'id_activite'=>$idActivite, 'statut'=>'EN_ATTENTE_PARRAINS', 'date_soumission'=>date('Y-m-d')];
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        return ['ok'=>false, 'error'=>$e->getMessage()];
     }
 }
 

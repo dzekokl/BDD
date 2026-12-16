@@ -153,6 +153,7 @@ CREATE TABLE `Activite` (
   `budget_prevu`           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `intervenants`           TEXT          NULL,
   `statut`                 ENUM(
+    'BROUILLON',
     'EN_ATTENTE_PARRAINS',
     'REFUSEE_PARRAIN',
     'EN_ATTENTE_ADE',
@@ -161,7 +162,7 @@ CREATE TABLE `Activite` (
     'EN_ATTENTE_RVE',
     'ACCEPTEE',
     'REFUSEE_RVE'
-  ) NOT NULL DEFAULT 'EN_ATTENTE_PARRAINS',
+  ) NOT NULL DEFAULT 'BROUILLON',
   `date_creation`          DATE          NOT NULL,
   `date_soumission`        DATE          NULL,
   `id_etudiant_createur`   INT UNSIGNED  NOT NULL,
