@@ -43,11 +43,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         json_error('Jeton CSRF invalide.', 403);
     }
 
-    $res = creerActivite($body, $actor);
+    $action = $body['action'] ?? 'submit';
+    if ($action === 'save_draft') {
+        $res = creerActivite($body, $actor, true);
+    } elseif ($action === 'update_draft') {
+        $res = modifierBrouillonActivite((int)($body['id_activite'] ?? 0), $body, $actor);
+    } elseif ($action === 'submit_draft') {
+        $res = soumettreBrouillonActivite((int)($body['id_activite'] ?? 0), $actor);
+    } elseif ($action === 'submit') {
+        // Backward-compatible one-step submission for existing clients.
+        $res = creerActivite($body, $actor);
+    } else {
+        json_error('Action d’activité inconnue.', 400);
+    }
     if (!$res['ok']) {
         json_error($res['error'], 400);
     }
-    json_ok($res, 201);
+    json_ok($res, $action === 'save_draft' || $action === 'submit' ? 201 : 200);
 }
 
 json_error('Méthode non autorisée.', 405);
