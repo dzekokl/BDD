@@ -178,7 +178,7 @@ function m6_cloturer_dans_transaction(PDO $pdo, array $act, array $acteur): void
     )->execute([':a' => $act['id_activite'], ':e' => $act['id_etape_courante'], ':p' => $acteur['id_personne']]);
 
     $dest = $pdo->query(
-        "SELECT p.id_personne FROM Personnel_administratif p WHERE p.role_workflow IN ('RVE', 'RESP_ACTIVITES')"
+        "SELECT p.id_personne FROM Personnel_administratif p WHERE p.role_workflow IN ('RVE', 'ADMINISTRATION')"
     )->fetchAll();
     $ins = $pdo->prepare(
         'INSERT INTO Notification (id_personne, id_activite, type, message, lu, date_creation)

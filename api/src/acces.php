@@ -10,7 +10,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 
 /** Rôles du personnel administratif qui voient toutes les activités. */
-const M6_ROLES_ADMIN = ['ADE', 'RESP_ACTIVITES', 'RVE', 'SG'];
+const M6_ROLES_ADMIN = ['ADE', 'ADMINISTRATION', 'RVE', 'SG'];
 
 function m6_est_personnel(array $actor): bool
 {
@@ -78,7 +78,7 @@ function m6_id_personnel_emetteur(PDO $pdo, array $actor): int
     // Un étudiant génère un document : on rattache au responsable des activités.
     $st = $pdo->query(
         "SELECT id_personnel FROM Personnel_administratif
-          ORDER BY (role_workflow = 'RESP_ACTIVITES') DESC, id_personnel ASC LIMIT 1"
+          ORDER BY (role_workflow = 'ADE') DESC, id_personnel ASC LIMIT 1"
     );
     $row = $st->fetch();
     if (!$row) {
