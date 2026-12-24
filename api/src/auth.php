@@ -95,7 +95,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
     }
 
     $portals = ['PRESIDENT_OU_VICE'=>'club', 'PARRAIN'=>'parrain', 'ADE'=>'ade',
-                'RESP_ACTIVITES'=>'ve', 'RVE'=>'vd'];
+                'ADMINISTRATION'=>'vd', 'SG'=>'vd', 'RVE'=>'ve'];
     $actor['portal'] = $portals[$actor['roles'][0] ?? ''] ?? null;
     return $actor;
 }
