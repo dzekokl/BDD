@@ -20,8 +20,7 @@ function db(): PDO
     if ($pdo instanceof PDO) {
         return $pdo;
     }
-    
- 
+
     $d = config()['db'];
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=%s',

@@ -9,26 +9,47 @@
     return `<div class="${cls.card} flex flex-col gap-2"><div class="flex items-center justify-between gap-3"><h2 class="font-headline text-headline-sm">Enveloppe de subventions${env.budget ? ` · ${e(env.budget.semester || '')} ${e(env.budget.year)}` : ''}</h2><span class="font-label text-label-md tabular-nums">${e(N.money(env.used))} / ${e(N.money(env.total))}</span></div><div class="h-4 border-2 border-light-outline rounded bg-light-surface-container" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Enveloppe consommée"><div class="h-full bg-light-primary" style="width:${pct}%"></div></div><p class="font-body text-body-md text-light-on-surface-variant" data-env-remaining>${e(N.money(env.remaining))} disponibles (${100 - pct} %)</p></div>`;
   }
 
+  function printFicheADE(r) {
+    const w = window.open('', '_blank', 'width=820,height=700');
+    if (!w) { N.toast('Autorisez les fenêtres contextuelles pour imprimer la fiche.', 'warning'); return; }
+    w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Fiche Activité #${e(r.id)}</title>
+      <style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{color:#0f3d75;border-bottom:2px solid #0f3d75;padding-bottom:8px}.meta{background:#f3f4f6;padding:14px;border-radius:6px;margin:16px 0}.sign{margin-top:40px;display:flex;justify-content:space-between}.box{border:1px dashed #666;padding:18px;width:45%;min-height:80px}@media print{.no-print{display:none}}</style></head>
+      <body><div class="no-print" style="text-align:right;margin-bottom:16px"><button onclick="window.print()" style="padding:8px 16px;background:#0f3d75;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold">Imprimer &amp; Cacheter (ADE)</button></div>
+      <h1>ENSET — Fiche d'Activité #${e(r.id)}</h1>
+      <div class="meta"><p><strong>Titre :</strong> ${e(r.title)}</p><p><strong>Club :</strong> ${e(K.clubName(r.clubId))}</p><p><strong>Date &amp; Horaire :</strong> ${e(K.when(r))}</p><p><strong>Lieu / Salle :</strong> ${e(K.where(r))}</p><p><strong>Subvention ADE :</strong> ${e(N.money((r.ade && r.ade.subvention) || 0))}</p></div>
+      <p><strong>Description :</strong> ${e(r.description || '')}</p>
+      <div class="sign"><div class="box"><strong>Cachet &amp; Signature ADE</strong><br><small>À cacheter manuellement</small></div><div class="box"><strong>Visa final RVE</strong></div></div></body></html>`);
+    w.document.close();
+  }
+
   N.views.register('demandes-a-viser', (main, ctx) => {
     const user = ctx.user;
-    const inbox = N.workflow.inbox(user);
+    const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
+    const inbox = N.workflow.inbox(user).sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
+    const confirmedByAde = N.requests.list({ sort: 'date-desc' }).filter((r) => ['pending_ve', 'validated', 'archived'].includes(r.status)).slice(0, 6);
     const env = N.stats.adeEnvelope();
     const pickId = ctx.params.id && inbox.find((r) => r.id === ctx.params.id) ? ctx.params.id : (inbox[0] && inbox[0].id);
     const cur = inbox.find((r) => r.id === pickId);
     const asked = (r) => r.log.filter((l) => l.stage === 'parrain' && l.action === 'approved').slice(-1)[0];
-    const queue = inbox.length ? inbox.map((r) => K.item(r, r.id === pickId, N.money(r.budget))).join('') : N.ui.emptyState('Aucun dossier en attente de visa ADE.', 'task_alt');
+    const queue = inbox.length ? inbox.map((r) => `<div data-it>${K.item(r, r.id === pickId, N.money(r.budget))}</div>`).join('') : N.ui.emptyState('Aucun dossier en attente de visa ADE.', 'task_alt');
     const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5" data-panel="${e(cur.id)}">
       ${K.detail(cur, asked(cur) && asked(cur).note ? `<p class="p-3 border-2 border-light-outline bg-light-surface-container-low rounded font-body text-body-md"><strong>Avis de la marraine / du parrain :</strong> ${e(asked(cur).note)}</p>` : '')}
       <div class="pt-4 border-t-2 border-light-outline-variant grid grid-cols-1 md:grid-cols-2 gap-4">
         <label class="flex flex-col gap-1 font-label text-label-md">Subvention ADE accordée (MAD)<input id="sub" type="number" min="0" step="50" value="${Math.min(cur.budget, env.remaining)}" class="${cls.input}"><span class="font-body text-label-sm text-light-on-surface-variant" data-sub-hint>Budget demandé : ${e(N.money(cur.budget))} · enveloppe restante : ${e(N.money(env.remaining))}</span></label>
         <label class="flex flex-col gap-1 font-label text-label-md">Matériel mis à disposition par l'ADE<input id="mat" type="text" maxlength="200" placeholder="Ex : 2 tables, sono portable" class="${cls.input}"></label>
         <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Observation (obligatoire pour une révision ou un refus)<textarea id="note" rows="2" maxlength="600" class="${cls.input}"></textarea></label>
-        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Viser et transmettre à la Vie Étudiante', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
+        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à l\'Administration', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier pour voir son détail.')}</div>`;
     const root = K.mount(main, K.page('Demandes à viser', 'Étape 2 du circuit · Visa du Bureau ADE et subvention', K.pill(`${inbox.length} en attente`),
       K.kpis([['En attente', String(inbox.length), 'dossiers à viser'], ['Subventions engagées', N.money(env.used), `sur ${N.money(env.total)}`], ['Enveloppe restante', N.money(env.remaining), 'ce semestre']])
       + envelopeBar(env)
-      + `<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers reçus</h2>${queue}</div>${panel}</section>`));
+      + `<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers reçus</h2><div class="flex gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm shrink-0">${sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'}</button><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input}"></div><div data-queue class="flex flex-col gap-3">${queue}</div></div>${panel}</section>`
+      + (confirmedByAde.length ? `<section class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Fiches confirmées par l'ADE (à imprimer &amp; cacheter)</h2>${K.table(['Activité', 'Club', 'Date', 'Statut', ''], confirmedByAde.map((r) => [`<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), e(N.dates.short(r.date)), N.ui.statusBadge(r.status, true), K.btn('Imprimer le document', `data-print="${e(r.id)}"`, 'sm', 'print')]), '')}</section>` : '')));
+    const qIn = root.querySelector('[data-q]');
+    if (qIn) qIn.addEventListener('input', () => { const q = qIn.value.trim().toLowerCase(); root.querySelectorAll('[data-it]').forEach((el) => { el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
+    const sortBtn = root.querySelector('[data-sort]');
+    if (sortBtn) sortBtn.addEventListener('click', () => ctx.go('demandes-a-viser', { id: ctx.params.id, sort: sortDir === 'desc' ? 'asc' : 'desc' }));
+    root.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => { const r = N.requests.get(b.dataset.print); if (r) printFicheADE(r); }));
     root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('demandes-a-viser', { id: b.getAttribute('data-pick') })));
     if (!cur) return;
     const sub = root.querySelector('#sub');
@@ -40,11 +61,15 @@
     const send = (decision, msg) => {
       const r = N.workflow.decide(cur.id, user, { decision, note: root.querySelector('#note').value, subvention: Number(sub.value || 0), material: root.querySelector('#mat').value });
       if (!N.ui.report(r, msg)) return;
-      N.ui.updateBadges(); ctx.go('demandes-a-viser', {});
+      N.ui.updateBadges();
+      if (decision === 'approve' && r.request) {
+        N.openDialog({ title: 'Document généré', icon: 'print', text: `La fiche pour « ${r.request.title} » est prête. Imprimez-la et cachetez-la manuellement pour que le club la remette à l'Administration.`, fields: [], submitLabel: 'Imprimer le document', cancelLabel: 'Fermer', onSubmit() { printFicheADE(r.request); } });
+      }
+      ctx.go('demandes-a-viser', {});
     };
     K.on(root, {
-      approve: () => { if (!(Number(sub.value) >= 0) || sub.value === '') { sub.setAttribute('aria-invalid', 'true'); N.toast('Indiquez le montant de la subvention (0 si aucune).', 'error'); return; } N.ui.ask({ title: 'Viser ce dossier ?', text: `Subvention de ${N.money(Number(sub.value))} pour « ${cur.title} ».`, submit: 'Viser', icon: 'check_circle' }, () => { send('approve', 'Dossier visé et transmis à la Vie Étudiante.'); }); },
-      revise: () => send('revise', 'Révision demandée au club.'),
+      approve: () => { if (!(Number(sub.value) >= 0) || sub.value === '') { sub.setAttribute('aria-invalid', 'true'); N.toast('Indiquez le montant de la subvention (0 si aucune).', 'error'); return; } N.ui.ask({ title: 'Confirmer la transmission à l\'Administration ?', text: `Subvention de ${N.money(Number(sub.value))} pour « ${cur.title} ».`, submit: 'Confirmer et transmettre', icon: 'check_circle' }, () => { send('approve', 'Dossier confirmé et transmis à l\'Administration.'); }); },
+      revise: () => N.ui.ask({ title: 'Confirmer la demande de révision ?', text: `« ${cur.title} » sera renvoyé au club pour correction.`, submit: 'Confirmer', danger: true, icon: 'edit_note' }, () => { send('revise', 'Révision demandée au club.'); }),
       refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le refus est définitif. Le motif saisi dans l\'observation sera transmis au club.', submit: 'Refuser', danger: true }, () => { send('refuse', 'Dossier refusé.'); }),
     });
   });

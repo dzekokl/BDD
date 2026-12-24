@@ -41,8 +41,12 @@
     },
     /** Detail panel of a request (fields, description, notes, timeline). */
     detail(r, extra) {
-      const club = N.clubs.get(r.clubId);
-      return `<div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b-2 border-light-outline-variant"><div><span class="font-mono text-label-sm text-light-primary tabular-nums">#${e(r.id)}</span><h2 class="font-headline text-headline-md text-light-on-surface mt-1">${e(r.title)}</h2><p class="font-body text-body-md text-light-on-surface-variant">${e(club ? club.name : '')} · ${e(r.type)}</p></div>${N.ui.statusBadge(r.status)}</div>
+      const cids = Array.isArray(r.clubIds) && r.clubIds.length ? r.clubIds : [r.clubId];
+      const clubsLabel = cids.map((cid) => { const cl = N.clubs.get(cid); return cl ? (cl.short || cl.name) + (cid === r.clubId ? ' (Initiateur)' : '') : cid; }).join(' · ');
+      const approvals = r.parrainApprovals || {};
+      const coHtml = cids.length > 1 ? `<div class="p-2.5 border-2 border-light-outline rounded bg-light-surface-container-low text-sm"><strong>Co-organisation (${cids.length} clubs) :</strong> ${cids.map((cid) => { const cl = N.clubs.get(cid); const ok = !!approvals[cid]; return `<span class="inline-block ml-1.5 px-2 py-0.5 rounded border ${ok ? 'bg-emerald-100 border-emerald-700 text-emerald-900' : 'bg-amber-50 border-amber-600 text-amber-900'}">${e(cl ? (cl.short || cl.name) : cid)} : ${ok ? '✓ Parrain OK' : '⏳ En attente parrain'}</span>`; }).join('')}</div>` : '';
+      return `<div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b-2 border-light-outline-variant"><div><span class="font-mono text-label-sm text-light-primary tabular-nums">#${e(r.id)}</span><h2 class="font-headline text-headline-md text-light-on-surface mt-1">${e(r.title)}</h2><p class="font-body text-body-md text-light-on-surface-variant">${e(clubsLabel)} · ${e(r.type)}</p></div>${N.ui.statusBadge(r.status)}</div>
+      ${coHtml}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${kit.box('Date & horaire', kit.when(r))}${kit.box('Lieu', kit.where(r))}${kit.box('Budget estimé', N.money(r.budget))}${kit.box('Participants attendus', r.attendance + ' personnes')}${r.audience ? kit.box('Public cible', r.audience) : ''}${r.ade && r.ade.subvention ? kit.box('Subvention ADE', N.money(r.ade.subvention)) : ''}${r.logistics && r.logistics.needed ? kit.box('Logistique', r.logistics.items || 'Demandée') : ''}</div>
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-1.5">Description</h3><p class="font-body text-body-md text-light-on-surface-variant max-w-prose">${e(r.description)}</p></div>
       ${r.objectives ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-1.5">Objectifs</h3><p class="font-body text-body-md text-light-on-surface-variant max-w-prose">${e(r.objectives)}</p></div>` : ''}

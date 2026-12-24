@@ -96,13 +96,13 @@
       $('inbox-subtitle').textContent = 'Un refus exige un motif obligatoire et clôture le dossier.';
     } else if (a.roles.includes('ADE')) {
       $('inbox-title').textContent = 'Vérification ADE & Ressources';
-      $('inbox-subtitle').textContent = 'Contrôlez les salles réservées. L\'acceptation génère la fiche d\'activité.';
-    } else if (a.roles.includes('RESP_ACTIVITES')) {
-      $('inbox-title').textContent = 'Réception des documents papier';
-      $('inbox-subtitle').textContent = 'Cochez « Papier reçu » avant de pouvoir transmettre au RVE.';
+      $('inbox-subtitle').textContent = 'Contrôlez les salles réservées. L\'acceptation génère la fiche transmise à l\'Administration.';
+    } else if (a.roles.includes('ADMINISTRATION')) {
+      $('inbox-title').textContent = 'Validation Administration';
+      $('inbox-subtitle').textContent = 'Réceptionnez la fiche générée par l\'ADE et validez la phase avant transmission au RVE.';
     } else if (a.roles.includes('RVE')) {
       $('inbox-title').textContent = 'Décision finale (RVE)';
-      $('inbox-subtitle').textContent = 'Acceptez ou refusez les activités dont le dossier papier a été validé.';
+      $('inbox-subtitle').textContent = 'Point final : acceptez (si toutes les phases précédentes sont validées) ou refusez avec motif.';
     } else {
       $('inbox-title').textContent = 'Mes activités soumises';
       $('inbox-subtitle').textContent = 'Suivez l\'avancement et les motifs de refus éventuels.';
@@ -163,32 +163,34 @@
         actionsHtml = decisionControlsHtml(act.id_activite, act.id_club_a_valider, true);
       } else if (roles.includes('ADE') && act.code_etape === 'VERIF_ADE') {
         actionsHtml = decisionControlsHtml(act.id_activite, null, true);
-      } else if (roles.includes('RESP_ACTIVITES') && act.code_etape === 'RECEPTION_PAPIER') {
-        const recu = Number(act.recu_papier) === 1;
+      } else if (roles.includes('ADMINISTRATION') && act.code_etape === 'VALIDATION_ADMINISTRATION') {
+        const docRecu = Number(act.recu_papier) === 1;
         actionsHtml = `
-          <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-light-outline-variant">
-            <label class="inline-flex items-center gap-2 font-label text-label-md cursor-pointer">
-              <input type="checkbox" class="js-papier-check" data-id="${act.id_activite}" ${recu ? 'checked' : ''}>
-              <span>Papier reçu</span>
+          <div class="mt-3 p-2.5 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 font-semibold cursor-pointer">
+              <input type="checkbox" class="js-papier-check rounded border-light-outline" data-id="${act.id_activite}" ${docRecu ? 'checked' : ''}>
+              <span>Document généré par l'ADE reçu</span>
             </label>
-            <button type="button" class="js-accept-btn px-4 py-1.5 bg-emerald-600 text-white border-2 border-light-outline rounded font-label text-label-sm disabled:opacity-40 disabled:cursor-not-allowed"
-              data-id="${act.id_activite}" ${recu ? '' : 'disabled'}>
-              Accepter et transmettre au RVE
-            </button>
-          </div>`;
+            <span class="text-xs">${docRecu ? 'Document réceptionné — vous pouvez valider.' : 'En attente de réception du document pour accepter.'}</span>
+          </div>
+          ${decisionControlsHtml(act.id_activite, null, true, !docRecu)}`;
       } else if (roles.includes('RVE') && act.code_etape === 'DECISION_RVE') {
         actionsHtml = decisionControlsHtml(act.id_activite, null, true);
-      } else if (roles.includes('PRESIDENT_OU_VICE') && act.statut === 'EN_ATTENTE_PAPIER') {
+      } else if (roles.includes('PRESIDENT_OU_VICE') && act.statut === 'EN_ATTENTE_ADMINISTRATION') {
         actionsHtml = `
-          <div class="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-light-outline-variant">
-            <button type="button" class="js-deposer-btn px-3 py-1.5 bg-light-secondary-container border-2 border-light-outline rounded font-label text-label-sm" data-id="${act.id_activite}">
-              Enregistrer dépôt papier
-            </button>
+          <div class="mt-3 p-2.5 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900">
+            <strong>Action club :</strong> Récupérez la fiche imprimée et cachetée auprès de l'ADE, puis déposez-la à l'Administration pour validation.
+          </div>`;
+      } else if (roles.includes('PRESIDENT_OU_VICE') && act.statut === 'EN_ATTENTE_RVE') {
+        actionsHtml = `
+          <div class="mt-3 p-2.5 bg-amber-50 border border-amber-300 rounded text-sm text-amber-900">
+            <strong>Suivi dossier :</strong> Phase validée par l'Administration, en attente de la décision finale du RVE.
           </div>`;
       }
 
-      const docLink = act.id_document
-        ? `<a href="${API}/document.php?id_document=${act.id_document}" target="_blank" class="px-3 py-1 border border-light-outline rounded text-xs bg-light-surface-container-low hover:underline">Télécharger Fiche</a>`
+      const canPrintDoc = (roles.includes('ADE') || roles.includes('ADMINISTRATION') || roles.includes('RVE')) && act.id_document;
+      const docLink = canPrintDoc
+        ? `<a href="${API}/document.php?id_document=${act.id_document}" target="_blank" class="px-3 py-1 border border-light-outline rounded text-xs bg-light-secondary-container font-semibold hover:underline">${roles.includes('ADE') ? 'Imprimer &amp; Cacheter Fiche' : 'Voir Fiche ADE'}</a>`
         : '';
 
       const motifHtml = act.dernier_motif_refus
@@ -224,13 +226,14 @@
     bindActivityActions();
   }
 
-  function decisionControlsHtml(idActivite, idClub, allowRefuse) {
+  function decisionControlsHtml(idActivite, idClub, allowRefuse, acceptDisabled = false) {
     const clubAttr = idClub ? `data-club="${idClub}"` : '';
+    const disabledAttr = acceptDisabled ? 'disabled' : '';
     return `
       <div class="mt-3 pt-3 border-t border-light-outline-variant flex flex-col gap-2">
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="js-accept-btn px-4 py-1.5 bg-emerald-600 text-white border-2 border-light-outline rounded font-label text-label-sm"
-            data-id="${idActivite}" ${clubAttr}>Accepter</button>
+          <button type="button" class="js-accept-btn px-4 py-1.5 bg-emerald-600 text-white border-2 border-light-outline rounded font-label text-label-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            data-id="${idActivite}" ${clubAttr} ${disabledAttr}>Accepter</button>
           ${allowRefuse ? `<button type="button" class="js-toggle-refuse px-4 py-1.5 bg-red-600 text-white border-2 border-light-outline rounded font-label text-label-sm"
             data-id="${idActivite}">Refuser</button>` : ''}
         </div>
@@ -249,6 +252,7 @@
   function bindActivityActions() {
     document.querySelectorAll('.js-accept-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (!confirm('Confirmer la transmission de cette décision ?')) return;
         try {
           const res = await apiFetch('changer_statut.php', {
             method: 'POST',
@@ -282,6 +286,7 @@
           toast('Le motif de refus est obligatoire.', 'error');
           return;
         }
+        if (!confirm('Confirmer la transmission de cette décision ?')) return;
         try {
           const res = await apiFetch('changer_statut.php', {
             method: 'POST',
@@ -381,6 +386,7 @@
 
   $('create-activity-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!confirm('Confirmer la transmission de cette demande d\'activité aux parrains ?')) return;
     const form = e.target;
     const clubs = Array.from(form.querySelectorAll('input[name="clubs[]"]:checked')).map((i) => Number(i.value));
     const salles = Array.from(form.querySelectorAll('input[name="salles[]"]:checked')).map((i) => Number(i.value));
