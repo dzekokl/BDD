@@ -8,6 +8,7 @@ function start_session(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
+    ini_set('session.use_strict_mode', '1');
     session_name(config()['session_name'] ?? 'n7sl_sid');
     session_set_cookie_params([
         'httponly' => true,
@@ -42,6 +43,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
     }
 
     $actor = [
+        'id_compte' => (int)$row['id_personne'],
         'id_personne'   => (int)$row['id_personne'],
         'nom'           => $row['nom'],
         'prenom'        => $row['prenom'],
@@ -61,6 +63,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
                FROM Diriger_club dc
                JOIN Club c ON c.id_club = dc.id_club
               WHERE dc.id_etudiant = :ide
+                AND dc.date_debut_poste <= CURDATE()
                 AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())
                 AND dc.poste IN ('Président', 'Vice-président')"
         );
@@ -77,6 +80,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
                FROM Parrainer pr
                JOIN Club c ON c.id_club = pr.id_club
               WHERE pr.id_parrain = :idp
+                AND pr.date_debut_parrainage <= CURDATE()
                 AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE())'
         );
         $stPar->execute([':idp' => $actor['id_parrain']]);
@@ -90,6 +94,9 @@ function load_actor_by_personne_id(int $idPersonne): ?array
         $actor['roles'][] = $actor['role_workflow'];
     }
 
+    $portals = ['PRESIDENT_OU_VICE'=>'club', 'PARRAIN'=>'parrain', 'ADE'=>'ade',
+                'RESP_ACTIVITES'=>'ve', 'RVE'=>'vd'];
+    $actor['portal'] = $portals[$actor['roles'][0] ?? ''] ?? null;
     return $actor;
 }
 
@@ -107,13 +114,14 @@ function login(string $email, string $password): ?array
     }
 
     $actor = load_actor_by_personne_id((int)$u['id_personne']);
-    if (!$actor) {
+    if (empty($actor['portal'])) {
         return null;
     }
 
     start_session();
     session_regenerate_id(true);
-    $_SESSION['uid'] = $actor['id_personne'];
+    $_SESSION = ['uid' => $actor['id_personne'], 'id_personne' => $actor['id_personne'],
+                 'id_compte' => $actor['id_compte'], 'roles' => $actor['roles']];
 
     db()->prepare('UPDATE Personne SET derniere_connexion = NOW() WHERE id_personne = :i')
         ->execute([':i' => $actor['id_personne']]);
@@ -138,7 +146,13 @@ function current_actor(): ?array
     if (empty($_SESSION['uid'])) {
         return null;
     }
-    return load_actor_by_personne_id((int)$_SESSION['uid']);
+    $actor = load_actor_by_personne_id((int)$_SESSION['uid']);
+    if (empty($actor['portal'])) {
+        logout();
+        return null;
+    }
+    $_SESSION['roles'] = $actor['roles'];
+    return $actor;
 }
 
 function require_login(): array
