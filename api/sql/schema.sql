@@ -273,7 +273,9 @@ CREATE TABLE `Activite` (
   ) NOT NULL DEFAULT 'BROUILLON',
   `date_creation`          DATE          NOT NULL,
   `date_soumission`        DATE          NULL,
-  `id_etudiant_createur`   INT UNSIGNED  NOT NULL,
+  `organisateur_type`      ENUM('CLUB', 'ADE') NOT NULL DEFAULT 'CLUB',
+  `id_etudiant_createur`   INT UNSIGNED  NULL,
+  `id_personnel_createur`  INT UNSIGNED  NULL,
   `id_etape_courante`      INT UNSIGNED  NOT NULL,
   PRIMARY KEY (`id_activite`),
   UNIQUE KEY `uq_activite_reference` (`reference`),
@@ -282,6 +284,9 @@ CREATE TABLE `Activite` (
   KEY `idx_activite_dates` (`date_debut`, `date_fin`),
   CONSTRAINT `fk_activite_createur`
     FOREIGN KEY (`id_etudiant_createur`) REFERENCES `Etudiant` (`id_etudiant`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_activite_personnel_createur`
+    FOREIGN KEY (`id_personnel_createur`) REFERENCES `Personnel_administratif` (`id_personnel`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_activite_etape_courante`
     FOREIGN KEY (`id_etape_courante`) REFERENCES `Etape` (`id_etape`)
@@ -531,6 +536,18 @@ CREATE TABLE `Journal_audit` (
 -- 7. DÉCLENCHEURS (règles d'exclusivité)
 -- ============================================================================
 DELIMITER $$
+
+-- Une activité est soit un événement de club (étudiant créateur), soit un événement ADE (personnel ADE créateur).
+CREATE TRIGGER `trg_activite_organisateur` BEFORE INSERT ON `Activite`
+FOR EACH ROW
+BEGIN
+  IF NEW.organisateur_type = 'CLUB' AND NEW.id_etudiant_createur IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une activité de club doit avoir un étudiant créateur.';
+  END IF;
+  IF NEW.organisateur_type = 'ADE' AND (NEW.id_personnel_createur IS NULL OR NEW.id_etudiant_createur IS NOT NULL) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une activité ADE doit avoir un personnel ADE créateur et aucun étudiant.';
+  END IF;
+END$$
 
 -- Un membre de l'ADE ne peut ni adhérer à un club ni diriger un club.
 CREATE TRIGGER `trg_adhesion_exclusive_ade` BEFORE INSERT ON `Adhesion`
@@ -902,6 +919,17 @@ INSERT INTO `Prix` (`id_activite`,`intitule`,`rang`,`laureat`,`id_etudiant`,`mon
 INSERT INTO `Photo` (`id_activite`,`fichier`,`legende`,`mime`,`taille`,`date_ajout`) VALUES
 (1,'storage/photos/act1_stand1.jpg','Stand de démonstration du robot suiveur de ligne','image/jpeg',412000,NOW() - INTERVAL 43 DAY),
 (1,'storage/photos/act1_foule.jpg','Affluence en début d''après-midi','image/jpeg',388000,NOW() - INTERVAL 43 DAY);
+
+
+-- ---------- Événement organisé directement par l'ADE (sans club ni parrain) ----------
+INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`organisateur_type`,`id_etudiant_createur`,`id_personnel_createur`,`id_etape_courante`) VALUES
+(13,'ACT-2026-013','Journée dintégration des nouveaux étudiants','Journée dintégration','Journée daccueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter lintégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de lADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,4);
+INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statut`,`nouveau_statut`,`id_activite`,`id_etape`,`id_personne`,`id_club`) VALUES
+('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_ADMINISTRATION',13,1,6,NULL);
+INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
+(13,4,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00','EN_ATTENTE');
+INSERT INTO `Document` (`type`,`fichier`,`mime`,`taille`,`date_generation`,`version`,`recu_papier`,`id_activite`,`id_personnel_emetteur`) VALUES
+('FICHE_ACTIVITE','storage/documents/fiche_activite_13_v1.html','text/html',6200,NOW() - INTERVAL 2 DAY,1,0,13,1);
 
 -- ---------- 8.16 Notifications ----------
 INSERT INTO `Notification` (`id_personne`,`id_activite`,`type`,`message`,`lu`,`date_creation`) VALUES
