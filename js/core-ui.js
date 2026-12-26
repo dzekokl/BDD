@@ -49,6 +49,7 @@
     }
   }
 
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   /* ---------- shell ---------- */
   function hydrateShell() {
     if (!user) return;
@@ -58,7 +59,13 @@
     document.querySelectorAll('[data-me="title"]').forEach((e) => { e.textContent = user.title; });
     document.querySelectorAll('[data-logout]').forEach((a) => {
       if (a.__lo) return; a.__lo = true;
-      a.addEventListener('click', (ev) => { ev.preventDefault(); N.auth.logout(); location.href = './auth.html'; });
+      a.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        try {
+          await N.auth.logout();
+          location.replace('./auth.html');
+        } catch { alert('Déconnexion impossible. Réessayez.'); }
+      });
     });
     updateBadges();
   }

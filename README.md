@@ -1,1 +1,47 @@
-# BDD
+# BDD — Connexion et droits d’accès
+
+## Démarrage local
+
+1. Utiliser PHP 8.2 avec pdo_mysql et curl. Dans une instance MySQL ou MariaDB de test vide, importer api/sql/schema.sql puis api/sql/seed.sql en UTF-8. Attention, le schéma supprime les tables existantes de n7sl.
+2. Copier api/config/config.example.php vers api/config/config.php et renseigner le port et les identifiants d’un utilisateur limité à SELECT, INSERT, UPDATE et DELETE sur n7sl. Ne jamais publier ce fichier.
+3. À la racine, lancer `php -S 127.0.0.1:8319 router.php`. Le routeur est indispensable au contrôle des pages HTML et au filtrage des fichiers privés. Ne pas exposer la racine via un serveur statique.
+4. Ouvrir [la connexion](http://127.0.0.1:8319/auth.html). Les boutons remplissent des comptes de démonstration uniquement. Mot de passe de test commun `Demo@2026`. Ne pas utiliser ces données en production.
+
+| Compte @enset-media.ac.ma | Rôle SQL | Accueil |
+|---|---|---|
+| y.bennani | PRESIDENT_OU_VICE | club.html |
+| s.elamrani | PARRAIN | parrain.html |
+| ade | ADE | ade.html |
+| resp.activites | RESP_ACTIVITES | vie-etudiante.html |
+| rve | RVE | direction.html |
+
+## Intégration des modules
+
+Le schéma regroupe compte et personne dans Personne. id_compte reprend id_personne. Les rôles sont recalculés à chaque requête à partir des mandats, parrainages et fonctions administratives. Le premier rôle détermine le portail. Les comptes sans rôle disponible sont refusés.
+
+Exemple pour une action dans api/public qui exige le rôle de parrain
+
+```php
+<?php
+require_once __DIR__ . '/../src/auth.php';
+$actor = require_role('PARRAIN');
+$pdo = db();
+$personne = $actor['id_personne'];
+// Vérifier aussi que le club du dossier appartient à $actor['clubs_parraines'].
+// Pour une écriture, vérifier le jeton CSRF avant de modifier les données.
+```
+
+Utiliser require_login() pour toute personne connectée. Les API renvoient 401 sans session et 403 pour un rôle interdit. Le formulaire utilise login.php et la déconnexion utilise logout.php en POST. me.php restitue le profil et le jeton CSRF.
+
+Les vues métier locales du prototype, dont la réinitialisation du mot de passe, restent indépendantes de MySQL. Le guide README_PHP_DB.md est une proposition antérieure au schéma actuel.
+
+## Tests
+
+Avec le serveur lancé et la base de démonstration, exécuter dans un autre terminal
+
+```sh
+php api/tests/test_auth.php
+php api/tests/test_workflow.php
+```
+
+Le premier test vérifie les refus, les cinq profils, la date de connexion et la fermeture de session. Le second modifie les dossiers de test.
