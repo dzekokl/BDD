@@ -57,9 +57,9 @@
         { name: 'category', label: 'Catégorie', type: 'select', options: CATS, value: c.category },
         { name: 'email', label: 'E-mail du club', type: 'email', maxlength: 100, value: c.email },
         { name: 'description', label: 'Description', type: 'textarea', rows: 3, maxlength: 400, value: c.description }],
-      onSubmit(v) { const r = N.clubs.update(c.id, { name: v.name.trim(), category: v.category, email: v.email, description: v.description }, me); if (!r.ok) return { error: r.error }; N.toast('Club mis à jour.', 'success'); ctx.refresh(); } }),
-      susp: () => N.ui.ask({ title: c.status === 'suspended' ? 'Réactiver ce club ?' : 'Suspendre ce club ?', text: c.status === 'suspended' ? '' : 'Un club suspendu ne peut plus déposer de demandes.', submit: 'Confirmer' }, () => { const r = N.clubs.update(c.id, { status: c.status === 'suspended' ? 'active' : 'suspended' }, me); if (r.ok) { N.toast('Statut modifié.', 'success'); ctx.refresh(); } return r; }),
-      del: () => N.ui.ask({ title: 'Supprimer ce club ?', text: 'Action définitive. Impossible si des dossiers sont en cours.', submit: 'Supprimer', danger: true }, () => { const r = N.clubs.remove(c.id, me); if (r.ok) { N.toast('Club supprimé.', 'success'); ctx.go('clubs-ade-parrains', {}); } return r; }),
+      async onSubmit(v) { const r = await N.clubs.update(c.id, { name: v.name.trim(), category: v.category, email: v.email, description: v.description }, me); if (!r.ok) return { error: r.error }; N.toast('Club mis à jour.', 'success'); ctx.refresh(); } }),
+      susp: () => N.ui.ask({ title: c.status === 'suspended' ? 'Réactiver ce club ?' : 'Suspendre ce club ?', text: c.status === 'suspended' ? '' : 'Un club suspendu ne peut plus déposer de demandes.', submit: 'Confirmer' }, async () => { const r = await N.clubs.update(c.id, { status: c.status === 'suspended' ? 'active' : 'suspended' }, me); if (r.ok) { N.toast('Statut modifié.', 'success'); ctx.refresh(); } return r; }),
+      del: () => N.ui.ask({ title: 'Supprimer ce club ?', text: 'Action définitive. Impossible si des dossiers sont en cours.', submit: 'Supprimer', danger: true }, async () => { const r = await N.clubs.remove(c.id, me); if (r.ok) { N.toast('Club supprimé.', 'success'); ctx.go('clubs-ade-parrains', {}); } return r; }),
     });
   });
 
@@ -75,12 +75,12 @@
       ${F('CNE du/de la président(e) *', 'presidentCne', inp('presidentCne', 'text', '', 'required maxlength="12" placeholder="R130012345"'), 'Si le CNE existe déjà au registre, les autres champs sont ignorés.')}${F('Nom complet (si CNE inconnu)', 'presidentName', inp('presidentName', 'text', '', 'maxlength="80"'))}
       ${F('Email institutionnel (si CNE inconnu)', 'email', inp('email', 'email', '', 'placeholder="prenom.nom@enset-media.ac.ma"'))}${F('Filière', 'presidentFiliere', sel('presidentFiliere', FILIERES, '', '—'))}${F('Niveau', 'presidentNiveau', sel('presidentNiveau', ANNEES, '', '—'))}`));
     back(root, ctx);
-    root.querySelector('form').addEventListener('submit', (ev) => {
+    root.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const v = val(root);
       if (!need(root, v.name, 'name', 'Nom', 3) || !need(root, v.presidentCne, 'presidentCne', 'CNE du président', 8)) return;
       if (v.email && !checkEmail(root, v.email)) return;
       if (!v.parrainId) return fail(root, 'parrainId', 'Choisissez une marraine / un parrain.');
-      const r = N.clubs.create({ name: v.name.trim(), short: v.short, category: v.category, email: v.clubEmail, description: v.description, parrainId: v.parrainId, presidentCne: v.presidentCne, presidentName: v.presidentName.trim(), presidentEmail: v.email.trim(), presidentFiliere: v.presidentFiliere, presidentNiveau: v.presidentNiveau }, ctx.user);
+      const r = await N.clubs.create({ name: v.name.trim(), short: v.short, category: v.category, email: v.clubEmail, description: v.description, parrainId: v.parrainId, presidentCne: v.presidentCne, presidentName: v.presidentName.trim(), presidentEmail: v.email.trim(), presidentFiliere: v.presidentFiliere, presidentNiveau: v.presidentNiveau }, ctx.user);
       if (!r.ok) return fail(root, r.field, r.error);
       N.toast('Club créé.', 'success');
       const go = () => ctx.go('details-club', { id: r.club.id });

@@ -668,6 +668,7 @@
     get(id) { const d = load(); const c = d.clubs.find((x) => x.id === id); return c ? clubView(d, c) : undefined; },
     /** data: name, short, category, description, email, logo, parrainId, president{Name,Email,Cne,Filiere,Niveau} */
     create(data, by) {
+      if (store.serverMode) return N7SL.api.clubs.create(data, by);
       const name = String(data.name || '').trim();
       if (name.length < 3) return fail('Nom du club trop court.', { field: 'name' });
       const d = load();
@@ -699,6 +700,7 @@
       return ok({ club: clubs.get(id), temporaryPassword: temp });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.clubs.update(id, patch, by);
       const d = load();
       if (!d.clubs.find((c) => c.id === id)) return fail('Club introuvable.');
       if (by && by.role === 'club') {
@@ -759,6 +761,7 @@
     bureauHistory(clubId) { const d = load(); const c = d.clubs.find((x) => x.id === clubId); return c ? (c.bureauHistory || []).map((b) => enrichMandate(d, b)) : []; },
     members(clubId, opts) { return adhesions.list({ clubId, status: (opts && opts.status) || 'active' }); },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.clubs.remove(id, by);
       const d = load();
       if (d.requests.some((r) => r.clubId === id && ACTIVE_STATUSES.includes(r.status))) return fail('Ce club a des dossiers en cours : suspendez-le plutôt que de le supprimer.');
       commit((dd) => { dd.clubs = dd.clubs.filter((c) => c.id !== id); dd.adhesions = dd.adhesions.filter((a) => a.clubId !== id); audit(dd, by, 'club.remove', id); });
@@ -1497,6 +1500,7 @@
       };
     },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.students.create(data, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const rs = resolveStudent(d, { cne: data.cne, name: data.name, email: data.email, filiere: data.filiere, niveau: data.niveau, phone: data.phone, sexe: data.sexe, cin: data.cin, birthDate: data.birthDate });
@@ -1506,6 +1510,7 @@
       return ok({ student: students.get(rs.st.id) });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.students.update(id, patch, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const cur = d.students.find((x) => x.id === id);
@@ -1534,6 +1539,7 @@
       return ok({ student: students.get(id) });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.students.remove(id, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const st = d.students.find((x) => x.id === id);

@@ -102,7 +102,18 @@ function build_snapshot(array $actor): array
                                  ORDER BY j.date_evenement DESC, j.id_journal DESC LIMIT 300")->fetchAll();
     }
 
+    $etudiants = []; $adhesions = []; $mandats = [];
+    if (in_array('RVE', $actor['roles'] ?? [], true)) {
+        $etudiants = $pdo->query("SELECT e.id_etudiant, e.cne, e.filiere, e.niveau, e.annee_universitaire, p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.sexe, p.date_naissance, p.cin, p.actif
+                                    FROM Etudiant e JOIN Personne p ON p.id_personne = e.id_personne ORDER BY p.nom, p.prenom")->fetchAll();
+        $adhesions = $pdo->query("SELECT id_adhesion, id_etudiant, id_club, fonction, date_adhesion, date_fin FROM Adhesion")->fetchAll();
+        $mandats = $pdo->query("SELECT id_mandat_ade, id_etudiant, poste, annee_universitaire, date_debut, date_fin FROM Mandat_ADE")->fetchAll();
+    }
+
     return [
+        'etudiants'     => $etudiants,
+        'adhesions'     => $adhesions,
+        'mandats_ade'   => $mandats,
         'journal'       => $journal,
         'actor'         => $actor,
         'csrf'          => csrf_token(),

@@ -103,6 +103,16 @@
       return { id: cid, name: c.nom_club, short: c.sigle, category: c.domaine || '', description: c.description || '', email: c.email || '', logo: null, createdAt: c.date_creation || '', parrainIds, bureau, bureauHistory: [], status: c.statut === 'ACTIF' ? 'active' : 'suspended', memberCount: Number(c.nb_membres) || 0 };
     });
 
+    const todayISO = snap.today;
+    const activeRow = (end) => !end || end >= todayISO;
+    (snap.etudiants || []).forEach((e) => {
+      const sid = `st-${e.id_etudiant}`;
+      const hasAccount = Number(e.actif) === 1;
+      const prev = students.get(sid) || {};
+      students.set(sid, Object.assign({}, prev, { id: sid, dbId: Number(e.id_etudiant), cne: e.cne, name: `${e.prenom} ${e.nom}`, firstName: e.prenom, lastName: e.nom, email: e.email, filiere: e.filiere || '', niveau: e.niveau || '', annee: e.annee_universitaire || '', phone: e.telephone || '', sexe: e.sexe || '', cin: e.cin || '', birthDate: e.date_naissance || '', userId: hasAccount ? uid(e.id_personne) : null, createdAt: 0 }));
+    });
+    const adhesions = (snap.adhesions || []).map((a) => ({ id: `adh-${a.id_adhesion}`, clubId: String(a.id_club), studentId: `st-${a.id_etudiant}`, fonction: a.fonction, date: a.date_adhesion, endDate: a.date_fin, status: activeRow(a.date_fin) ? 'active' : 'ended' }));
+    const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null }));
     const rooms = (snap.salles || []).map((s) => ({ id: String(s.id_salle), code: s.code, name: s.nom_salle, capacity: Number(s.capacite), type: s.type_salle || '', label: `${s.nom_salle} (${s.capacite} places)`, building: s.batiment || '', equipment: s.equipements || '', available: Number(s.disponible) === 1 }));
 
     state.byId = {};
@@ -125,7 +135,7 @@
 
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
-      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions: [], adeMembers: [], adeHistory: [], adeProfile: {},
+      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: {},
       budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
@@ -233,7 +243,7 @@
     },
   };
 
-  const act = async (path, body) => { const r = await call(path, { body }); if (!r.ok) return fail(r.error); await refresh(); return { ok: true, result: r }; };
+  const act = async (path, body) => { const r = await call(path, { body }); if (!r.ok) return fail(r.error, r.field ? { field: r.field } : undefined); await refresh(); return { ok: true, result: r }; };
   const roomBody = (d) => ({ nom_salle: d.name, type: d.type, capacite: Number(d.capacity), batiment: d.building || '', equipements: d.equipment || '', disponible: d.available !== false });
   rooms.create = (data) => act('gestion_salles.php', Object.assign({ action: 'creer' }, roomBody(data)));
   rooms.update = (id, patch) => { const cur = (N7SL.rooms.get(id)) || {}; return act('gestion_salles.php', Object.assign({ action: 'modifier', id_salle: Number(id) }, roomBody(Object.assign({}, cur, patch)))); };
@@ -247,5 +257,31 @@
     async markRead(user, id) { const n = id ? Number(String(id).replace('n-', '')) : 0; return act('notifications.php', n ? { id_notification: n } : {}); },
   };
 
-  N7SL.api = { call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  const dbNum = (x) => Number(String(x).replace(/^(st-|db-)/, ''));
+  const splitName = (n) => { const t = String(n || '').trim().replace(/^(Pr\.|Dr\.|Mme|M\.)\s+/, '').split(/\s+/); return { prenom: t[0] || '', nom: t.slice(1).join(' ') }; };
+  const studentBody = (d) => { const nm = splitName(d.name); return { cne: d.cne, prenom: nm.prenom, nom: nm.nom, email: d.email, telephone: d.phone || '', filiere: d.filiere || '', niveau: d.niveau || '', sexe: d.sexe || '', date_naissance: d.birthDate || '', cin: d.cin || '' }; };
+  const students = {
+    async create(data) { const r = await act('gestion_etudiants.php', Object.assign({ action: 'creer' }, studentBody(data))); return r.ok ? { ok: true, student: N7SL.students.byCne(data.cne) } : r; },
+    update(id, patch) { const cur = N7SL.students.get(id) || {}; return act('gestion_etudiants.php', Object.assign({ action: 'modifier', id_etudiant: dbNum(id) }, studentBody(Object.assign({}, cur, patch)))); },
+    remove: (id) => act('gestion_etudiants.php', { action: 'supprimer', id_etudiant: dbNum(id) }),
+  };
+  const clubs = {
+    async create(data) {
+      let presId = 0;
+      if (data.presidentId || data.presidentCne) {
+        let st = data.presidentId ? N7SL.students.get(data.presidentId) : N7SL.students.byCne(data.presidentCne);
+        if (!st) {
+          const c = await students.create({ cne: data.presidentCne, name: data.presidentName, email: data.presidentEmail, filiere: data.presidentFiliere, niveau: data.presidentNiveau });
+          if (!c.ok) return c; st = c.student;
+        }
+        presId = dbNum(st.id);
+      }
+      const r = await act('gestion_clubs.php', { action: 'creer', nom_club: data.name, sigle: data.short, domaine: data.category, description: data.description, email: data.email, president_id_etudiant: presId, id_parrain_personne: data.parrainId ? dbNum(data.parrainId) : 0 });
+      return r.ok ? { ok: true, club: N7SL.clubs.get(String(r.result.id_club)), temporaryPassword: r.result.mot_de_passe_provisoire } : r;
+    },
+    update(id, patch) { const cur = N7SL.clubs.get(id) || {}; const m = Object.assign({}, cur, patch); return act('gestion_clubs.php', { action: 'modifier', id_club: Number(id), nom_club: m.name, sigle: m.short, domaine: m.category, description: m.description, email: m.email, statut: m.status === 'suspended' ? 'SUSPENDU' : 'ACTIF' }); },
+    remove: (id) => act('gestion_clubs.php', { action: 'supprimer', id_club: Number(id) }),
+  };
+
+  N7SL.api = { students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));
