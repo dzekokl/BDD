@@ -130,8 +130,8 @@
     club: { label: 'Bureau de club', home: 'club.html' },
     parrain: { label: 'Marraine / Parrain', home: 'parrain.html' },
     ade: { label: 'Bureau ADE', home: 'ade.html' },
-    vd: { label: 'Administration · Vice-Directeur (VEI)', home: 'direction.html' },
-    sg: { label: 'Administration · Secrétaire Générale', home: 'direction.html' },
+    vd: { label: 'Administration', home: 'direction.html' },
+    sg: { label: 'Secrétaire Général (SG)', home: 'direction.html' },
     ve: { label: 'RVE · Responsable N7SL', home: 'vie-etudiante.html' },
   };
   const ROOMS = [
@@ -590,6 +590,7 @@
     byEmail(email) { return publicUser(load().users.find((u) => u.email.toLowerCase() === String(email).toLowerCase())); },
     /** creates an account with a temporary password (returned once). */
     create(data, by) {
+      if (store.serverMode) return N7SL.api.users.create(data, by);
       const name = String(data.name || '').trim();
       const email = String(data.email || '').trim().toLowerCase();
       if (name.length < 3) return fail('Nom trop court.');
@@ -609,6 +610,7 @@
       return ok({ user: publicUser(user), temporaryPassword: pw });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.users.update(id, patch, by);
       const d = load();
       const u = d.users.find((x) => x.id === id);
       if (!u) return fail('Compte introuvable.');
@@ -639,6 +641,7 @@
       return ok({ user: users.get(id) });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.users.remove(id, by);
       const d = load();
       const u = d.users.find((x) => x.id === id);
       if (!u) return fail('Compte introuvable.');
@@ -648,6 +651,7 @@
       return ok();
     },
     resetPassword(id, by) {
+      if (store.serverMode) return N7SL.api.users.resetPassword(id, by);
       const d = load();
       if (!d.users.find((x) => x.id === id)) return fail('Compte introuvable.');
       const pw = tempPassword();
@@ -718,6 +722,7 @@
     },
     /** m: {studentId | cne(+name,email,filiere,niveau for a new student), poste, year?} — becomes a Mandat_club. */
     addBureauMember(clubId, m, by) {
+      if (store.serverMode) return N7SL.api.bureau.add(clubId, m, by);
       const d = load();
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
@@ -743,6 +748,7 @@
     },
     /** ends the mandate (kept in bureauHistory). */
     removeBureauMember(clubId, memberId, by) {
+      if (store.serverMode) return N7SL.api.bureau.remove(clubId, memberId, by);
       const c = load().clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
       if (!canManageClub(by, clubId)) return fail('Action non autorisée.');
@@ -779,6 +785,7 @@
     history() { const d = load(); return d.adeHistory.map((m) => enrichMandate(d, m)); },
     /** m: {studentId | cne(+name,email,filiere,niveau), poste, year?, mandateStart?, invite?} — becomes a Mandat_ADE. */
     add(m, by) {
+      if (store.serverMode) return N7SL.api.ade.add(m, by);
       const d = load();
       if (by && by.role && !['ve', 'ade'].includes(by.role)) return fail('Action non autorisée.');
       if (!String(m.poste || '').trim()) return fail('Le poste est obligatoire.', { field: 'poste' });
@@ -799,6 +806,7 @@
       return ok({ member: enrichMandate(load(), member), temporaryPassword: temp });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.ade.update(id, patch, by);
       const d = load();
       const cur = d.adeMembers.find((x) => x.id === id);
       if (!cur) return fail('Membre introuvable.');
@@ -809,6 +817,7 @@
     },
     /** ends the mandate (kept in adeHistory). */
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.ade.remove(id, by);
       const m = load().adeMembers.find((x) => x.id === id);
       if (!m) return fail('Membre introuvable.');
       commit((d) => { d.adeMembers = d.adeMembers.filter((x) => x.id !== id); d.adeHistory.push(Object.assign({}, m, { end: clock.todayISO() })); audit(d, by, 'ade.remove', id); });
@@ -1573,6 +1582,7 @@
     },
     /** data: {studentId | cne(+name,email,filiere,niveau), fonction} */
     join(clubId, data, by) {
+      if (store.serverMode) return N7SL.api.adhesions.join(clubId, data, by);
       const d = load();
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
@@ -1587,6 +1597,7 @@
       return ok({ adhesion: adhRow(load(), a), created: !!rs.isNew });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.adhesions.update(id, patch, by);
       const a = load().adhesions.find((x) => x.id === id);
       if (!a) return fail('Adhésion introuvable.');
       if (!canManageClub(by, a.clubId)) return fail('Action non autorisée.');
@@ -1594,6 +1605,7 @@
       return ok();
     },
     leave(id, by) {
+      if (store.serverMode) return N7SL.api.adhesions.leave(id, by);
       const a = load().adhesions.find((x) => x.id === id);
       if (!a) return fail('Adhésion introuvable.');
       if (!canManageClub(by, a.clubId)) return fail('Action non autorisée.');
@@ -1604,12 +1616,14 @@
       return ok();
     },
     /** rows: [{cne, name?, email?, filiere?, niveau?, fonction?}] → {added, errors:[{line, cne, error}]} */
-    importRows(clubId, rows, by) {
+    async importRows(clubId, rows, by) {
       let added = 0; let created = 0; const errors = [];
-      (rows || []).forEach((r, i) => {
-        const res = adhesions.join(clubId, r, by);
+      const list = rows || [];
+      for (let i = 0; i < list.length; i += 1) {
+        const r = list[i];
+        const res = await adhesions.join(clubId, r, by);
         if (res.ok) { added += 1; if (res.created) created += 1; } else errors.push({ line: i + 1, cne: r.cne || '', error: res.error });
-      });
+      }
       return ok({ added, created, errors });
     },
   };

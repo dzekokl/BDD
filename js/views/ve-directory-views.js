@@ -96,7 +96,7 @@
       K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat', 'Compte', ''], l.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—'), e(m.email), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`), m.userId ? 'Oui' : 'Non', K.btn('Mettre fin', `data-act="rm" data-id="${e(m.id)}"`, 'sm', 'person_remove')]), 'Aucun membre.')
       + (hist.length ? `<section><h2 class="font-headline text-headline-sm mb-2">Historique des mandats</h2>${K.table(['Nom', 'CNE', 'Poste', 'Année', 'Début', 'Fin'], hist.map((m) => [e(m.name), e(m.cne), e(m.poste), e(m.year || '—'), e(N.dates.short(m.start)), e(m.end ? N.dates.short(m.end) : '—')]), '')}</section>` : '')));
     K.on(root, { add: () => ctx.go('ajouter-membre-ade', {}),
-      rm: (b) => N.ui.ask({ title: 'Mettre fin à ce mandat ADE ?', text: 'Le mandat est conservé dans l\'historique.', submit: 'Mettre fin', danger: true }, () => { const r = N.ade.remove(b.dataset.id, ctx.user); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }) });
+      rm: (b) => N.ui.ask({ title: 'Mettre fin à ce mandat ADE ?', text: 'Le mandat est conservé dans l\'historique.', submit: 'Mettre fin', danger: true }, async () => { const r = await N.ade.remove(b.dataset.id, ctx.user); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }) });
   });
 
   N.views.register('ajouter-membre-ade', (main, ctx) => {
@@ -104,13 +104,13 @@
       ${studentBlock('Si le CNE existe déjà au registre, les autres champs sont ignorés. Un étudiant membre d\'un club ne peut pas rejoindre l\'ADE.')}
       ${F('Poste *', 'poste', sel('poste', ADE_POSTES, 'Membre'))}${F('Année de mandat', 'year', inp('year', 'text', N.acadYear(N.dates.todayISO()), 'maxlength="9" pattern="\\d{4}-\\d{4}"'))}
       ${F('Téléphone', 'phone', inp('phone', 'tel', '', 'pattern="[0-9 +]{8,16}"'))}
-      <label class="md:col-span-2 flex items-center gap-3 font-body text-body-md"><input type="checkbox" name="invite"> Créer un compte de connexion au portail ADE</label>`));
+      ${N.store.serverMode ? '' : '<label class="md:col-span-2 flex items-center gap-3 font-body text-body-md"><input type="checkbox" name="invite"> Créer un compte de connexion au portail ADE</label>'}`));
     back(root, ctx);
-    root.querySelector('form').addEventListener('submit', (ev) => {
+    root.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const v = val(root);
       if (!need(root, v.cne, 'cne', 'CNE', 8)) return;
       if (v.email && !checkEmail(root, v.email)) return;
-      const r = N.ade.add({ cne: v.cne, name: v.name.trim(), email: v.email.trim(), poste: v.poste, filiere: v.filiere, niveau: v.niveau, year: v.year, phone: v.phone, invite: !!v.invite }, ctx.user);
+      const r = await N.ade.add({ cne: v.cne, name: v.name.trim(), email: v.email.trim(), poste: v.poste, filiere: v.filiere, niveau: v.niveau, year: v.year, phone: v.phone, invite: !!v.invite }, ctx.user);
       if (!r.ok) return fail(root, r.field, r.error);
       N.toast('Membre ajouté au bureau ADE.', 'success');
       const go = () => ctx.go('bureau-ade', {});
@@ -133,11 +133,11 @@
       ${F('Grade', 'grade', sel('grade', ['Professeur', 'Professeur Habilité', 'Professeur Assistant', 'Enseignant'], 'Professeur'))}${F('Département', 'dept', inp('dept', 'text', '', 'maxlength="60"'))}${F('Bureau', 'office', inp('office', 'text', '', 'maxlength="30"'))}${F('Téléphone', 'phone', inp('phone', 'tel', '', 'pattern="[0-9 +]{8,16}"'))}
       <fieldset class="md:col-span-2"><legend class="font-label text-label-md mb-1">Clubs encadrés</legend><div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${clubs.map((c) => `<label class="flex items-center gap-2 font-body text-body-md"><input type="checkbox" name="club" value="${e(c.id)}"> ${e(c.name)}</label>`).join('')}</div></fieldset>`));
     back(root, ctx);
-    root.querySelector('form').addEventListener('submit', (ev) => {
+    root.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const v = val(root);
       if (!need(root, v.name, 'name', 'Nom', 3) || !checkEmail(root, v.email)) return;
       const ids = Array.from(root.querySelectorAll('[name=club]:checked')).map((x) => x.value);
-      const r = N.users.create({ name: v.name.trim(), email: v.email.trim(), role: 'parrain', title: `${v.grade || 'Enseignant'} · ${v.dept || 'ENSET'}`, grade: v.grade, dept: v.dept, office: v.office, phone: v.phone, clubIds: ids }, ctx.user);
+      const r = await N.users.create({ name: v.name.trim(), email: v.email.trim(), role: 'parrain', title: `${v.grade || 'Enseignant'} · ${v.dept || 'ENSET'}`, grade: v.grade, dept: v.dept, office: v.office, phone: v.phone, clubIds: ids }, ctx.user);
       if (!r.ok) return fail(root, null, r.error);
       N.toast('Compte créé.', 'success'); showTemp('Compte créé', v.email.trim(), r.temporaryPassword, () => ctx.go('marraines-parrains', {}));
     });
@@ -158,15 +158,15 @@
     K.on(root, {
       new: () => ctx.go('administration-nouveau-compte', {}),
       csv: () => N.export.csv('comptes', [['Nom', 'Email', 'Rôle', 'Statut', 'Fonction']].concat(view().map((u) => [u.name, u.email, N.ROLES[u.role].label, u.status, u.title]))),
-      pw: (b) => { const u = N.users.get(b.dataset.id); N.ui.ask({ title: 'Réinitialiser le mot de passe ?', text: `${u.name} devra choisir un nouveau mot de passe à sa prochaine connexion.`, submit: 'Réinitialiser' }, () => { const r = N.users.resetPassword(u.id, me); if (r.ok) setTimeout(() => showTemp('Mot de passe temporaire', u.email, r.temporaryPassword), 50); return r; }); },
-      tg: (b) => { const u = N.users.get(b.dataset.id); const r = N.users.update(u.id, { status: u.status === 'active' ? 'suspended' : 'active' }, me); if (N.ui.report(r, 'Statut modifié.')) draw(); },
-      del: (b) => { const u = N.users.get(b.dataset.id); N.ui.ask({ title: `Supprimer ${u.name} ?`, text: 'Action définitive.', submit: 'Supprimer', danger: true }, () => { const r = N.users.remove(u.id, me); if (r.ok) { N.toast('Compte supprimé.', 'success'); draw(); } return r; }); },
+      pw: (b) => { const u = N.users.get(b.dataset.id); N.ui.ask({ title: 'Réinitialiser le mot de passe ?', text: `${u.name} devra choisir un nouveau mot de passe à sa prochaine connexion.`, submit: 'Réinitialiser' }, async () => { const r = await N.users.resetPassword(u.id, me); if (r.ok) setTimeout(() => showTemp('Mot de passe temporaire', u.email, r.temporaryPassword), 50); return r; }); },
+      tg: async (b) => { const u = N.users.get(b.dataset.id); const r = await N.users.update(u.id, { status: u.status === 'active' ? 'suspended' : 'active' }, me); if (N.ui.report(r, 'Statut modifié.')) draw(); },
+      del: (b) => { const u = N.users.get(b.dataset.id); N.ui.ask({ title: `Supprimer ${u.name} ?`, text: 'Action définitive.', submit: 'Supprimer', danger: true }, async () => { const r = await N.users.remove(u.id, me); if (r.ok) { N.toast('Compte supprimé.', 'success'); draw(); } return r; }); },
     });
   });
 
   /** students-only roles must point at a register entry (CNE). returns studentId | undefined | false (error shown) */
   const studentLink = (root, v) => {
-    if (!['club', 'ade'].includes(v.role)) return undefined;
+    if (!(N.store.serverMode ? ['club'] : ['club', 'ade']).includes(v.role)) return undefined;
     if (!String(v.cne || '').trim()) { fail(root, 'cne', 'Le CNE de l\'étudiant est obligatoire pour ce rôle.'); return false; }
     const st = N.students.byCne(v.cne);
     if (!st) { fail(root, 'cne', 'CNE inconnu : créez d\'abord l\'étudiant dans le registre.'); return false; }
@@ -182,12 +182,12 @@
   N.views.register('administration-nouveau-compte', (main, ctx) => {
     const root = K.mount(main, formShell('Nouveau compte', 'Création d\'un accès à un portail', 'administration-comptes', accountFields(null)));
     back(root, ctx);
-    root.querySelector('form').addEventListener('submit', (ev) => {
+    root.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const v = val(root);
       if (!need(root, v.name, 'name', 'Nom', 3) || !checkEmail(root, v.email)) return;
       if (v.role === 'club' && !v.clubId) return fail(root, 'clubId', 'Choisissez le club de ce compte.');
       const link = studentLink(root, v); if (link === false) return;
-      const r = N.users.create({ name: v.name.trim(), email: v.email.trim(), role: v.role, title: v.title, clubId: v.role === 'club' ? v.clubId : undefined, status: v.status, studentId: link, service: v.service, office: v.office, phone: v.phone }, ctx.user);
+      const r = await N.users.create({ name: v.name.trim(), email: v.email.trim(), role: v.role, title: v.title, clubId: v.role === 'club' ? v.clubId : undefined, status: v.status, studentId: link, service: v.service, office: v.office, phone: v.phone }, ctx.user);
       if (!r.ok) return fail(root, null, r.error);
       N.toast('Compte créé.', 'success'); showTemp('Compte créé', v.email.trim(), r.temporaryPassword, () => ctx.go('administration-comptes', {}));
     });
@@ -197,12 +197,12 @@
     if (!u) { K.mount(main, K.page('Compte introuvable', '', K.btn('Retour', 'data-act="b"', 's'), N.ui.emptyState('Ce compte n\'existe pas.'))); K.on(main, { b: () => ctx.go('administration-comptes', {}) }); return; }
     const root = K.mount(main, formShell('Modifier le compte', u.email, 'administration-comptes', accountFields(u)));
     back(root, ctx);
-    root.querySelector('form').addEventListener('submit', (ev) => {
+    root.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const v = val(root);
       if (!need(root, v.name, 'name', 'Nom', 3) || !checkEmail(root, v.email)) return;
       if (v.role === 'club' && !v.clubId) return fail(root, 'clubId', 'Choisissez le club de ce compte.');
       const link = studentLink(root, v); if (link === false) return;
-      const r = N.users.update(u.id, { name: v.name.trim(), email: v.email.trim(), role: v.role, title: v.title, clubId: v.role === 'club' ? v.clubId : undefined, status: v.status, studentId: link || null, service: v.service, office: v.office, phone: v.phone }, ctx.user);
+      const r = await N.users.update(u.id, { name: v.name.trim(), email: v.email.trim(), role: v.role, title: v.title, clubId: v.role === 'club' ? v.clubId : undefined, status: v.status, studentId: link || null, service: v.service, office: v.office, phone: v.phone }, ctx.user);
       if (!r.ok) return fail(root, null, r.error);
       N.toast('Compte mis à jour.', 'success'); ctx.go('administration-comptes', {});
     });

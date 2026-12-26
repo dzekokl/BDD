@@ -183,7 +183,7 @@ CREATE TABLE `Diriger_club` (
   `date_debut_poste` DATE         NOT NULL,
   `date_fin_poste`   DATE         NULL,
   PRIMARY KEY (`id_etudiant`, `id_club`, `annee_poste_club`),
-  UNIQUE KEY `uq_diriger_poste` (`id_club`, `poste`, `annee_poste_club`),
+  KEY `idx_diriger_poste` (`id_club`, `poste`, `annee_poste_club`),
   CONSTRAINT `fk_diriger_etudiant`
     FOREIGN KEY (`id_etudiant`) REFERENCES `Etudiant` (`id_etudiant`)
     ON DELETE CASCADE ON UPDATE CASCADE,

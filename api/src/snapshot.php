@@ -102,18 +102,54 @@ function build_snapshot(array $actor): array
                                  ORDER BY j.date_evenement DESC, j.id_journal DESC LIMIT 300")->fetchAll();
     }
 
-    $etudiants = []; $adhesions = []; $mandats = [];
-    if (in_array('RVE', $actor['roles'] ?? [], true)) {
-        $etudiants = $pdo->query("SELECT e.id_etudiant, e.cne, e.filiere, e.niveau, e.annee_universitaire, p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.sexe, p.date_naissance, p.cin, p.actif
-                                    FROM Etudiant e JOIN Personne p ON p.id_personne = e.id_personne ORDER BY p.nom, p.prenom")->fetchAll();
-        $adhesions = $pdo->query("SELECT id_adhesion, id_etudiant, id_club, fonction, date_adhesion, date_fin FROM Adhesion")->fetchAll();
+    // Données de gestion : tout pour le RVE ; les clubs dirigés pour un président / vice-président ; l'ADE pour son bureau
+    $roles = $actor['roles'] ?? [];
+    $isRve = in_array('RVE', $roles, true);
+    $isAde = in_array('ADE', $roles, true);
+    $mesClubs = array_map(fn($c) => (int)$c['id_club'], $actor['clubs_diriges'] ?? []);
+    $etudiants = []; $adhesions = []; $mandats = []; $comptes = []; $bureauHist = [];
+    $inClubs = $mesClubs ? implode(',', $mesClubs) : '0';
+    if ($isRve || $mesClubs) {
+        $cl = $isRve ? '1=1' : "id_club IN ($inClubs)";
+        $adhesions = $pdo->query("SELECT id_adhesion, id_etudiant, id_club, fonction, date_adhesion, date_fin FROM Adhesion WHERE $cl")->fetchAll();
+        $bureauHist = $pdo->query("SELECT id_club, id_etudiant, poste, annee_poste_club, date_debut_poste, date_fin_poste FROM Diriger_club WHERE $cl AND date_fin_poste IS NOT NULL AND date_fin_poste < CURDATE()")->fetchAll();
+    }
+    if ($isRve || $isAde) {
         $mandats = $pdo->query("SELECT id_mandat_ade, id_etudiant, poste, annee_universitaire, date_debut, date_fin FROM Mandat_ADE")->fetchAll();
+    }
+    if ($isRve) {
+        $where = '1=1';
+    } else {
+        $ids = array_unique(array_merge(
+            array_map('intval', array_column($adhesions, 'id_etudiant')),
+            array_map('intval', array_column($bureauHist, 'id_etudiant')),
+            array_map('intval', array_column($mandats, 'id_etudiant'))
+        ));
+        $where = $ids ? 'e.id_etudiant IN (' . implode(',', $ids) . ')' : '0=1';
+    }
+    if ($isRve || $mesClubs || $isAde) {
+        $etudiants = $pdo->query("SELECT e.id_etudiant, e.cne, e.filiere, e.niveau, e.annee_universitaire, p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.sexe, p.date_naissance, p.cin, p.actif
+                                    FROM Etudiant e JOIN Personne p ON p.id_personne = e.id_personne WHERE $where ORDER BY p.nom, p.prenom")->fetchAll();
+    }
+    if ($isRve) {
+        $comptes = $pdo->query("SELECT p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.actif, p.derniere_connexion, p.doit_changer_mdp,
+                                       e.id_etudiant, pa.id_parrain, pa.grade, pa.departement, pa.bureau AS bureau_parrain,
+                                       pe.role_workflow, pe.fonction, pe.service, pe.bureau AS bureau_personnel, pe.telephone_interne,
+                                       (SELECT pr.id_club FROM Parrainer pr WHERE pr.id_parrain = pa.id_parrain AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE()) LIMIT 1) AS id_club_parraine,
+                                       (SELECT d.id_club FROM Diriger_club d WHERE d.id_etudiant = e.id_etudiant AND d.poste IN ('Président','Vice-président') AND d.date_debut_poste <= CURDATE() AND (d.date_fin_poste IS NULL OR d.date_fin_poste >= CURDATE()) LIMIT 1) AS id_club_dirige
+                                  FROM Personne p
+                                  LEFT JOIN Etudiant e ON e.id_personne = p.id_personne
+                                  LEFT JOIN Parrain pa ON pa.id_personne = p.id_personne
+                                  LEFT JOIN Personnel_administratif pe ON pe.id_personne = p.id_personne
+                                 WHERE p.actif = 1 OR e.id_etudiant IS NULL ORDER BY p.nom, p.prenom")->fetchAll();
     }
 
     return [
         'etudiants'     => $etudiants,
         'adhesions'     => $adhesions,
         'mandats_ade'   => $mandats,
+        'comptes'       => $comptes,
+        'bureau_historique' => $bureauHist,
         'journal'       => $journal,
         'actor'         => $actor,
         'csrf'          => csrf_token(),

@@ -97,10 +97,10 @@
         const sid = `st-${b.id_etudiant}`;
         const u = addUser(b.id_personne, b.nom, b.prenom, b.email, { role: 'club', clubId: cid, studentId: sid });
         if (!students.has(sid)) students.set(sid, { id: sid, cne: b.cne, name: `${b.prenom} ${b.nom}`, firstName: b.prenom, lastName: b.nom, email: b.email, filiere: b.filiere || '', niveau: b.niveau || '', annee: b.annee_poste_club || '', phone: '', userId: u.id, createdAt: 0 });
-        return { id: `${cid}-b${i}`, studentId: sid, poste: POSTE[b.poste] || b.poste, year: b.annee_poste_club, start: b.date_debut_poste, end: null, userId: u.id };
+        return { id: `${cid}-b${b.id_etudiant}`, studentId: sid, poste: POSTE[b.poste] || b.poste, year: b.annee_poste_club, start: b.date_debut_poste, end: null, userId: u.id };
       });
       const parrainIds = (c.parrains || []).map((p) => { const u = addUser(p.id_personne, p.nom, p.prenom, p.email, { role: 'parrain', title: `${p.grade || ''} · ${p.departement || ''}`.trim() }); u.clubIds.push(cid); return u.id; });
-      return { id: cid, name: c.nom_club, short: c.sigle, category: c.domaine || '', description: c.description || '', email: c.email || '', logo: null, createdAt: c.date_creation || '', parrainIds, bureau, bureauHistory: [], status: c.statut === 'ACTIF' ? 'active' : 'suspended', memberCount: Number(c.nb_membres) || 0 };
+      return { id: cid, name: c.nom_club, short: c.sigle, category: c.domaine || '', description: c.description || '', email: c.email || '', logo: null, createdAt: c.date_creation || '', parrainIds, bureau, bureauHistory: (snap.bureau_historique || []).filter((h) => String(h.id_club) === cid).map((h) => ({ id: `${cid}-h${h.id_etudiant}-${h.annee_poste_club}`, studentId: `st-${h.id_etudiant}`, poste: POSTE[h.poste] || h.poste, year: h.annee_poste_club, start: h.date_debut_poste, end: h.date_fin_poste, userId: null })), status: c.statut === 'ACTIF' ? 'active' : 'suspended', memberCount: Number(c.nb_membres) || 0 };
     });
 
     const todayISO = snap.today;
@@ -112,7 +112,20 @@
       students.set(sid, Object.assign({}, prev, { id: sid, dbId: Number(e.id_etudiant), cne: e.cne, name: `${e.prenom} ${e.nom}`, firstName: e.prenom, lastName: e.nom, email: e.email, filiere: e.filiere || '', niveau: e.niveau || '', annee: e.annee_universitaire || '', phone: e.telephone || '', sexe: e.sexe || '', cin: e.cin || '', birthDate: e.date_naissance || '', userId: hasAccount ? uid(e.id_personne) : null, createdAt: 0 }));
     });
     const adhesions = (snap.adhesions || []).map((a) => ({ id: `adh-${a.id_adhesion}`, clubId: String(a.id_club), studentId: `st-${a.id_etudiant}`, fonction: a.fonction, date: a.date_adhesion, endDate: a.date_fin, status: activeRow(a.date_fin) ? 'active' : 'ended' }));
-    const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null }));
+    const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: POSTE[m.poste] || m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null }));
+    (snap.comptes || []).forEach((c) => {
+      const id = uid(c.id_personne);
+      const role = c.id_parrain ? 'parrain' : (c.role_workflow === 'ADE' ? 'ade' : c.role_workflow === 'ADMINISTRATION' ? 'vd' : c.role_workflow === 'SG' ? 'sg' : c.role_workflow === 'RVE' ? 've' : 'club');
+      const prev = users.get(id) || {};
+      const clubId = c.id_club_dirige ? String(c.id_club_dirige) : undefined;
+      users.set(id, Object.assign({}, prev, {
+        id, name: `${c.prenom} ${c.nom}`, firstName: c.prenom, lastName: c.nom, email: c.email, role, wf: c.role_workflow || undefined,
+        initials: `${(c.prenom || '?')[0]}${(c.nom || '?')[0]}`, status: Number(c.actif) === 1 ? 'active' : 'suspended', phone: c.telephone || '',
+        title: c.fonction || [c.grade, c.departement].filter(Boolean).join(' · '), grade: c.grade || '', dept: c.departement || '', office: c.bureau_parrain || c.bureau_personnel || '',
+        fonction: c.fonction || '', service: c.service || '', phoneInternal: c.telephone_interne || '', studentId: c.id_etudiant ? `st-${c.id_etudiant}` : null,
+        clubId, clubIds: c.id_club_parraine ? [String(c.id_club_parraine)] : (prev.clubIds || []), lastLogin: ms(c.derniere_connexion), mustChange: Number(c.doit_changer_mdp) === 1, prefs: prev.prefs || {},
+      }));
+    });
     const rooms = (snap.salles || []).map((s) => ({ id: String(s.id_salle), code: s.code, name: s.nom_salle, capacity: Number(s.capacite), type: s.type_salle || '', label: `${s.nom_salle} (${s.capacite} places)`, building: s.batiment || '', equipment: s.equipements || '', available: Number(s.disponible) === 1 }));
 
     state.byId = {};
@@ -257,6 +270,8 @@
     async markRead(user, id) { const n = id ? Number(String(id).replace('n-', '')) : 0; return act('notifications.php', n ? { id_notification: n } : {}); },
   };
 
+  const toServerPoste = (p) => ({ 'Président(e)': 'Président', 'Vice-président(e)': 'Vice-président', 'Secrétaire général(e)': 'Secrétaire général', 'Trésorier(ère)': 'Trésorier' }[p] || p);
+  const studentRef = (d) => { const o = {}; const sid = d.studentId; if (sid) o.id_etudiant = Number(String(sid).replace('st-', '')); else { o.cne = d.cne; const nm = splitName(d.name); o.prenom = nm.prenom; o.nom = nm.nom; o.email = d.email; o.filiere = d.filiere; o.niveau = d.niveau; o.telephone = d.phone; } return o; };
   const dbNum = (x) => Number(String(x).replace(/^(st-|db-)/, ''));
   const splitName = (n) => { const t = String(n || '').trim().replace(/^(Pr\.|Dr\.|Mme|M\.)\s+/, '').split(/\s+/); return { prenom: t[0] || '', nom: t.slice(1).join(' ') }; };
   const studentBody = (d) => { const nm = splitName(d.name); return { cne: d.cne, prenom: nm.prenom, nom: nm.nom, email: d.email, telephone: d.phone || '', filiere: d.filiere || '', niveau: d.niveau || '', sexe: d.sexe || '', date_naissance: d.birthDate || '', cin: d.cin || '' }; };
@@ -283,5 +298,36 @@
     remove: (id) => act('gestion_clubs.php', { action: 'supprimer', id_club: Number(id) }),
   };
 
-  N7SL.api = { students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  const ade = {
+    add: (m) => act('gestion_ade.php', Object.assign({ action: 'ajouter', poste: toServerPoste(m.poste), annee_universitaire: m.year }, studentRef(m))),
+    update: (id, patch) => act('gestion_ade.php', { action: 'modifier', id_mandat_ade: Number(String(id).replace('ade-', '')), poste: toServerPoste(patch.poste) }),
+    remove: (id) => act('gestion_ade.php', { action: 'terminer', id_mandat_ade: Number(String(id).replace('ade-', '')) }),
+  };
+  const bureau = {
+    add: (clubId, m) => act('gestion_bureau.php', Object.assign({ action: 'ajouter', id_club: Number(clubId), poste: toServerPoste(m.poste) }, studentRef(m))),
+    remove: (clubId, memberId) => act('gestion_bureau.php', { action: 'terminer', id_club: Number(clubId), id_etudiant: Number(String(memberId).split('-b')[1]) }),
+  };
+  const adhesions = {
+    join: async (clubId, data) => { const r = await act('gestion_adhesions.php', Object.assign({ action: 'joindre', id_club: Number(clubId), fonction: data.fonction }, studentRef(data))); return r.ok ? { ok: true, created: !!r.result.cree } : r; },
+    update: (id, patch) => act('gestion_adhesions.php', { action: 'modifier', id_adhesion: Number(String(id).replace('adh-', '')), fonction: patch.fonction }),
+    leave: (id) => act('gestion_adhesions.php', { action: 'quitter', id_adhesion: Number(String(id).replace('adh-', '')) }),
+  };
+  const SRV_TYPE = { parrain: 'PARRAIN', ade: 'ADE', vd: 'ADMINISTRATION', sg: 'SG', ve: 'RVE', club: 'CLUB' };
+  const userBody = (d) => { const nm = splitName(d.name); return { type: SRV_TYPE[d.role], nom: nm.nom, prenom: nm.prenom, email: d.email, telephone: d.phone || '', grade: d.grade, departement: d.dept, bureau: d.office, fonction: d.fonction || d.title, service: d.service, telephone_interne: d.phoneInternal, id_club: d.role === 'club' ? Number(d.clubId) : (d.clubIds && d.clubIds[0] ? Number(d.clubIds[0]) : 0), id_etudiant: d.studentId ? dbNum(d.studentId) : undefined }; };
+  const users = {
+    async create(data) { if (data.clubIds && data.clubIds.length > 1) return fail('Un parrain ne peut encadrer qu’un seul club.'); const r = await act('gestion_comptes.php', Object.assign({ action: 'creer' }, userBody(data))); return r.ok ? { ok: true, user: N7SL.users.get(`db-${r.result.id_personne}`), temporaryPassword: r.result.mot_de_passe_provisoire } : r; },
+    async update(id, patch, by) {
+      const keys = Object.keys(patch);
+      if (by && by.id === id && keys.every((k) => ['phone', 'prefs', 'photo', 'firstName', 'lastName', 'name'].includes(k))) {
+        if (patch.phone === undefined) return fail('Cette modification n’est pas encore enregistrée côté serveur.');
+        return act('gestion_comptes.php', { action: 'profil', telephone: patch.phone });
+      }
+      const cur = N7SL.users.get(id) || {}; const m = Object.assign({}, cur, patch);
+      return act('gestion_comptes.php', Object.assign({ action: 'modifier', id_personne: dbNum(id), actif: m.status === 'active' }, userBody(m)));
+    },
+    resetPassword: async (id) => { const r = await act('gestion_comptes.php', { action: 'reinitialiser', id_personne: dbNum(id) }); return r.ok ? { ok: true, temporaryPassword: r.result.mot_de_passe_provisoire } : r; },
+    remove: (id) => act('gestion_comptes.php', { action: 'supprimer', id_personne: dbNum(id) }),
+  };
+
+  N7SL.api = { ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));
