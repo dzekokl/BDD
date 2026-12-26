@@ -28,7 +28,7 @@ try {
 } finally {
     db()->prepare('DELETE FROM Personne WHERE email=?')->execute([$email]);
 }
-foreach (['y.bennani'=>'club','s.elamrani'=>'parrain','ade'=>'ade','resp.activites'=>'vie-etudiante','rve'=>'direction'] as $name=>$page) {
+foreach (['y.bennani'=>'club','s.elamrani'=>'parrain','ade'=>'ade','rve'=>'vie-etudiante','admin'=>'direction'] as $name=>$page) {
     $email = $name.'@enset-media.ac.ma';
     $actor = connectUser($email)['actor'];
     $me = json_decode(request('api/public/me.php',200), true)['actor'];
