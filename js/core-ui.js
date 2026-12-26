@@ -110,7 +110,7 @@
       N.openDialog({
         title: cfg.title, text: cfg.text, icon: cfg.icon, danger: cfg.danger, submitLabel: cfg.submit || 'Confirmer',
         fields: cfg.fields || (cfg.field ? [Object.assign({ name: 'note', type: 'textarea', rows: 3 }, cfg.field)] : []),
-        onSubmit(v) { const r = cb(v); if (r && r.ok === false) return { error: r.error || 'Action impossible.' }; if (cfg.success) N.toast(cfg.success, 'success'); },
+        async onSubmit(v) { const r = await cb(v); if (r && r.ok === false) return { error: r.error || 'Action impossible.' }; if (cfg.success) N.toast(cfg.success, 'success'); },
       });
     },
     /** Shows result of a store call: toast on error; returns r.ok */

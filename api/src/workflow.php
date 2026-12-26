@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 
@@ -13,6 +14,13 @@ const WORKFLOW_EXPECTED_STATUS = [
     'VALIDATION_ADMINISTRATION' => 'EN_ATTENTE_ADMINISTRATION',
     'VISA_SG'                   => 'EN_ATTENTE_SG',
 ];
+
+/** Attribue la référence ACT-AAAA-NNN d'une activité (si absente). */
+function assurerReference(PDO $pdo, int $idActivite): void
+{
+    $pdo->prepare("UPDATE Activite SET reference = CONCAT('ACT-', YEAR(CURDATE()), '-', LPAD(id_activite, 3, '0'))
+                    WHERE id_activite = :id AND reference IS NULL")->execute([':id' => $idActivite]);
+}
 
 function resolve_actor(array|int $acteur): array
 {
@@ -388,6 +396,7 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ':id_etape'    => $brouillon ? (int)get_etape_by_code($pdo, 'CREATION')['id_etape'] : (int)$etapeParrain['id_etape'],
         ]);
         $idActivite = (int)$pdo->lastInsertId();
+        assurerReference($pdo, $idActivite);
 
         $stOrg = $pdo->prepare(
             'INSERT INTO Organiser (id_club, id_activite, est_initiateur) VALUES (:c, :a, :init)'
@@ -437,6 +446,9 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ':nouveau_statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS',
         ]);
 
+        if (!$brouillon) {
+            notifier_transition($pdo, $idActivite, 'EN_ATTENTE_PARRAINS');
+        }
         $pdo->commit();
         return ['ok' => true, 'id_activite' => $idActivite, 'statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS'];
     } catch (Throwable $e) {
@@ -497,6 +509,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
             ':idp' => (int)$acteur['id_personnel'], ':etape' => (int)$etapeAdmin['id_etape'],
         ]);
         $idActivite = (int)$pdo->lastInsertId();
+        assurerReference($pdo, $idActivite);
 
         $sallesIds = array_values(array_unique(array_map('intval', $data['salles'] ?? [])));
         if ($sallesIds) {
@@ -518,6 +531,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
         $stAct = $pdo->prepare('SELECT * FROM Activite WHERE id_activite = :id');
         $stAct->execute([':id' => $idActivite]);
         $doc = genererDocumentFicheActivite($pdo, $stAct->fetch(), (int)$acteur['id_personnel']);
+        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_ADMINISTRATION');
 
         $pdo->commit();
         return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'EN_ATTENTE_ADMINISTRATION', 'document' => $doc];
@@ -556,12 +570,43 @@ function modifierBrouillonActivite(int $idActivite, array $data, array|int $acte
     }
     $upd = $pdo->prepare('UPDATE Activite SET titre=:t, type=:ty, description=:d, objectifs=:o, public_cible=:pc,
         date_debut=:dd, date_fin=:df, heure_debut=:hd, heure_fin=:hf, nb_participants_prevus=:np,
-        budget_prevu=:b, intervenants=:i WHERE id_activite=:id AND statut=\'BROUILLON\'');
+        budget_prevu=:b, intervenants=:i, logistique_requise=:lr, logistique_detail=:ld WHERE id_activite=:id AND statut=\'BROUILLON\'');
     $upd->execute([':t'=>$titre, ':ty'=>$type, ':d'=>$data['description'] ?? null, ':o'=>$data['objectifs'] ?? null,
         ':pc'=>$data['public_cible'] ?? null, ':dd'=>$debut, ':df'=>$fin, ':hd'=>$hd, ':hf'=>$hf,
         ':np'=>isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
-        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':id'=>$idActivite]);
+        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null,
+        ':lr'=>!empty($data['logistique_requise']) ? 1 : 0,
+        ':ld'=>!empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null, ':id'=>$idActivite]);
+
+    // Salles souhaitées : on remplace les demandes du brouillon
+    if (array_key_exists('salles', $data)) {
+        $pdo->prepare('DELETE FROM Reserver WHERE id_activite = :id')->execute([':id'=>$idActivite]);
+        $ins = $pdo->prepare("INSERT INTO Reserver (id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation)
+                              VALUES (:a, :s, :d, :hd, :hf, 'EN_ATTENTE')");
+        foreach (array_values(array_unique(array_map('intval', $data['salles'] ?? []))) as $sid) {
+            $ins->execute([':a'=>$idActivite, ':s'=>$sid, ':d'=>$debut, ':hd'=>$hd, ':hf'=>$hf]);
+        }
+    }
+    // Clubs co-organisateurs (l'initiateur reste inchangé)
+    if (!empty($data['clubs']) && is_array($data['clubs'])) {
+        $initiateur = (int)$row['id_club'];
+        $pdo->prepare('DELETE FROM Organiser WHERE id_activite = :id AND est_initiateur = 0')->execute([':id'=>$idActivite]);
+        $insO = $pdo->prepare('INSERT INTO Organiser (id_club, id_activite, est_initiateur) VALUES (:c, :a, 0)');
+        foreach (array_values(array_unique(array_map('intval', $data['clubs']))) as $cid) {
+            if ($cid !== $initiateur && $cid > 0) $insO->execute([':c'=>$cid, ':a'=>$idActivite]);
+        }
+    }
     return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'BROUILLON'];
+}
+
+/** Supprime un brouillon (statut BROUILLON uniquement, par son créateur). */
+function supprimerBrouillonActivite(int $idActivite, array|int $acteur): array
+{
+    $acteur = resolve_actor($acteur);
+    if (empty($acteur['id_etudiant'])) return ['ok' => false, 'error' => 'Compte étudiant requis.'];
+    $st = db()->prepare("DELETE FROM Activite WHERE id_activite = :id AND statut = 'BROUILLON' AND id_etudiant_createur = :ide");
+    $st->execute([':id' => $idActivite, ':ide' => $acteur['id_etudiant']]);
+    return $st->rowCount() ? ['ok' => true] : ['ok' => false, 'error' => 'Brouillon introuvable ou non supprimable.'];
 }
 
 /** Submit a saved draft atomically and make it visible in the sponsor's inbox. */
@@ -588,8 +633,10 @@ function soumettreBrouillonActivite(int $idActivite, array|int $acteur): array
         $pdo->prepare("UPDATE Activite SET statut='EN_ATTENTE_PARRAINS', date_soumission=CURDATE(), id_etape_courante=:e WHERE id_activite=:id")
             ->execute([':e'=>(int)$step['id_etape'], ':id'=>$idActivite]);
         $pdo->prepare("INSERT INTO Validation (decision, date_decision, ancien_statut, nouveau_statut, id_activite, id_etape, id_personne, id_club)
-            VALUES ('ACCEPTE', NOW(), 'BROUILLON', 'EN_ATTENTE_PARRAINS', :a, :e, :p, :c)")
+            VALUES ('ACCEPTE', NOW(), 'BROUILLON', 'EN_ATTENTE_PARRAINS', :a, :e, :p, :c)
+            ON DUPLICATE KEY UPDATE decision='ACCEPTE', date_decision=NOW(), ancien_statut='BROUILLON', nouveau_statut='EN_ATTENTE_PARRAINS', id_personne=VALUES(id_personne)")
             ->execute([':a'=>$idActivite, ':e'=>(int)$creationStep['id_etape'], ':p'=>$acteur['id_personne'], ':c'=>(int)$a['id_club']]);
+        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_PARRAINS');
         $pdo->commit();
         return ['ok'=>true, 'id_activite'=>$idActivite, 'statut'=>'EN_ATTENTE_PARRAINS', 'date_soumission'=>date('Y-m-d')];
     } catch (Throwable $e) {
@@ -811,6 +858,10 @@ function changerStatut(
             ':id'     => $idActivite,
         ]);
 
+        // Un avis de parrain ne change le statut qu'une fois tous les parrains consultés
+        if ($nouveauStatut !== $ancienStatut) {
+            notifier_transition($pdo, $idActivite, $nouveauStatut, $decision === 'REFUSE' ? $motif : null);
+        }
         $pdo->commit();
 
         return [

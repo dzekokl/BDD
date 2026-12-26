@@ -396,13 +396,13 @@
     if (cancel) cancel.addEventListener('click', close);
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay && !cfg.forced) close(); });
     form.addEventListener('input', (e) => { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') N7SL.validateField(e.target); });
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!N7SL.validateForm(form)) return;
       const values = {};
       new FormData(form).forEach((v, k) => { values[k] = v; });
       let res = null;
-      if (cfg.onSubmit) res = cfg.onSubmit(values);
+      if (cfg.onSubmit) { ok.disabled = true; try { res = await cfg.onSubmit(values); } finally { ok.disabled = false; } }
       if (res && res.error) { errBox.textContent = res.error; errBox.classList.remove('hidden'); return; }
       close();
       if (cfg.success) N7SL.toast(cfg.success, 'success');

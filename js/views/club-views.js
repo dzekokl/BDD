@@ -58,8 +58,8 @@
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
       read: () => { N.notifications.markRead(u); ctx.refresh(); },
-      submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, () => { const r = N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
-      del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, () => { const r = N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
+      submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, async () => { const r = await N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
+      del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, async () => { const r = await N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
     });
   });
 
@@ -90,16 +90,18 @@
         <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
         <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
+        <div class="md:col-span-2 flex flex-col gap-2 p-3 border-2 border-light-outline rounded bg-white"><label class="inline-flex items-center gap-2 font-label text-label-md"><input type="checkbox" name="logiNeeded" ${v.logistics && v.logistics.needed ? 'checked' : ''}> Cette activité nécessite de la logistique (sonorisation, traiteur, sécurité, matériel…)</label><span class="font-body text-label-sm text-light-on-surface-variant">Si coché, le dossier recevra aussi le visa du Secrétariat général.</span>${field('Besoins logistiques', 'logiDetail', I('logiDetail', 'text', v.logistics && v.logistics.detail, 'maxlength="300" placeholder="Ex. sonorisation, 100 repas, agents de sécurité"'))}</div>
         <div class="md:col-span-2">${field('Intervenants / invités', 'speakers', `<textarea name="speakers" rows="2" maxlength="600" class="${cls.input}" placeholder="Noms, fonctions, organismes">${e(v.speakers || '')}</textarea>`)}</div>
         <div class="md:col-span-2 flex flex-wrap justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}${!ex || ex.status === 'draft' ? K.btn('Enregistrer en brouillon', 'data-act="draft"', 's', 'save') : ''}<button type="submit" class="${cls.p}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span><span>${ex && ex.status === 'revision' ? 'Corriger et renvoyer' : 'Soumettre la demande'}</span></button></div>
       </form>`));
     const f = root.querySelector('form');
-    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: false, detail: '' } }; };
+    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: fd.logiNeeded === 'on', detail: fd.logiDetail || '' } }; };
     const isRoomBusy = (roomId, d) => {
       if (!d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) return false;
       const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
       return days.some((day) => N.bookings.conflicts(roomId, day, d.start, d.end, ex && ex.id).length > 0);
     };
+    let lastRoomsHtml = '';
     const renderRooms = () => {
       const d = data(), box = root.querySelector('[data-rooms]'), el = root.querySelector('[data-avail]');
       const curRoom = f.roomWishId.value;
@@ -113,8 +115,13 @@
           }
           return `<button type="button" data-pick-room="${e(r.id)}" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${selected ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs text-light-on-surface-variant">Disponible</span></button>`;
         }));
-      box.innerHTML = cards.join('');
-      box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
+      const html = cards.join('');
+      // Ne reconstruit les cartes que si leur contenu change : un re-rendu au moment du blur d'un autre champ faisait perdre le clic.
+      if (html !== lastRoomsHtml) {
+        lastRoomsHtml = html;
+        box.innerHTML = html;
+        box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
+      }
       if (!f.roomWishId.value) { el.textContent = ''; return; }
       el.className = 'md:col-span-2 font-body text-body-md text-light-secondary';
       el.textContent = '✓ Salle disponible sur ce créneau.';
@@ -123,14 +130,14 @@
     const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
     f.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, () => {
-        if (ex) { const r = N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
-        else finish(N.requests.create(u.clubId, data(), u), 'Demande soumise à votre parrain.');
+      N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, async () => {
+        if (ex) { const r = await N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(await N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
+        else finish(await N.requests.create(u.clubId, data(), u), 'Demande soumise à votre parrain.');
       });
     });
     K.on(root, {
       cancel: () => ctx.go('mon-club', {}),
-      draft: () => { const r = ex ? N.requests.update(ex.id, data(), u) : N.requests.create(u.clubId, data(), u, { draft: true }); finish(r, 'Brouillon enregistré.'); },
+      draft: async () => { const r = await (ex ? N.requests.update(ex.id, data(), u) : N.requests.create(u.clubId, data(), u, { draft: true })); finish(r, 'Brouillon enregistré.'); },
     });
   });
 

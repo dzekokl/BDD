@@ -26,10 +26,9 @@
     const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5" data-panel="${e(cur.id)}">
         ${K.detail(cur, `<div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded"><span class="font-label text-label-sm uppercase text-light-on-surface-variant block">Chevauchements</span><span class="font-body text-body-md">${(N.requests.overlaps(cur.id) || []).length ? (N.requests.overlaps(cur.id)).map((o) => e(o.title + ' (' + K.clubName(o.clubId) + ')')).join(', ') : 'Aucun autre dossier actif le même jour.'}</span></div>`)}
         <div class="pt-4 border-t-2 border-light-outline-variant flex flex-col gap-3">
-          <label for="avis" class="font-label text-label-md">Observation (obligatoire pour une révision ou un refus)</label>
+          <label for="avis" class="font-label text-label-md">Observation (obligatoire pour un refus)</label>
           <textarea id="avis" rows="2" maxlength="600" class="${cls.input}" placeholder="Ajouter une remarque pédagogique ou logistique..."></textarea>
           <div class="flex flex-wrap items-center justify-end gap-3">
-            ${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}
             ${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}
             ${K.btn(isLastParrain ? 'Viser et transmettre à l\'ADE' : 'Valider pour mon club', 'data-act="approve"', 'p', 'check_circle')}
           </div></div></article>`
@@ -47,8 +46,8 @@
     root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('demandes-a-viser', { id: b.getAttribute('data-pick') })));
     if (!cur) return;
     const note = () => root.querySelector('#avis').value;
-    const decide = (decision, msg) => {
-      const r = N.workflow.decide(cur.id, user, { decision, note: note() });
+    const decide = async (decision, msg) => {
+      const r = await N.workflow.decide(cur.id, user, { decision, note: note() });
       if (!N.ui.report(r, msg)) { const t = root.querySelector('#avis'); t.setAttribute('aria-invalid', 'true'); t.focus(); return; }
       N.ui.updateBadges(); ctx.go('demandes-a-viser', {});
     };
@@ -60,11 +59,10 @@
           : `Votre accord sera enregistré pour votre club. L'activité attendra l'accord des autres parrains avant toute transmission à l'ADE.`,
         submit: isLastParrain ? 'Confirmer et transmettre' : 'Valider',
         icon: 'check_circle',
-      }, () => {
-        decide('approve', isLastParrain ? 'Dossier visé et transmis à l\'ADE.' : 'Accord enregistré pour votre club (en attente des autres parrains).');
+      }, async () => {
+        await decide('approve', isLastParrain ? 'Dossier visé et transmis à l\'ADE.' : 'Accord enregistré pour votre club (en attente des autres parrains).');
       }),
-      revise: () => N.ui.ask({ title: 'Confirmer la demande de révision ?', text: `« ${cur.title} » sera renvoyé au club pour correction.`, submit: 'Confirmer', danger: true, icon: 'edit_note' }, () => { decide('revise', 'Révision demandée au club.'); }),
-      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le refus est définitif. Le motif saisi dans l\'observation sera transmis au club.', submit: 'Refuser', danger: true, icon: 'block' }, () => { decide('refuse', 'Dossier refusé.'); }),
+      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le refus est définitif. Le motif saisi dans l\'observation sera transmis au club.', submit: 'Refuser', danger: true, icon: 'block' }, async () => { await decide('refuse', 'Dossier refusé.'); }),
     });
   });
 

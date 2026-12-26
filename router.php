@@ -17,7 +17,7 @@ if (!isset($pages[$path])) {
     http_response_code(404);
     exit;
 }
-require_once __DIR__ . '/api/src/auth.php';
+require_once __DIR__ . '/api/src/snapshot.php';
 $actor = current_actor();
 if (!$actor) {
     header('Location: auth.html?next=' . rawurlencode(substr($path, 1)));
@@ -28,5 +28,6 @@ if ($pages[$path] !== 'all' && $pages[$path] !== $actor['portal']) {
     exit('Accès interdit pour ce rôle.');
 }
 $profile = json_encode($actor, JSON_HEX_TAG | JSON_THROW_ON_ERROR);
-echo str_replace('</head>', '<script>window.n7Actor=' . $profile . ';</script></head>',
+$snapshot = json_encode(build_snapshot($actor), JSON_HEX_TAG | JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR);
+echo str_replace('</head>', '<script>window.n7Actor=' . $profile . ';window.n7Snapshot=' . $snapshot . ';</script></head>',
                  file_get_contents(__DIR__ . $path));

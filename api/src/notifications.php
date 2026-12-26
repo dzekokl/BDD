@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Notifications du circuit : informe l'acteur suivant et le club à chaque changement de statut.
+ * Appelées dans la transaction de la décision (une erreur annule donc aussi la décision).
+ */
+
+function notifier_personnes(PDO $pdo, array $idsPersonnes, ?int $idActivite, string $type, string $message): void
+{
+    $ins = $pdo->prepare("INSERT INTO Notification (id_personne, id_activite, type, message, lu, date_creation) VALUES (?, ?, ?, ?, 0, NOW())");
+    foreach (array_unique(array_map('intval', $idsPersonnes)) as $idp) {
+        if ($idp > 0) {
+            $ins->execute([$idp, $idActivite, $type, mb_substr($message, 0, 255)]);
+        }
+    }
+}
+
+function personnes_role_workflow(PDO $pdo, string $role): array
+{
+    $st = $pdo->prepare('SELECT id_personne FROM Personnel_administratif WHERE role_workflow = ?');
+    $st->execute([$role]);
+    return $st->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/** Présidents et vice-présidents actifs des clubs organisateurs. */
+function personnes_bureau_organisateurs(PDO $pdo, int $idActivite): array
+{
+    $st = $pdo->prepare(
+        "SELECT DISTINCT e.id_personne
+           FROM Organiser o
+           JOIN Diriger_club dc ON dc.id_club = o.id_club AND dc.poste IN ('Président', 'Vice-président')
+                AND dc.date_debut_poste <= CURDATE() AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())
+           JOIN Etudiant e ON e.id_etudiant = dc.id_etudiant
+          WHERE o.id_activite = ?"
+    );
+    $st->execute([$idActivite]);
+    return $st->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/** Parrains actifs des clubs organisateurs qui n'ont pas encore donné leur avis. */
+function parrains_a_solliciter(PDO $pdo, int $idActivite): array
+{
+    $st = $pdo->prepare(
+        "SELECT DISTINCT pa.id_personne
+           FROM Organiser o
+           JOIN Parrainer pr ON pr.id_club = o.id_club AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE())
+           JOIN Parrain pa ON pa.id_parrain = pr.id_parrain
+          WHERE o.id_activite = ?
+            AND NOT EXISTS (SELECT 1 FROM Validation v JOIN Etape e ON e.id_etape = v.id_etape
+                             WHERE v.id_activite = o.id_activite AND v.id_club = o.id_club
+                               AND e.code_etape = 'AVIS_PARRAIN' AND v.decision = 'ACCEPTE')"
+    );
+    $st->execute([$idActivite]);
+    return $st->fetchAll(PDO::FETCH_COLUMN);
+}
+
+function notifier_transition(PDO $pdo, int $idActivite, string $nouveauStatut, ?string $motif = null): void
+{
+    $st = $pdo->prepare('SELECT titre FROM Activite WHERE id_activite = ?');
+    $st->execute([$idActivite]);
+    $titre = (string)$st->fetchColumn();
+    $club = static fn() => personnes_bureau_organisateurs($pdo, $idActivite);
+    $suffixe = $motif ? " Motif : {$motif}" : '';
+
+    switch ($nouveauStatut) {
+        case 'EN_ATTENTE_PARRAINS':
+            notifier_personnes($pdo, parrains_a_solliciter($pdo, $idActivite), $idActivite, 'workflow', "Avis demandé : « {$titre} ».");
+            break;
+        case 'EN_ATTENTE_ADE':
+            notifier_personnes($pdo, personnes_role_workflow($pdo, 'ADE'), $idActivite, 'workflow', "Dossier à vérifier : « {$titre} ».");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a reçu l'accord des parrains et passe à l'ADE.");
+            break;
+        case 'EN_ATTENTE_ADMINISTRATION':
+            notifier_personnes($pdo, personnes_role_workflow($pdo, 'ADMINISTRATION'), $idActivite, 'workflow', "Dossier à valider : « {$titre} ».");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été vérifié par l'ADE et passe à l'Administration.");
+            break;
+        case 'EN_ATTENTE_SG':
+            notifier_personnes($pdo, personnes_role_workflow($pdo, 'SG'), $idActivite, 'workflow', "Visa logistique demandé : « {$titre} ».");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été validé par l'Administration et passe au Secrétariat général (logistique).");
+            break;
+        case 'ACCEPTEE':
+            notifier_personnes($pdo, $club(), $idActivite, 'validation', "« {$titre} » est acceptée.");
+            break;
+        case 'REFUSEE_PARRAIN':
+        case 'REFUSEE_ADE':
+        case 'REFUSEE_ADMINISTRATION':
+        case 'REFUSEE_SG':
+            notifier_personnes($pdo, $club(), $idActivite, 'refus', "« {$titre} » a été refusée." . $suffixe);
+            break;
+    }
+}

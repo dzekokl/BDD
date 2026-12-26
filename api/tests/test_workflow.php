@@ -92,6 +92,16 @@ $r = changerStatut($a2, $admin, 'ACCEPTE');
 assert_true($r['ok'] && $r['nouveau_statut'] === 'ACCEPTEE', 'Administration accepte, sans logistique -> ACCEPTEE directement');
 assert_true(statutsSalles($a2) === ['CONFIRMEE'], 'Salle confirmée automatiquement à l\'acceptation finale');
 
+function nbNotifs(int $personne, int $activite): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM Notification WHERE id_personne = ? AND id_activite = ?');
+    $st->execute([$personne, $activite]);
+    return (int)$st->fetchColumn();
+}
+assert_true(nbNotifs($parrain1, $a2) >= 1 && nbNotifs($ade, $a2) >= 1 && nbNotifs($admin, $a2) >= 1, 'Chaque acteur suivant est notifié (parrain, ADE, Administration)');
+assert_true(nbNotifs($president, $a2) >= 3, 'Le président du club est tenu informé à chaque étape');
+assert_true(nbNotifs($sg, $a2) === 0, 'Le SG n\'est pas notifié sans logistique');
+
 echo "\n=== S3 : avec logistique : Administration -> SG -> ACCEPTEE ===\n";
 $a3 = activiteClub('S3 avec logistique', [1], [3], 62, true, $president);
 changerStatut($a3, $parrain1, 'ACCEPTE', null, 1);

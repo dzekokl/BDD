@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/workflow.php';
+
+/**
+ * Instantané des données visibles par l'acteur connecté : sert à alimenter le front (js/api.js).
+ * Les droits sont ceux de l'API : listerActivitesPourActeur() filtre déjà selon le rôle.
+ */
+function build_snapshot(array $actor): array
+{
+    $pdo = db();
+
+    // Clubs avec bureau actif et parrains actifs
+    $clubs = $pdo->query(
+        "SELECT c.id_club, c.nom_club, c.sigle, c.domaine, c.description, c.email, c.statut, c.date_creation,
+                (SELECT COUNT(*) FROM Adhesion a WHERE a.id_club = c.id_club AND (a.date_fin IS NULL OR a.date_fin >= CURDATE())) AS nb_membres
+           FROM Club c ORDER BY c.nom_club"
+    )->fetchAll();
+    $bureau = $pdo->query(
+        "SELECT dc.id_club, dc.poste, dc.annee_poste_club, dc.date_debut_poste,
+                e.id_etudiant, e.cne, e.filiere, e.niveau, p.id_personne, p.nom, p.prenom, p.email
+           FROM Diriger_club dc
+           JOIN Etudiant e ON e.id_etudiant = dc.id_etudiant
+           JOIN Personne p ON p.id_personne = e.id_personne
+          WHERE dc.date_debut_poste <= CURDATE() AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())"
+    )->fetchAll();
+    $parrains = $pdo->query(
+        "SELECT pr.id_club, pa.id_parrain, pa.grade, pa.departement, pa.bureau, p.id_personne, p.nom, p.prenom, p.email
+           FROM Parrainer pr
+           JOIN Parrain pa ON pa.id_parrain = pr.id_parrain
+           JOIN Personne p ON p.id_personne = pa.id_personne
+          WHERE pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE()"
+    )->fetchAll();
+    foreach ($clubs as &$c) {
+        $c['bureau']   = array_values(array_filter($bureau, fn($b) => (int)$b['id_club'] === (int)$c['id_club']));
+        $c['parrains'] = array_values(array_filter($parrains, fn($b) => (int)$b['id_club'] === (int)$c['id_club']));
+    }
+    unset($c);
+
+    $salles = $pdo->query('SELECT id_salle, code, nom_salle, capacite, `type` AS type_salle, batiment, equipements, disponible FROM Salle ORDER BY nom_salle')->fetchAll();
+
+    // Activités du rôle, enrichies
+    if (in_array('PARRAIN', $actor['roles'] ?? [], true) && !empty($actor['id_parrain'])) {
+        // Le parrain suit tous les dossiers (hors brouillons) des clubs qu'il parraine ; sa boîte d'avis est calculée côté front.
+        $stP = $pdo->prepare(
+            "SELECT DISTINCT a.*, e.code_etape, e.libelle_etape
+               FROM Activite a
+               JOIN Etape e ON e.id_etape = a.id_etape_courante
+               JOIN Organiser o ON o.id_activite = a.id_activite
+               JOIN Parrainer pr ON pr.id_club = o.id_club AND pr.id_parrain = :idp
+                    AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE())
+              WHERE a.statut <> 'BROUILLON'
+              ORDER BY a.date_soumission DESC, a.id_activite DESC"
+        );
+        $stP->execute([':idp' => $actor['id_parrain']]);
+        $acts = $stP->fetchAll();
+    } else {
+        $acts = listerActivitesPourActeur($actor);
+    }
+    $ids = array_map(fn($a) => (int)$a['id_activite'], $acts);
+    $byAct = ['clubs' => [], 'salles' => [], 'validations' => []];
+    if ($ids) {
+        $in = implode(',', $ids);
+        foreach ($pdo->query("SELECT o.id_activite, c.id_club, c.nom_club, c.sigle, o.est_initiateur FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
+            $byAct['clubs'][(int)$r['id_activite']][] = $r;
+        }
+        foreach ($pdo->query("SELECT id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation FROM Reserver WHERE id_activite IN ($in) ORDER BY date_reservation, heure_debut_res") as $r) {
+            $byAct['salles'][(int)$r['id_activite']][] = $r;
+        }
+        foreach ($pdo->query(
+            "SELECT v.id_activite, v.decision, v.motif_refus, v.date_decision, v.ancien_statut, v.nouveau_statut, v.id_club, v.id_personne,
+                    e.code_etape, p.nom, p.prenom
+               FROM Validation v JOIN Etape e ON e.id_etape = v.id_etape JOIN Personne p ON p.id_personne = v.id_personne
+              WHERE v.id_activite IN ($in) ORDER BY v.date_decision, v.id_validation"
+        ) as $r) {
+            $byAct['validations'][(int)$r['id_activite']][] = $r;
+        }
+    }
+    foreach ($acts as &$a) {
+        $i = (int)$a['id_activite'];
+        $a['clubs'] = $byAct['clubs'][$i] ?? [];
+        $a['salles'] = $byAct['salles'][$i] ?? [];
+        $a['validations'] = $byAct['validations'][$i] ?? [];
+    }
+    unset($a);
+
+    // Occupation des salles (anonymisée) pour détecter les conflits dans les formulaires
+    $reservations = $pdo->query(
+        "SELECT r.id_activite, r.id_salle, r.date_reservation, r.heure_debut_res, r.heure_fin_res, r.statut_reservation
+           FROM Reserver r WHERE r.statut_reservation <> 'ANNULEE' AND r.date_reservation >= CURDATE() - INTERVAL 7 DAY"
+    )->fetchAll();
+
+    $st = $pdo->prepare('SELECT id_notification, id_activite, type, message, lu, date_creation FROM Notification WHERE id_personne = :p ORDER BY date_creation DESC, id_notification DESC LIMIT 60');
+    $st->execute([':p' => $actor['id_personne']]);
+
+    return [
+        'actor'         => $actor,
+        'csrf'          => csrf_token(),
+        'clubs'         => $clubs,
+        'salles'        => $salles,
+        'activites'     => $acts,
+        'reservations'  => $reservations,
+        'notifications' => $st->fetchAll(),
+        'today'         => date('Y-m-d'),
+    ];
+}
