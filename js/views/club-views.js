@@ -57,7 +57,7 @@
       new: () => ctx.go('nouvelle-demande', {}),
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
-      read: () => { N.notifications.markRead(u); ctx.refresh(); },
+      read: async () => { await N.notifications.markRead(u); ctx.refresh(); },
       submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, async () => { const r = await N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
       del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, async () => { const r = await N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
     });

@@ -95,7 +95,15 @@ function build_snapshot(array $actor): array
     $st = $pdo->prepare('SELECT id_notification, id_activite, type, message, lu, date_creation FROM Notification WHERE id_personne = :p ORDER BY date_creation DESC, id_notification DESC LIMIT 60');
     $st->execute([':p' => $actor['id_personne']]);
 
+    $journal = [];
+    if (in_array('RVE', $actor['roles'] ?? [], true)) {
+        $journal = $pdo->query("SELECT j.id_journal, j.date_evenement, j.action, j.cible, j.detail, CONCAT(p.prenom, ' ', p.nom) AS auteur
+                                  FROM Journal_audit j LEFT JOIN Personne p ON p.id_personne = j.id_personne
+                                 ORDER BY j.date_evenement DESC, j.id_journal DESC LIMIT 300")->fetchAll();
+    }
+
     return [
+        'journal'       => $journal,
         'actor'         => $actor,
         'csrf'          => csrf_token(),
         'clubs'         => $clubs,

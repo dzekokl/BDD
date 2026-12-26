@@ -126,7 +126,7 @@
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions: [], adeMembers: [], adeHistory: [], adeProfile: {},
-      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: [], resets: [],
+      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
 
@@ -233,5 +233,19 @@
     },
   };
 
-  N7SL.api = { call, refresh, adapt, state, requests, workflow, rooms, mapActivite };
+  const act = async (path, body) => { const r = await call(path, { body }); if (!r.ok) return fail(r.error); await refresh(); return { ok: true, result: r }; };
+  const roomBody = (d) => ({ nom_salle: d.name, type: d.type, capacite: Number(d.capacity), batiment: d.building || '', equipements: d.equipment || '', disponible: d.available !== false });
+  rooms.create = (data) => act('gestion_salles.php', Object.assign({ action: 'creer' }, roomBody(data)));
+  rooms.update = (id, patch) => { const cur = (N7SL.rooms.get(id)) || {}; return act('gestion_salles.php', Object.assign({ action: 'modifier', id_salle: Number(id) }, roomBody(Object.assign({}, cur, patch)))); };
+  const budgetBody = (d) => ({ annee_universitaire: d.year, semestre: d.semester, montant: Number(d.amount), date_debut: d.from, date_fin: d.to });
+  const budget = {
+    create: (data) => act('budgets.php', Object.assign({ action: 'creer' }, budgetBody(data))),
+    update: (id, patch) => { const cur = (N7SL.budget.list().find((b) => b.id === id)) || {}; return act('budgets.php', Object.assign({ action: 'modifier', id_budget: cur.dbId }, budgetBody(Object.assign({}, cur, patch)))); },
+    remove: (id) => { const cur = (N7SL.budget.list().find((b) => b.id === id)) || {}; return act('budgets.php', { action: 'supprimer', id_budget: cur.dbId }); },
+  };
+  const notifications = {
+    async markRead(user, id) { const n = id ? Number(String(id).replace('n-', '')) : 0; return act('notifications.php', n ? { id_notification: n } : {}); },
+  };
+
+  N7SL.api = { call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

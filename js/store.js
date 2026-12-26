@@ -830,6 +830,7 @@
     get(id) { return clone(roomList().find((r) => r.id === id)); },
     byLabel(label) { return clone(roomList().find((r) => r.label === label || r.name === label)); },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.rooms.create(data, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
       const name = String(data.name || '').trim();
       const code = slugCode(data.code || name);
@@ -844,6 +845,7 @@
       return ok({ room: clone(r) });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.rooms.update(id, patch, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
       const d = load();
       const cur = d.rooms.find((r) => r.id === id);
@@ -930,7 +932,7 @@
       return clone(l).sort((a, b) => b.at - a.at).slice(0, opts.limit || 50);
     },
     unreadCount(user) { return load().notifications.filter((n) => n.to.includes(user.id) && !n.read[user.id]).length; },
-    markRead(user, id) { commit((d) => { d.notifications.forEach((n) => { if (n.to.includes(user.id) && (!id || n.id === id)) n.read[user.id] = true; }); }); return ok(); },
+    markRead(user, id) { if (store.serverMode) return N7SL.api.notifications.markRead(user, id); commit((d) => { d.notifications.forEach((n) => { if (n.to.includes(user.id) && (!id || n.id === id)) n.read[user.id] = true; }); }); return ok(); },
   };
 
   /* -------------------------------------------------------------- requests */
@@ -1771,6 +1773,7 @@
       return '';
     },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.budget.create(data, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const bad = budget._check(load(), data);
       if (bad) return fail(bad);
@@ -1779,6 +1782,7 @@
       return ok({ budget: b });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.budget.update(id, patch, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const cur = d.budgets.find((x) => x.id === id);
@@ -1792,6 +1796,7 @@
       return ok();
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.budget.remove(id, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       if (!d.budgets.find((x) => x.id === id)) return fail('Enveloppe introuvable.');

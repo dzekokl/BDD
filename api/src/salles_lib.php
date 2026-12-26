@@ -10,6 +10,12 @@ function corps_poste(): array {
     return is_array($d) ? $d : [];
 }
 
+// Trace une action de gestion dans Journal_audit
+function journaliser(array $u, string $action, string $cible, string $detail = ''): void {
+    db()->prepare('INSERT INTO Journal_audit (date_evenement, id_personne, action, cible, detail) VALUES (NOW(), ?, ?, ?, ?)')
+        ->execute([(int)$u['id_personne'], $action, $cible, mb_substr($detail, 0, 255)]);
+}
+
 // L'activité est-elle organisée par un club que la personne préside ?
 function dirige_activite(array $u, int $idActivite): bool {
     $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = ?');
