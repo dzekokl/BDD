@@ -169,6 +169,18 @@ assert_true(changerStatut($e2, $admin, 'ACCEPTE')['nouveau_statut'] === 'EN_ATTE
 assert_true(changerStatut($e2, $sg, 'ACCEPTE')['nouveau_statut'] === 'ACCEPTEE', 'SG vise l\'événement ADE -> ACCEPTEE');
 assert_true(creerActivite(['titre' => 'x', 'type' => 'x', 'date_debut' => jour(80)], $admin)['ok'] === false, 'L\'Administration ne peut pas créer d\'activité');
 
+echo "\n=== S6b : plafond de l'enveloppe de subvention ADE ===\n";
+$a9 = activiteClub('S6b subvention', [1, 2], [], 75, false, $president);
+changerStatut($a9, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a9, $parrain2, 'ACCEPTE', null, 2);
+$r = changerStatut($a9, $ade, 'ACCEPTE', null, null, ['subvention' => 99999999, 'materiel' => '']);
+assert_true($r['ok'] === false && statut($a9) === 'EN_ATTENTE_ADE', 'Subvention au-dessus de l\'enveloppe refusée, statut inchangé');
+$r = changerStatut($a9, $ade, 'ACCEPTE', null, null, ['subvention' => 500, 'materiel' => 'Tables']);
+assert_true($r['ok'] && statut($a9) === 'EN_ATTENTE_ADMINISTRATION', 'Subvention dans l\'enveloppe acceptée');
+$q = db()->prepare('SELECT subvention_accordee, materiel_ade FROM Activite WHERE id_activite = ?'); $q->execute([$a9]);
+$row = $q->fetch();
+assert_true((float)$row['subvention_accordee'] === 500.0 && $row['materiel_ade'] === 'Tables', 'Subvention et matériel enregistrés');
+
 echo "\n=== S7 : ce que chaque rôle voit ===\n";
 $ids = static fn(int $p): array => array_map(static fn($a) => (int)$a['id_activite'], listerActivitesPourActeur(load_actor_by_personne_id($p)));
 $a8 = activiteClub('S7 en attente SG', [1], [], 66, true, $president);

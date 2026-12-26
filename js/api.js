@@ -89,7 +89,7 @@
       if (!users.has(id)) users.set(id, Object.assign({ id, name: `${prenom} ${nom}`, firstName: prenom, lastName: nom, email: email || '', role: 'x', initials: `${(prenom || '?')[0]}${(nom || '?')[0]}`, title: '', status: 'active', prefs: {}, clubIds: [] }, extra || {}));
       return users.get(id);
     };
-    const meUser = addUser(me.id_personne, me.nom, me.prenom, me.email, { role: me.portal, studentId: me.id_etudiant ? `st-${me.id_etudiant}` : null, clubId: me.clubs_diriges && me.clubs_diriges[0] ? String(me.clubs_diriges[0].id_club) : undefined });
+    const meUser = addUser(me.id_personne, me.nom, me.prenom, me.email, { role: me.portal, wf: me.role_workflow, studentId: me.id_etudiant ? `st-${me.id_etudiant}` : null, clubId: me.clubs_diriges && me.clubs_diriges[0] ? String(me.clubs_diriges[0].id_club) : undefined });
 
     const clubs = (snap.clubs || []).map((c) => {
       const cid = String(c.id_club);
@@ -216,5 +216,22 @@
     },
   };
 
-  N7SL.api = { call, refresh, adapt, state, requests, workflow, mapActivite };
+  const rooms = {
+    /** decide(booking, 'confirmer'|'refuser'|'affecter'|'suggerer', {roomId, message, confirm}) — Administration (refus: ADE aussi) */
+    async decide(booking, action, opts) {
+      opts = opts || {};
+      const cur = state.byId[booking.requestId];
+      if (!cur) return fail('Dossier introuvable.');
+      const body = { id_activite: cur.dbId, id_salle: Number(booking.roomId), date: booking.date, debut: `${booking.start}:00`, action };
+      if (opts.roomId) body.id_salle_nouvelle = Number(opts.roomId);
+      if (opts.message) body.message = opts.message;
+      if (opts.confirm) body.confirmer = true;
+      const r = await call('decider_reservation.php', { body });
+      if (!r.ok) return fail(r.error);
+      await refresh();
+      return { ok: true };
+    },
+  };
+
+  N7SL.api = { call, refresh, adapt, state, requests, workflow, rooms, mapActivite };
 }(window));

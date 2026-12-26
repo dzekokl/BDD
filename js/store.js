@@ -522,7 +522,7 @@
     current() {
       const a = global.n7Actor;
       if (!a) return null;
-      return {id:'db-'+a.id_personne, role:a.portal, name:a.prenom+' '+a.nom,
+      return {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
         initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
         firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active',
         clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
@@ -1056,7 +1056,8 @@
     switch (r.status) {
       case 'pending_parrain': return !!parrainPendingClubId(d, r, user);
       case 'pending_ade': return user.role === 'ade';
-      case 'pending_direction': return ['vd', 'sg'].includes(user.role);
+      case 'pending_direction': return store.serverMode ? user.wf === 'ADMINISTRATION' : ['vd', 'sg'].includes(user.role);
+      case 'pending_logistics': return store.serverMode ? user.wf === 'SG' : user.role === 'sg';
       case 'pending_ve': return user.role === 've';
       case 'revision': case 'draft': return user.role === 'club' && user.clubId === r.clubId;
       default: return false;
@@ -1079,7 +1080,7 @@
     inbox(user) {
       const d = load();
       let l = d.requests.filter((r) => actorFor(d, r, user) && !['draft'].includes(r.status));
-      if (user.role === 'vd' || user.role === 'sg') {
+      if (!store.serverMode && (user.role === 'vd' || user.role === 'sg')) {
         l = l.filter((r) => { if (r.status === 'pending_direction') return !(r.signatures && r.signatures[user.role]); return r.status === 'pending_logistics'; });
       }
       return clone(l).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
