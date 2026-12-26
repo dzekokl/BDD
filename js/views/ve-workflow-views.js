@@ -23,41 +23,32 @@
   N.views.register('boite-activites', (main, ctx) => {
     const u = ctx.user;
     const tab = ctx.params.t || 'todo';
+    const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
     const todo = N.workflow.inbox(u);
-    const all = N.requests.list({ sort: 'date-desc' });
-    const listing = tab === 'todo' ? todo : tab === 'all' ? all : all.filter((r) => r.status === tab);
+    const all = N.requests.list({});
+    const listing = (tab === 'todo' ? todo : tab === 'all' ? all : all.filter((r) => r.status === tab))
+      .slice()
+      .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
     const pickId = ctx.params.id && all.find((r) => r.id === ctx.params.id) ? ctx.params.id : (listing[0] || {}).id;
     const cur = all.find((r) => r.id === pickId);
     const mineStage = cur && cur.status === 'pending_ve';
-    const confl = cur && cur.roomWishId ? N.bookings.conflicts(cur.roomId || cur.roomWishId, cur.date, cur.start, cur.end, cur.id) : [];
-    const panelExtra = cur ? (mineStage ? `<section class="p-4 border-2 border-light-outline rounded bg-light-surface-container-low flex flex-col gap-4"><h3 class="font-label text-label-md uppercase">Contrôle Vie Étudiante</h3>
-        <label class="flex items-center gap-3 font-body text-body-md"><input type="checkbox" data-paper ${cur.paper && cur.paper.received ? 'checked' : ''}> Dossier papier reçu et conforme</label>
-        <label class="flex items-center gap-3 font-body text-body-md">Affiches à valider <input type="number" min="0" max="20" data-posters value="${cur.paper ? cur.paper.posters : 0}" class="${cls.input} w-24"></label>
-        <label class="flex flex-col gap-1 font-label text-label-md">Salle attribuée<select data-room class="${cls.input}"><option value="">— Aucune —</option>${N.rooms.list().map((r) => `<option value="${r.id}" ${(cur.roomId || '') === r.id ? 'selected' : ''}>${e(r.label)}</option>`).join('')}</select></label>
-        <p class="font-body text-body-md">Salle souhaitée : <strong>${e(K.roomName(cur.roomWishId) || cur.place || '—')}</strong>${confl.length ? ` — <span class="text-light-on-error-container">⚠ conflit avec ${e(confl[0].reason || 'une réservation')} (${e(confl[0].start)}–${e(confl[0].end)})</span>` : ''}</p>
-        <div class="flex justify-end">${K.btn('Enregistrer le contrôle', 'data-act="save"', 's', 'save')}</div></section>
+    const panelExtra = cur ? (mineStage ? `
       <div class="pt-2 flex flex-col gap-3"><label class="font-label text-label-md" for="vnote">Observation (obligatoire pour une révision ou un refus)</label><textarea id="vnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
-        <div class="flex flex-wrap justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Transmettre à la Direction', 'data-act="approve"', 'p', 'send')}</div></div>` : '') : '';
-    const root = K.mount(main, K.page('Boîte des activités', 'Étape 3 · Contrôle du dossier papier et attribution de salle', K.pill(`${todo.length} à traiter`),
+        <div class="flex flex-wrap justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer l\'activité (Décision finale)', 'data-act="approve"', 'p', 'check_circle')}</div></div>` : '') : '';
+    const root = K.mount(main, K.page('Boîte des activités', 'Étape finale · Décision du RVE (point final du circuit)', K.pill(`${todo.length} à traiter`),
       `${K.tabs([['todo', `À traiter (${todo.length})`], ['all', 'Tous'], ['revision', 'À corriger'], ['validated', 'Validées'], ['refused', 'Refusées']], tab)}
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher…" class="${cls.input}"><div data-queue class="flex flex-col gap-3">${listing.length ? listing.map((r) => `<div data-it>${K.item(r, r.id === pickId, N.requests.statusMeta(r.status).short || N.requests.statusMeta(r.status).label)}</div>`).join('') : N.ui.emptyState('Aucun dossier.', 'task_alt')}</div></div>
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><div class="flex gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm shrink-0">${sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'}</button><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher une activité…" class="${cls.input}"></div><div data-queue class="flex flex-col gap-3">${listing.length ? listing.map((r) => `<div data-it>${K.item(r, r.id === pickId, N.requests.statusMeta(r.status).short || N.requests.statusMeta(r.status).label)}</div>`).join('') : N.ui.emptyState('Aucun dossier.', 'task_alt')}</div></div>
       ${cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, panelExtra && !mineStage ? '' : '')}${panelExtra}</article>` : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier.')}</div>`}</section>`));
-    root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: b.dataset.tab })));
-    root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: tab, id: b.dataset.pick })));
+    root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: b.dataset.tab, sort: sortDir })));
+    root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: tab, sort: sortDir, id: b.dataset.pick })));
+    const sortBtn = root.querySelector('[data-sort]');
+    if (sortBtn) sortBtn.addEventListener('click', () => ctx.go('boite-activites', { t: tab, sort: sortDir === 'desc' ? 'asc' : 'desc', id: pickId }));
     root.querySelector('[data-q]').addEventListener('input', (ev) => { const q = ev.target.value.trim().toLowerCase(); root.querySelectorAll('[data-it]').forEach((d) => { d.style.display = !q || d.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
     if (!cur || !mineStage) return;
-    const save = () => {
-      const p = N.workflow.setPaper(cur.id, u, { received: root.querySelector('[data-paper]').checked, posters: root.querySelector('[data-posters]').value });
-      if (!p.ok) return p;
-      const room = root.querySelector('[data-room]').value;
-      if (room && room !== cur.roomId) return N.workflow.setRoom(cur.id, u, room, '');
-      return p;
-    };
-    const decide = (decision, msg) => { const s = decision === 'approve' ? save() : { ok: true }; if (!s.ok) { N.toast(s.error, 'error'); ctx.refresh(); return; } const r = N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#vnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('boite-activites', { t: tab }); } };
+    const decide = (decision, msg) => { const r = N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#vnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('boite-activites', { t: tab }); } };
     K.on(root, {
-      save: () => { const r = save(); if (N.ui.report(r, 'Contrôle enregistré.')) ctx.refresh(); else ctx.refresh(); },
-      approve: () => decide('approve', 'Dossier transmis à la Direction.'),
-      revise: () => decide('revise', 'Révision demandée au club.'),
+      approve: () => N.ui.ask({ title: 'Confirmer définitivement l\'activité ?', text: `« ${cur.title} » sera confirmée (décision finale RVE).`, submit: 'Confirmer l\'activité', icon: 'check_circle' }, () => { decide('approve', 'Activité confirmée définitivement par le RVE.'); }),
+      revise: () => N.ui.ask({ title: 'Confirmer la demande de révision ?', text: `« ${cur.title} » sera renvoyé au club pour correction.`, submit: 'Confirmer', danger: true, icon: 'edit_note' }, () => { decide('revise', 'Révision demandée au club.'); }),
       refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le motif sera transmis au club.', submit: 'Refuser', danger: true }, () => { decide('refuse', 'Dossier refusé.'); }),
     });
   });
