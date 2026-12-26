@@ -127,7 +127,7 @@ function calculerIndicateurs(array $actor, ?int $idClub = null, ?string $annee =
                 COALESCE(SUM({$R}), 0) AS realisees,
                 COALESCE(SUM(a.statut = 'CLOTUREE'), 0) AS cloturees,
                 COALESCE(SUM(a.statut = 'ACCEPTEE' AND a.date_fin >= CURDATE()), 0) AS a_venir,
-                COALESCE(SUM(a.statut IN ('EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE','EN_ATTENTE_PAPIER','EN_ATTENTE_RVE','EN_ATTENTE_SG')), 0) AS en_cours,
+                COALESCE(SUM(a.statut IN ('EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG')), 0) AS en_cours,
                 COALESCE(SUM(a.statut LIKE 'REFUSEE%'), 0) AS refusees,
                 COALESCE(SUM(CASE WHEN {$R} THEN b.nb_participants_reel END), 0) AS participants_reels,
                 COALESCE(SUM(CASE WHEN {$R} THEN a.budget_prevu END), 0) AS budget_prevu_realisees,
