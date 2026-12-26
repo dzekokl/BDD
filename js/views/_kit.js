@@ -23,7 +23,7 @@
       return `<section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-${Math.min(items.length, 4)} gap-3 sm:gap-5 items-stretch">${items.map((k) => `<article class="h-full ${cls.card} flex flex-col justify-between gap-2"><span class="font-label text-label-md text-light-on-surface-variant uppercase">${e(k[0])}</span><h2 class="font-headline text-headline-md text-light-on-surface tabular-nums">${e(k[1])}</h2>${k[2] ? `<p class="font-body text-body-md text-light-on-surface-variant">${e(k[2])}</p>` : ''}</article>`).join('')}</section>`;
     },
     box(label, value) { return `<div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded"><span class="font-label text-label-sm text-light-on-surface-variant uppercase block">${e(label)}</span><span class="font-label text-label-md text-light-on-surface mt-1 block">${e(value)}</span></div>`; },
-    clubName(id) { const c = N.clubs.get(id); return c ? c.name : id; },
+    clubName(id) { if (id == null || id === 'ADE') return 'ADE ENSET'; const c = N.clubs.get(id); return c ? c.name : id; },
     roomName(id) { const r = N.rooms.get(id); return r ? r.name : ''; },
     where(r) { return r.roomId ? kit.roomName(r.roomId) : (r.roomWishId ? kit.roomName(r.roomWishId) : (r.place || '—')); },
     when(r) { return r.endDate && r.endDate > r.date ? `${N.dates.short(r.date)} → ${N.dates.short(r.endDate)} · ${r.start}–${r.end} / jour` : `${N.dates.short(r.date)} · ${r.start}–${r.end}`; },

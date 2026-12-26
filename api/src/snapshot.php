@@ -38,6 +38,7 @@ function build_snapshot(array $actor): array
     }
     unset($c);
 
+    $budgets = $pdo->query('SELECT * FROM Budget_ADE ORDER BY date_debut DESC')->fetchAll();
     $salles = $pdo->query('SELECT id_salle, code, nom_salle, capacite, `type` AS type_salle, batiment, equipements, disponible FROM Salle ORDER BY nom_salle')->fetchAll();
 
     // Activités du rôle, enrichies
@@ -99,6 +100,7 @@ function build_snapshot(array $actor): array
         'csrf'          => csrf_token(),
         'clubs'         => $clubs,
         'salles'        => $salles,
+        'budgets'       => $budgets,
         'activites'     => $acts,
         'reservations'  => $reservations,
         'notifications' => $st->fetchAll(),

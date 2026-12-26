@@ -128,6 +128,37 @@ function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
     }
 }
 
+/** Budget ADE couvrant la date de l'activité (null si aucun). */
+function budgetPourDate(PDO $pdo, string $date): ?array
+{
+    $st = $pdo->prepare('SELECT * FROM Budget_ADE WHERE date_debut <= :d1 AND date_fin >= :d2 LIMIT 1');
+    $st->execute([':d1' => $date, ':d2' => $date]);
+    return $st->fetch() ?: null;
+}
+
+/** Montant déjà engagé (subventions accordées aux activités encore dans le circuit ou acceptées) sur une période. */
+function subventionsEngagees(PDO $pdo, string $du, string $au, int $sauf = 0): float
+{
+    $st = $pdo->prepare(
+        "SELECT COALESCE(SUM(subvention_accordee), 0) FROM Activite
+          WHERE date_debut BETWEEN :du AND :au AND id_activite <> :x
+            AND statut IN ('EN_ATTENTE_ADMINISTRATION', 'EN_ATTENTE_SG', 'ACCEPTEE', 'CLOTUREE')"
+    );
+    $st->execute([':du' => $du, ':au' => $au, ':x' => $sauf]);
+    return (float)$st->fetchColumn();
+}
+
+function verifierEnveloppeSubvention(PDO $pdo, array $activite, float $subvention): void
+{
+    if ($subvention <= 0) return;
+    $b = budgetPourDate($pdo, (string)$activite['date_debut']);
+    if (!$b) return;
+    $reste = (float)$b['montant'] - subventionsEngagees($pdo, $b['date_debut'], $b['date_fin'], (int)$activite['id_activite']);
+    if ($subvention > $reste + 0.001) {
+        throw new RuntimeException(sprintf('La subvention dépasse l\'enveloppe disponible (%s MAD restants).', number_format($reste, 2, ',', ' ')));
+    }
+}
+
 /**
  * Confirme les réservations de salle encore en attente d'une activité acceptée.
  * Échoue (et annule donc la décision) si une salle est indisponible ou déjà prise par une autre
@@ -653,7 +684,8 @@ function changerStatut(
     array|int $acteur,
     string $decision,
     ?string $motif = null,
-    ?int $idClub = null
+    ?int $idClub = null,
+    array $options = []
 ): array {
     $decision = strtoupper(trim($decision));
     if (!in_array($decision, ['ACCEPTE', 'REFUSE'], true)) {
@@ -780,6 +812,14 @@ function changerStatut(
                         ->execute([':a' => $idActivite]);
                     $nouveauStatut = 'REFUSEE_ADE';
                 } else {
+                    // Subvention ADE (plafonnée par l'enveloppe du semestre) et matériel mis à disposition
+                    $subvention = max(0.0, (float)($options['subvention'] ?? 0));
+                    $materiel = trim((string)($options['materiel'] ?? ''));
+                    verifierEnveloppeSubvention($pdo, $activite, $subvention);
+                    $pdo->prepare('UPDATE Activite SET subvention_accordee = :s, materiel_ade = :m WHERE id_activite = :a')
+                        ->execute([':s' => $subvention, ':m' => $materiel !== '' ? $materiel : null, ':a' => $idActivite]);
+                    $activite['subvention_accordee'] = $subvention;
+                    $activite['materiel_ade'] = $materiel;
                     // L'ADE ne confirme aucune salle : les réservations restent EN_ATTENTE pour l'Administration.
                     $docGenere = genererDocumentFicheActivite($pdo, $activite, (int)$acteur['id_personnel']);
                     $nouveauStatut = 'EN_ATTENTE_ADMINISTRATION';

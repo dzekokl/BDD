@@ -26,7 +26,7 @@
     const user = ctx.user;
     const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
     const inbox = N.workflow.inbox(user).sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
-    const confirmedByAde = N.requests.list({ sort: 'date-desc' }).filter((r) => ['pending_ve', 'validated', 'archived'].includes(r.status)).slice(0, 6);
+    const confirmedByAde = N.requests.list({ sort: 'date-desc' }).filter((r) => ['pending_direction', 'pending_logistics', 'validated', 'archived'].includes(r.status)).slice(0, 6);
     const env = N.stats.adeEnvelope();
     const pickId = ctx.params.id && inbox.find((r) => r.id === ctx.params.id) ? ctx.params.id : (inbox[0] && inbox[0].id);
     const cur = inbox.find((r) => r.id === pickId);
@@ -37,8 +37,8 @@
       <div class="pt-4 border-t-2 border-light-outline-variant grid grid-cols-1 md:grid-cols-2 gap-4">
         <label class="flex flex-col gap-1 font-label text-label-md">Subvention ADE accordée (MAD)<input id="sub" type="number" min="0" step="50" value="${Math.min(cur.budget, env.remaining)}" class="${cls.input}"><span class="font-body text-label-sm text-light-on-surface-variant" data-sub-hint>Budget demandé : ${e(N.money(cur.budget))} · enveloppe restante : ${e(N.money(env.remaining))}</span></label>
         <label class="flex flex-col gap-1 font-label text-label-md">Matériel mis à disposition par l'ADE<input id="mat" type="text" maxlength="200" placeholder="Ex : 2 tables, sono portable" class="${cls.input}"></label>
-        <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Observation (obligatoire pour une révision ou un refus)<textarea id="note" rows="2" maxlength="600" class="${cls.input}"></textarea></label>
-        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à l\'Administration', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
+        <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Observation (obligatoire pour un refus)<textarea id="note" rows="2" maxlength="600" class="${cls.input}"></textarea></label>
+        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à l\'Administration', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier pour voir son détail.')}</div>`;
     const root = K.mount(main, K.page('Demandes à viser', 'Étape 2 du circuit · Visa du Bureau ADE et subvention', K.pill(`${inbox.length} en attente`),
       K.kpis([['En attente', String(inbox.length), 'dossiers à viser'], ['Subventions engagées', N.money(env.used), `sur ${N.money(env.total)}`], ['Enveloppe restante', N.money(env.remaining), 'ce semestre']])
@@ -58,8 +58,8 @@
       sub.setAttribute('aria-invalid', over ? 'true' : 'false');
       root.querySelector('[data-sub-hint]').textContent = over ? `Dépasse l'enveloppe disponible (${N.money(env.remaining)}).` : `Reste après attribution : ${N.money(env.remaining - (v || 0))}`;
     });
-    const send = (decision, msg) => {
-      const r = N.workflow.decide(cur.id, user, { decision, note: root.querySelector('#note').value, subvention: Number(sub.value || 0), material: root.querySelector('#mat').value });
+    const send = async (decision, msg) => {
+      const r = await N.workflow.decide(cur.id, user, { decision, note: root.querySelector('#note').value, subvention: Number(sub.value || 0), material: root.querySelector('#mat').value });
       if (!N.ui.report(r, msg)) return;
       N.ui.updateBadges();
       if (decision === 'approve' && r.request) {
@@ -68,9 +68,45 @@
       ctx.go('demandes-a-viser', {});
     };
     K.on(root, {
-      approve: () => { if (!(Number(sub.value) >= 0) || sub.value === '') { sub.setAttribute('aria-invalid', 'true'); N.toast('Indiquez le montant de la subvention (0 si aucune).', 'error'); return; } N.ui.ask({ title: 'Confirmer la transmission à l\'Administration ?', text: `Subvention de ${N.money(Number(sub.value))} pour « ${cur.title} ».`, submit: 'Confirmer et transmettre', icon: 'check_circle' }, () => { send('approve', 'Dossier confirmé et transmis à l\'Administration.'); }); },
-      revise: () => N.ui.ask({ title: 'Confirmer la demande de révision ?', text: `« ${cur.title} » sera renvoyé au club pour correction.`, submit: 'Confirmer', danger: true, icon: 'edit_note' }, () => { send('revise', 'Révision demandée au club.'); }),
-      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le refus est définitif. Le motif saisi dans l\'observation sera transmis au club.', submit: 'Refuser', danger: true }, () => { send('refuse', 'Dossier refusé.'); }),
+      approve: () => { if (!(Number(sub.value) >= 0) || sub.value === '') { sub.setAttribute('aria-invalid', 'true'); N.toast('Indiquez le montant de la subvention (0 si aucune).', 'error'); return; } N.ui.ask({ title: 'Confirmer la transmission à l\'Administration ?', text: `Subvention de ${N.money(Number(sub.value))} pour « ${cur.title} ».`, submit: 'Confirmer et transmettre', icon: 'check_circle' }, async () => { await send('approve', 'Dossier confirmé et transmis à l\'Administration.'); }); },
+      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le refus est définitif. Le motif saisi dans l\'observation sera transmis au club.', submit: 'Refuser', danger: true }, async () => { await send('refuse', 'Dossier refusé.'); }),
+    });
+  });
+
+  /* evenements-ade : événements organisés par l'ADE elle-même (ni parrain ni vérification ADE : directement à l'Administration) */
+  N.views.register('evenements-ade', (main, ctx) => {
+    const user = ctx.user;
+    const mine = N.requests.list({}).filter((r) => r.organizer === 'ADE').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+    const rooms = N.rooms.list({ available: true });
+    const TYPES = ['Conférence', 'Atelier', 'Compétition', 'Soirée', 'Journée d\'intégration', 'Sortie', 'Autre'];
+    const root = K.mount(main, K.page('Événements ADE', 'Activités organisées par le Bureau ADE · elles partent directement à l\'Administration (puis au SG si la logistique est requise)',
+      K.btn('Nouvel événement ADE', 'data-act="new"', 'p', 'add_circle'),
+      K.table(['Date', 'Événement', 'Salle', 'Logistique', 'Statut'], mine.map((r) => [e(N.dates.short(r.date) + ' ' + r.start + '–' + r.end), `<strong>${e(r.title)}</strong><br><span class="font-mono text-label-sm">#${e(r.id)}</span>`, e(K.where(r)), r.logistics && r.logistics.needed ? 'Oui' : 'Non', N.ui.statusBadge(r.status, true)]), 'Aucun événement ADE pour le moment.')));
+    K.on(root, {
+      new: () => N.openDialog({
+        title: 'Nouvel événement ADE', icon: 'event', submitLabel: 'Transmettre à l\'Administration',
+        text: 'L\'événement est envoyé directement à l\'Administration. Si la logistique est requise, le SG donnera ensuite son visa.',
+        fields: [
+          { name: 'title', label: 'Titre', required: true, maxlength: 120 },
+          { name: 'type', label: 'Type', type: 'select', required: true, half: true, options: TYPES },
+          { name: 'attendance', label: 'Participants attendus', type: 'number', required: true, half: true, min: 1, max: 2000 },
+          { name: 'date', label: 'Date', type: 'date', required: true, half: true, minToday: true },
+          { name: 'budget', label: 'Budget (MAD)', type: 'number', half: true, min: 0 },
+          { name: 'start', label: 'Début', type: 'time', required: true, half: true },
+          { name: 'end', label: 'Fin', type: 'time', required: true, half: true },
+          { name: 'roomWishId', label: 'Salle souhaitée', type: 'select', placeholder: 'Aucune / autre lieu', options: rooms.map((r) => ({ value: r.id, label: r.label })) },
+          { name: 'description', label: 'Description (20 caractères minimum)', type: 'textarea', rows: 3, required: true, minlength: 20 },
+          { name: 'logiNeeded', label: 'Cet événement nécessite de la logistique (visa du Secrétariat général)', type: 'checkbox' },
+          { name: 'logiDetail', label: 'Besoins logistiques', maxlength: 300, placeholder: 'Ex. sonorisation, traiteur, sécurité' },
+        ],
+        async onSubmit(v) {
+          const data = { title: v.title, type: v.type, attendance: v.attendance, date: v.date, endDate: v.date, start: v.start, end: v.end, budget: Number(v.budget) || 0, roomWishId: v.roomWishId || null, place: '', description: v.description, objectives: '', audience: '', speakers: '', clubIds: [], logistics: { needed: v.logiNeeded === 'on', detail: v.logiDetail || '' } };
+          const r = await N.requests.create(null, data, user);
+          if (!r.ok) return { error: r.error || (r.errors && Object.values(r.errors).filter(Boolean).join(' ')) || 'Création impossible.' };
+          N.toast('Événement transmis à l\'Administration.', 'success');
+          ctx.refresh();
+        },
+      }),
     });
   });
 
@@ -106,7 +142,7 @@
   /* clubs-subventions */
   N.views.register('clubs-subventions', (main) => {
     const env = N.stats.adeEnvelope();
-    const counted = ['pending_ve', 'pending_direction', 'pending_logistics', 'validated', 'archived'];
+    const counted = ['pending_direction', 'pending_logistics', 'validated', 'archived'];
     const rows = N.clubs.list().map((c) => {
       const rs = N.requests.list({ clubId: c.id });
       const granted = rs.filter((r) => counted.includes(r.status));

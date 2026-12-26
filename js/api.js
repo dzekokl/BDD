@@ -61,8 +61,8 @@
     const created = ms(a.date_creation + ' 12:00:00');
     return {
       id, dbId: Number(a.id_activite), organizer: a.organisateur_type || 'CLUB',
-      clubId: init ? String(init.id_club) : null,
-      clubIds: clubs.map((c) => String(c.id_club)),
+      clubId: init ? String(init.id_club) : 'ADE',
+      clubIds: clubs.length ? clubs.map((c) => String(c.id_club)) : ['ADE'],
       parrainApprovals: approvals,
       title: a.titre, type: a.type || 'Autre',
       roomWishId: wish ? String(wish.id_salle) : null, roomId: confirmed ? String(confirmed.id_salle) : null, place: '',
@@ -126,7 +126,7 @@
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions: [], adeMembers: [], adeHistory: [], adeProfile: {},
-      budgets: [], rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: [], resets: [],
+      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: [], resets: [],
     };
   }
 
@@ -207,7 +207,7 @@
       if (!['approve', 'refuse'].includes(decision)) return fail('Décision inconnue.');
       const note = String((opts && opts.note) || '').trim();
       if (decision === 'refuse' && note.length < 10) return fail('Un motif de 10 caractères minimum est obligatoire.', { field: 'motif' });
-      const body = { id_activite: cur.dbId, decision: decision === 'approve' ? 'ACCEPTE' : 'REFUSE', motif: note };
+      const body = { id_activite: cur.dbId, decision: decision === 'approve' ? 'ACCEPTE' : 'REFUSE', motif: note, subvention: Number((opts && opts.subvention) || 0), materiel: String((opts && opts.material) || '') };
       if (cur.status === 'pending_parrain') body.id_club = Number(opts.clubId);
       const r = await call('changer_statut.php', { body });
       if (!r.ok) return fail(r.error);
