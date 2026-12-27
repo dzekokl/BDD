@@ -341,6 +341,13 @@ HTML;
 /**
  * Étape 1 : Création d'une activité par un président ou vice-président actif d'un club organisateur.
  */
+/** Lieu hors salle (texte libre, 120 caractères). */
+function lieu_autre(array $data): ?string
+{
+    $l = trim((string)($data['lieu_autre'] ?? ''));
+    return $l === '' ? null : mb_substr($l, 0, 120);
+}
+
 function creerActivite(array $data, array|int $acteur, bool $brouillon = false): array
 {
     $acteur = resolve_actor($acteur);
@@ -397,12 +404,12 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
         $stIns = $pdo->prepare(
             "INSERT INTO Activite
                 (titre, type, description, objectifs, public_cible, date_debut, date_fin,
-                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants,
+                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants, lieu_autre,
                  logistique_requise, logistique_detail,
                  statut, date_creation, date_soumission, id_etudiant_createur, id_etape_courante)
              VALUES
                 (:titre, :type, :description, :objectifs, :public_cible, :date_debut, :date_fin,
-                 :heure_debut, :heure_fin, :nb_part, :budget, :intervenants,
+                 :heure_debut, :heure_fin, :nb_part, :budget, :intervenants, :lieu_autre,
                  :logi, :logi_detail,
                  :statut, CURDATE(), :date_soumission, :id_etudiant, :id_etape)"
         );
@@ -419,6 +426,7 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ':nb_part'     => isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
             ':budget'      => (float)($data['budget_prevu'] ?? 0),
             ':intervenants'=> $data['intervenants'] ?? null,
+            ':lieu_autre'  => lieu_autre($data),
             ':logi'        => !empty($data['logistique_requise']) ? 1 : 0,
             ':logi_detail' => !empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null,
             ':id_etudiant' => $acteur['id_etudiant'],
@@ -520,12 +528,12 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
         $pdo->prepare(
             "INSERT INTO Activite
                 (titre, type, description, objectifs, public_cible, date_debut, date_fin,
-                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants,
+                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants, lieu_autre,
                  logistique_requise, logistique_detail, statut, date_creation, date_soumission,
                  organisateur_type, id_etudiant_createur, id_personnel_createur, id_etape_courante)
              VALUES
                 (:titre, :type, :description, :objectifs, :public_cible, :dd, :df,
-                 :hd, :hf, :np, :budget, :intervenants,
+                 :hd, :hf, :np, :budget, :intervenants, :lieu_autre,
                  :logi, :logi_detail, 'EN_ATTENTE_ADMINISTRATION', CURDATE(), CURDATE(),
                  'ADE', NULL, :idp, :etape)"
         )->execute([
@@ -535,7 +543,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
             ':dd' => $dateDebut, ':df' => $dateFin, ':hd' => $heureDebut, ':hf' => $heureFin,
             ':np' => isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
             ':budget' => max(0, (float)($data['budget_prevu'] ?? 0)),
-            ':intervenants' => $data['intervenants'] ?? null,
+            ':intervenants' => $data['intervenants'] ?? null, ':lieu_autre' => lieu_autre($data),
             ':logi' => $logi, ':logi_detail' => $logi ? ($data['logistique_detail'] ?? null) : null,
             ':idp' => (int)$acteur['id_personnel'], ':etape' => (int)$etapeAdmin['id_etape'],
         ]);
@@ -601,11 +609,11 @@ function modifierBrouillonActivite(int $idActivite, array $data, array|int $acte
     }
     $upd = $pdo->prepare('UPDATE Activite SET titre=:t, type=:ty, description=:d, objectifs=:o, public_cible=:pc,
         date_debut=:dd, date_fin=:df, heure_debut=:hd, heure_fin=:hf, nb_participants_prevus=:np,
-        budget_prevu=:b, intervenants=:i, logistique_requise=:lr, logistique_detail=:ld WHERE id_activite=:id AND statut=\'BROUILLON\'');
+        budget_prevu=:b, intervenants=:i, lieu_autre=:la, logistique_requise=:lr, logistique_detail=:ld WHERE id_activite=:id AND statut=\'BROUILLON\'');
     $upd->execute([':t'=>$titre, ':ty'=>$type, ':d'=>$data['description'] ?? null, ':o'=>$data['objectifs'] ?? null,
         ':pc'=>$data['public_cible'] ?? null, ':dd'=>$debut, ':df'=>$fin, ':hd'=>$hd, ':hf'=>$hf,
         ':np'=>isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
-        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null,
+        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':la'=>lieu_autre($data),
         ':lr'=>!empty($data['logistique_requise']) ? 1 : 0,
         ':ld'=>!empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null, ':id'=>$idActivite]);
 

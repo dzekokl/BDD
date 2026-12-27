@@ -125,7 +125,7 @@ function build_snapshot(array $actor): array
     if ($idsClos) {
         $in = implode(',', $idsClos);
         $bilans = $pdo->query("SELECT * FROM Bilan WHERE id_activite IN ($in)")->fetchAll();
-        $prix = $pdo->query("SELECT id_prix, id_activite, intitule, rang, laureat, id_etudiant, montant FROM Prix WHERE id_activite IN ($in)")->fetchAll();
+        $prix = $pdo->query("SELECT id_prix, id_activite, intitule, rang, laureat, id_etudiant, montant, description FROM Prix WHERE id_activite IN ($in)")->fetchAll();
         $photos = $pdo->query("SELECT id_photo, id_activite, legende FROM Photo WHERE id_activite IN ($in)")->fetchAll();
         $vis = $isRve ? $idsClos : array_values(array_filter($idsClos, fn($i) => array_intersect(m6_clubs_activite($i), $mesClubs)));
         if ($vis) $presences = $pdo->query('SELECT id_activite, id_etudiant, present, date_pointage FROM Participer WHERE id_activite IN (' . implode(',', $vis) . ')')->fetchAll();

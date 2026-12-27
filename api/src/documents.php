@@ -65,7 +65,7 @@ function m6_donnees_activite(int $idActivite): ?array
     $st->execute([':id' => $idActivite]);
     $bilan = $st->fetch() ?: null;
 
-    $st = $pdo->prepare('SELECT intitule, rang, laureat, montant FROM Prix WHERE id_activite = :id ORDER BY rang, id_prix');
+    $st = $pdo->prepare('SELECT intitule, rang, laureat, montant, description FROM Prix WHERE id_activite = :id ORDER BY rang, id_prix');
     $st->execute([':id' => $idActivite]);
 
     return ['activite' => $act, 'clubs' => $clubs, 'salles' => $salles, 'bilan' => $bilan, 'prix' => $st->fetchAll()];

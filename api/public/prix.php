@@ -33,6 +33,6 @@ if (!empty($d['cne'])) {
     if (!$r) repondre(['ok' => false, 'error' => 'Lauréat introuvable dans le registre étudiant (CNE inconnu).', 'field' => 'cne'], 404);
     [$ide, $nom] = $r;
 }
-$pdo->prepare('INSERT INTO Prix (id_activite, intitule, rang, laureat, id_etudiant, montant) VALUES (?,?,?,?,?,?)')->execute([$ida, mb_substr($titre, 0, 150), $rang, $nom, $ide, $montant]);
+$pdo->prepare('INSERT INTO Prix (id_activite, intitule, rang, laureat, id_etudiant, montant, description) VALUES (?,?,?,?,?,?,?)')->execute([$ida, mb_substr($titre, 0, 150), $rang, $nom, $ide, $montant, trim((string)($d['description'] ?? '')) === '' ? null : mb_substr(trim((string)$d['description']), 0, 300)]);
 journaliser($u, 'prize.add', (string)$ida, $titre);
 repondre(['ok' => true, 'id_prix' => (int)$pdo->lastInsertId()]);

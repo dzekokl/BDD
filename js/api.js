@@ -66,7 +66,7 @@
       clubIds: clubs.length ? clubs.map((c) => String(c.id_club)) : ['ADE'],
       parrainApprovals: approvals,
       title: a.titre, type: a.type || 'Autre',
-      roomWishId: wish ? String(wish.id_salle) : null, roomId: confirmed ? String(confirmed.id_salle) : null, place: '',
+      roomWishId: wish ? String(wish.id_salle) : null, roomId: confirmed ? String(confirmed.id_salle) : null, place: a.lieu_autre || '',
       date: a.date_debut, endDate: a.date_fin, start: hm(a.heure_debut), end: hm(a.heure_fin),
       objectives: a.objectifs || '', audience: a.public_cible || '', speakers: a.intervenants || '',
       attendance: Number(a.nb_participants_prevus) || 0, budget: Number(a.budget_prevu) || 0, description: a.description || '',
@@ -155,7 +155,7 @@
       const r = byRef[dbToRef[b.id_activite]]; if (!r) return;
       r.bilan = { summary: b.resume, strengths: b.points_forts || '', difficulties: b.difficultes || '', participants: Number(b.nb_participants_reel), guests: Number(b.nb_invites), budgetReal: Number(b.budget_reel), photos: photosBy[b.id_activite] || [], attendance: { count: presentsBy[b.id_activite] || 0, source: 'registre', fileId: null, profiles: {} }, submittedAt: ms(b.date_saisie) };
     });
-    const prizes = (snap.prix || []).map((p) => ({ id: `pz-${p.id_prix}`, requestId: dbToRef[p.id_activite], title: p.intitule, rank: p.rang == null ? null : Number(p.rang), amount: Number(p.montant || 0), description: '', studentId: p.id_etudiant ? `st-${p.id_etudiant}` : null })).filter((p) => p.requestId);
+    const prizes = (snap.prix || []).map((p) => ({ id: `pz-${p.id_prix}`, requestId: dbToRef[p.id_activite], title: p.intitule, rank: p.rang == null ? null : Number(p.rang), amount: Number(p.montant || 0), description: p.description || '', studentId: p.id_etudiant ? `st-${p.id_etudiant}` : null })).filter((p) => p.requestId);
 
     const DOC_FROM_SERVER = { FICHE_ACTIVITE: 'fiche_activite', AFFICHE: 'affiche', BILAN: 'bilan', DEMANDE: 'dossier', AUTORISATION: 'autorisation' };
     const docLabel = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier de demande', bilan: 'Rapport de bilan', autre: 'Document' };
@@ -199,7 +199,7 @@
       titre: data.title, type: data.type || 'Autre', description: data.description || '', objectifs: data.objectives || '',
       public_cible: data.audience || '', date_debut: data.date, date_fin: data.endDate || data.date,
       heure_debut: `${data.start || '09:00'}:00`, heure_fin: `${data.end || '18:00'}:00`,
-      nb_participants_prevus: Number(data.attendance) || null, budget_prevu: Number(data.budget) || 0, intervenants: data.speakers || '',
+      nb_participants_prevus: Number(data.attendance) || null, budget_prevu: Number(data.budget) || 0, intervenants: data.speakers || '', lieu_autre: data.roomWishId ? '' : (data.place || ''),
       clubs, id_club_initiateur: initiateur, salles: data.roomWishId ? [Number(data.roomWishId)] : [],
       logistique_requise: logi.needed ? 1 : 0, logistique_detail: logi.needed ? (logi.detail || '') : null,
     };
@@ -364,7 +364,7 @@
     },
   };
   const prizes = {
-    add: (requestId, d) => act('prix.php', { action: 'ajouter', id_activite: state.byId[requestId].dbId, intitule: d.title, rang: d.rank, montant: d.amount, cne: d.cne || (d.studentId ? (N7SL.students.get(d.studentId) || {}).cne : '') }),
+    add: (requestId, d) => act('prix.php', { action: 'ajouter', id_activite: state.byId[requestId].dbId, intitule: d.title, rang: d.rank, montant: d.amount, description: d.description || '', cne: d.cne || (d.studentId ? (N7SL.students.get(d.studentId) || {}).cne : '') }),
     remove: (id) => act('prix.php', { action: 'supprimer', id_prix: Number(String(id).replace('pz-', '')) }),
   };
   const documents = {

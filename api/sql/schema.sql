@@ -254,6 +254,7 @@ CREATE TABLE `Activite` (
   `budget_prevu`           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `subvention_accordee`    DECIMAL(10,2) NULL,
   `intervenants`           TEXT          NULL,
+  `lieu_autre`             VARCHAR(120)  NULL,
   `materiel_ade`           TEXT          NULL,
   `nb_affiches`            INT UNSIGNED  NULL,
   `logistique_requise`     TINYINT(1)    NOT NULL DEFAULT 0,
@@ -457,6 +458,7 @@ CREATE TABLE `Prix` (
   `laureat`     VARCHAR(150)  NULL,
   `id_etudiant` INT UNSIGNED  NULL,
   `montant`     DECIMAL(10,2) NULL,
+  `description` VARCHAR(300)  NULL,
   PRIMARY KEY (`id_prix`),
   KEY `idx_prix_activite` (`id_activite`),
   CONSTRAINT `fk_prix_activite`
