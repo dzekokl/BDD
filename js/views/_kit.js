@@ -76,6 +76,7 @@
     async openDoc(id) {
       const d = N.documents.list().find((x) => x.id === id);
       if (!d) return;
+      if (d.serverUrl) { const a = document.createElement('a'); a.href = d.serverUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
       if (d.fileId) {
         const url = await N.files.url(d.fileId);
         if (!url) { N.toast('Fichier introuvable dans ce navigateur.', 'error'); return; }
@@ -113,7 +114,7 @@
         const rm = ev.target.closest('[data-doc-rm]');
         if (rm && root.contains(rm)) {
           ev.preventDefault();
-          N.ui.ask({ title: 'Supprimer ce document ?', text: 'Cette version sera définitivement supprimée.', submit: 'Supprimer', danger: true }, () => { const r = N.documents.remove(rm.getAttribute('data-doc-rm'), N.auth.current()); if (r.ok) { N.toast('Document supprimé.', 'success'); if (window.N7SL_router) window.N7SL_router.rerender(); } return r; });
+          N.ui.ask({ title: 'Supprimer ce document ?', text: 'Cette version sera définitivement supprimée.', submit: 'Supprimer', danger: true }, async () => { const r = await N.documents.remove(rm.getAttribute('data-doc-rm'), N.auth.current()); if (r.ok) { N.toast('Document supprimé.', 'success'); if (window.N7SL_router) window.N7SL_router.rerender(); } return r; });
         }
       });
       return root;

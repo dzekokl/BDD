@@ -10,7 +10,20 @@ declare(strict_types=1);
 require_once __DIR__ . '/acces.php';
 
 /** Types de documents que ce module sait générer et conserver. */
-const M6_TYPES_GENERABLES = ['AFFICHE', 'BILAN'];
+const M6_TYPES_GENERABLES = ['AFFICHE', 'BILAN', 'DEMANDE', 'AUTORISATION'];
+/** Types réservés au personnel administratif (autorisation, dossier de demande). */
+const M6_TYPES_PERSONNEL = ['DEMANDE', 'AUTORISATION'];
+
+/** Types de pièces déposées (préfixe DEPOT_ pour ne jamais entrer en conflit avec les documents générés). */
+const M6_TYPES_DEPOT = ['FICHE_ACTIVITE', 'AFFICHE', 'PROGRAMME', 'DOSSIER', 'BILAN', 'AUTRE'];
+const M6_DEPOT_TAILLE_MAX = 10 * 1024 * 1024;
+/** Extensions acceptées -> type MIME servi (toujours en téléchargement, jamais affiché dans la page). */
+const M6_DEPOT_EXT = [
+    'pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp',
+    'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls' => 'application/vnd.ms-excel', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'ppt' => 'application/vnd.ms-powerpoint', 'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+];
 
 function m6_storage_dir(): string
 {
@@ -159,6 +172,25 @@ function m6_html_demande(array $d): string
     return m6_page_html('Demande — ' . $a['titre'], $corps);
 }
 
+/** Autorisation d'activité (émise par l'administration pour une activité acceptée). */
+function m6_html_autorisation(array $d): string
+{
+    $a = $d['activite'];
+    $corps = '<h1>ENSET — Autorisation d\'activité parauniversitaire</h1>'
+        . '<div class="meta">'
+        . '<p><strong>Référence :</strong> ' . m6_esc($a['reference'] ?? ('#' . $a['id_activite'])) . '</p>'
+        . '<p><strong>Activité :</strong> ' . m6_esc($a['titre']) . '</p>'
+        . '<p><strong>Date et horaires :</strong> ' . m6_periode($a) . '</p>'
+        . '<p><strong>Effectif prévu :</strong> ' . m6_esc((string)($a['nb_participants_prevus'] ?? '—')) . '</p>'
+        . '</div>'
+        . '<h2>Clubs organisateurs</h2>' . m6_liste_clubs_html($d['clubs'])
+        . '<h2>Salles</h2>' . m6_liste_salles_html($d['salles'])
+        . '<p>L\'activité ci-dessus a été acceptée par la chaîne de validation (parrain, ADE, administration'
+        . ($a['logistique_requise'] ?? 0 ? ', secrétariat général' : '') . ') et est autorisée à se tenir.</p>'
+        . '<div class="sign"><div class="box"><strong>Cachet et signature de l\'administration</strong></div></div>';
+    return m6_page_html('Autorisation — ' . $a['titre'], $corps);
+}
+
 /** Affiche imprimable de l'activité. */
 function m6_html_affiche(array $d): string
 {
@@ -280,16 +312,28 @@ function genererDocument(int $idActivite, array|int $acteur, string $type): arra
         return ['ok' => false, 'error' => $e->getMessage()];
     }
     if (!in_array($type, M6_TYPES_GENERABLES, true)) {
-        return ['ok' => false, 'error' => 'Type invalide (AFFICHE ou BILAN).'];
+        return ['ok' => false, 'error' => 'Type invalide (AFFICHE, BILAN, DEMANDE ou AUTORISATION).'];
     }
-    if (!m6_peut_ecrire_activite($acteur, $idActivite) && !m6_est_personnel($acteur)) {
+    if (in_array($type, M6_TYPES_PERSONNEL, true)) {
+        if (!m6_est_personnel($acteur)) {
+            return ['ok' => false, 'error' => 'Ce document est émis par l\'administration.'];
+        }
+    } elseif (!m6_peut_ecrire_activite($acteur, $idActivite) && !m6_est_personnel($acteur)) {
         return ['ok' => false, 'error' => 'Vous ne pouvez pas générer de document pour cette activité.'];
     }
     $d = m6_donnees_activite($idActivite);
     if (!$d) {
         return ['ok' => false, 'error' => 'Activité introuvable.'];
     }
-    $html = $type === 'AFFICHE' ? m6_html_affiche($d) : m6_html_bilan($d);
+    if ($type === 'AUTORISATION' && !in_array($d['activite']['statut'] ?? '', ['ACCEPTEE', 'CLOTUREE'], true)) {
+        return ['ok' => false, 'error' => 'L\'autorisation n\'est émise que pour une activité acceptée.'];
+    }
+    $html = match ($type) {
+        'AFFICHE' => m6_html_affiche($d),
+        'DEMANDE' => m6_html_demande($d),
+        'AUTORISATION' => m6_html_autorisation($d),
+        default => m6_html_bilan($d),
+    };
     if ($html === null) {
         return ['ok' => false, 'error' => 'Aucun bilan enregistré pour cette activité.'];
     }
@@ -337,4 +381,116 @@ function resolve_actor_m6(array|int $acteur): array
         throw new RuntimeException('Acteur invalide.');
     }
     return $acteur;
+}
+
+
+/** Dépose une pièce (PDF, image, Office) : nouvelle version par (activité, type). */
+function deposerDocument(int $idActivite, array|int $acteur, string $cheminTmp, string $nomOrigine, string $typeSpa): array
+{
+    try {
+        $acteur = resolve_actor_m6($acteur);
+    } catch (Throwable $e) {
+        return ['ok' => false, 'error' => $e->getMessage()];
+    }
+    $typeSpa = strtoupper(trim($typeSpa));
+    if (!in_array($typeSpa, M6_TYPES_DEPOT, true)) {
+        return ['ok' => false, 'error' => 'Type de document inconnu.'];
+    }
+    if (!m6_peut_ecrire_activite($acteur, $idActivite) && !m6_est_personnel($acteur)) {
+        return ['ok' => false, 'error' => 'Vous ne pouvez pas déposer de document pour cette activité.'];
+    }
+    if (!is_file($cheminTmp)) {
+        return ['ok' => false, 'error' => 'Fichier introuvable.'];
+    }
+    $taille = (int)filesize($cheminTmp);
+    if ($taille <= 0 || $taille > M6_DEPOT_TAILLE_MAX) {
+        return ['ok' => false, 'error' => 'Le fichier doit peser entre 1 octet et 10 Mo.'];
+    }
+    $ext = strtolower(pathinfo($nomOrigine, PATHINFO_EXTENSION));
+    if (!isset(M6_DEPOT_EXT[$ext])) {
+        return ['ok' => false, 'error' => 'Format non accepté (PDF, images, Word, Excel, PowerPoint).'];
+    }
+    // Contrôle du contenu pour les formats dont on peut vérifier la signature
+    $mimeReel = (string)(new finfo(FILEINFO_MIME_TYPE))->file($cheminTmp);
+    $attendu = ['pdf' => ['application/pdf'], 'png' => ['image/png'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'webp' => ['image/webp']];
+    if (isset($attendu[$ext]) && !in_array($mimeReel, $attendu[$ext], true)) {
+        return ['ok' => false, 'error' => 'Le contenu du fichier ne correspond pas à son extension.'];
+    }
+    if (in_array($mimeReel, ['text/html', 'image/svg+xml', 'text/x-php', 'application/x-httpd-php'], true)) {
+        return ['ok' => false, 'error' => 'Format non accepté.'];
+    }
+    $pdo = db();
+    $st = $pdo->prepare('SELECT 1 FROM Activite WHERE id_activite = :a');
+    $st->execute([':a' => $idActivite]);
+    if (!$st->fetch()) {
+        return ['ok' => false, 'error' => 'Activité introuvable.'];
+    }
+    $type = 'DEPOT_' . $typeSpa;
+    $dir = m6_storage_dir();
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return ['ok' => false, 'error' => 'Impossible de créer le répertoire de stockage des documents.'];
+    }
+    $base = pathinfo($nomOrigine, PATHINFO_FILENAME);
+    $base = trim(preg_replace('/[^A-Za-z0-9._-]+/', '_', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $base) ?: 'document'), '._');
+    $base = substr($base !== '' ? $base : 'document', 0, 60);
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('SELECT id_activite FROM Activite WHERE id_activite = :id FOR UPDATE')->execute([':id' => $idActivite]);
+        $st = $pdo->prepare('SELECT COALESCE(MAX(version), 0) AS v FROM Document WHERE id_activite = :a AND type = :t');
+        $st->execute([':a' => $idActivite, ':t' => $type]);
+        $version = (int)$st->fetch()['v'] + 1;
+        $nom = sprintf('depot_%d_v%d_%s__%s.%s', $idActivite, $version, bin2hex(random_bytes(4)), $base, $ext);
+        if (!move_uploaded_file($cheminTmp, $dir . '/' . $nom)) {
+            throw new RuntimeException('Échec de l\'enregistrement du fichier.');
+        }
+        $pdo->prepare(
+            'INSERT INTO Document
+                (type, fichier, mime, taille, date_generation, version, recu_papier,
+                 id_activite, id_personnel_emetteur, id_etudiant_deposant, date_depot)
+             VALUES (:t, :f, :m, :s, NOW(), :v, 0, :a, :emet, :etu, NOW())'
+        )->execute([
+            ':t' => $type, ':f' => 'storage/documents/' . $nom, ':m' => M6_DEPOT_EXT[$ext], ':s' => $taille, ':v' => $version,
+            ':a' => $idActivite, ':emet' => m6_id_personnel_emetteur($pdo, $acteur), ':etu' => $acteur['id_etudiant'] ?? null,
+        ]);
+        $idDoc = (int)$pdo->lastInsertId();
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        return ['ok' => false, 'error' => $e->getMessage()];
+    }
+    return ['ok' => true, 'document' => ['id_document' => $idDoc, 'type' => $type, 'version' => $version]];
+}
+
+/** Supprime une version : le RVE tout document ; le déposant (bureau du club) ses propres dépôts. */
+function supprimerDocument(int $idDocument, array|int $acteur): array
+{
+    try {
+        $acteur = resolve_actor_m6($acteur);
+    } catch (Throwable $e) {
+        return ['ok' => false, 'error' => $e->getMessage()];
+    }
+    $st = db()->prepare('SELECT id_document, id_activite, type, fichier, id_etudiant_deposant FROM Document WHERE id_document = :d');
+    $st->execute([':d' => $idDocument]);
+    $doc = $st->fetch();
+    if (!$doc) {
+        return ['ok' => false, 'error' => 'Document introuvable.'];
+    }
+    $rve = in_array('RVE', $acteur['roles'] ?? [], true);
+    $sien = str_starts_with($doc['type'], 'DEPOT_') && m6_peut_ecrire_activite($acteur, (int)$doc['id_activite'])
+        && !empty($acteur['id_etudiant']) && (int)$doc['id_etudiant_deposant'] === (int)$acteur['id_etudiant'];
+    if (!$rve && !$sien) {
+        return ['ok' => false, 'error' => 'Action non autorisée.'];
+    }
+    if ($doc['type'] === 'FICHE_ACTIVITE') {
+        return ['ok' => false, 'error' => 'La fiche d\'activité du circuit ne se supprime pas.'];
+    }
+    db()->prepare('DELETE FROM Document WHERE id_document = :d')->execute([':d' => $idDocument]);
+    $chemin = realpath(m6_storage_dir() . '/' . basename((string)$doc['fichier']));
+    $dir = realpath(m6_storage_dir());
+    if ($chemin && $dir && str_starts_with($chemin, $dir) && is_file($chemin)) {
+        @unlink($chemin);
+    }
+    return ['ok' => true];
 }

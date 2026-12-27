@@ -107,7 +107,7 @@
       })()
       + K.prizesBlock(r) + K.docsBlock(r)
       + `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Photos (${(b.photos || []).length})</h2><div data-photos class="grid grid-cols-2 sm:grid-cols-4 gap-3">${(b.photos || []).length ? '' : '<p class="font-body text-body-md col-span-full">Aucune photo déposée.</p>'}</div></section>`));
-    K.on(root, { back: () => ctx.go('historique-archives', {}), 'gen-bilan': () => { const g = N.documents.generate(r.id, 'bilan', ctx.user); if (N.ui.report(g, 'Rapport généré (version ' + (g.document ? g.document.version : '') + ').')) ctx.refresh(); }, 'att-csv': () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(N.participation.list(r.id).map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))) });
+    K.on(root, { back: () => ctx.go('historique-archives', {}), 'gen-bilan': async () => { const g = await N.documents.generate(r.id, 'bilan', ctx.user); if (N.ui.report(g, 'Rapport généré (version ' + (g.document ? g.document.version : '') + ').')) ctx.refresh(); }, 'att-csv': () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(N.participation.list(r.id).map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))) });
     (b.photos || []).forEach(async (p) => { const url = await N.files.url(p.id); if (url) root.querySelector('[data-photos]').insertAdjacentHTML('beforeend', `<img src="${e(url)}" alt="${e(p.name)}" class="w-full h-32 object-cover border-2 border-light-outline rounded">`); });
   });
 

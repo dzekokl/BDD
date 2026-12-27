@@ -131,6 +131,16 @@ function build_snapshot(array $actor): array
         if ($vis) $presences = $pdo->query('SELECT id_activite, id_etudiant, present, date_pointage FROM Participer WHERE id_activite IN (' . implode(',', $vis) . ')')->fetchAll();
     }
 
+    // Documents de toutes les activités visibles
+    $documents = [];
+    $idsAll = array_map(fn($a) => (int)$a['id_activite'], $acts);
+    if ($idsAll) {
+        $documents = $pdo->query(
+            'SELECT id_document, id_activite, type, fichier, mime, taille, version, date_generation, id_etudiant_deposant
+               FROM Document WHERE id_activite IN (' . implode(',', $idsAll) . ') ORDER BY date_generation DESC, id_document DESC'
+        )->fetchAll();
+    }
+
     if ($isRve) {
         $where = '1=1';
     } else {
@@ -164,6 +174,7 @@ function build_snapshot(array $actor): array
         'bilans'        => $bilans,
         'prix'          => $prix,
         'photos'        => $photos,
+        'documents'     => $documents,
         'presences'     => $presences,
         'etudiants'     => $etudiants,
         'adhesions'     => $adhesions,

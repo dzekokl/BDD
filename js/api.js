@@ -157,6 +157,16 @@
     });
     const prizes = (snap.prix || []).map((p) => ({ id: `pz-${p.id_prix}`, requestId: dbToRef[p.id_activite], title: p.intitule, rank: p.rang == null ? null : Number(p.rang), amount: Number(p.montant || 0), description: '', studentId: p.id_etudiant ? `st-${p.id_etudiant}` : null })).filter((p) => p.requestId);
 
+    const DOC_FROM_SERVER = { FICHE_ACTIVITE: 'fiche_activite', AFFICHE: 'affiche', BILAN: 'bilan', DEMANDE: 'dossier', AUTORISATION: 'autorisation' };
+    const docLabel = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier de demande', bilan: 'Rapport de bilan', autre: 'Document' };
+    const documents = (snap.documents || []).filter((d) => dbToRef[d.id_activite]).map((d) => {
+      const up = String(d.type).startsWith('DEPOT_');
+      const type = up ? String(d.type).slice(6).toLowerCase() : (DOC_FROM_SERVER[d.type] || 'autre');
+      const file = String(d.fichier || '').split('/').pop();
+      const name = up && file.includes('__') ? file.slice(file.indexOf('__') + 2) : `${docLabel[type] || type} ${dbToRef[d.id_activite]}.html`;
+      return { id: `srv-doc-${d.id_document}`, requestId: dbToRef[d.id_activite], type, name, version: Number(d.version), generated: !up, fileId: null, serverUrl: `./api/public/document.php?id_document=${d.id_document}`, mime: d.mime || 'text/html', size: Number(d.taille) || 0, by: d.id_etudiant_deposant ? `st-${d.id_etudiant_deposant}` : null, at: ms(d.date_generation) };
+    });
+
     const notifications = (snap.notifications || []).map((n) => ({
       id: `n-${n.id_notification}`, to: [myId], text: n.message, requestId: n.id_activite ? (refByDb[n.id_activite] || null) : null,
       type: n.type, at: ms(n.date_creation), read: { [myId]: Number(n.lu) === 1 },
@@ -165,7 +175,7 @@
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: {},
-      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents: [], bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
+      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
 
@@ -357,6 +367,33 @@
     add: (requestId, d) => act('prix.php', { action: 'ajouter', id_activite: state.byId[requestId].dbId, intitule: d.title, rang: d.rank, montant: d.amount, cne: d.cne || (d.studentId ? (N7SL.students.get(d.studentId) || {}).cne : '') }),
     remove: (id) => act('prix.php', { action: 'supprimer', id_prix: Number(String(id).replace('pz-', '')) }),
   };
+  const documents = {
+    add: async (requestId, meta) => {
+      const cur = state.byId[requestId];
+      if (!cur) return fail('Dossier introuvable.');
+      if (!meta.type || !N7SL.DOC_TYPES[meta.type]) return fail('Type de document inconnu.', { field: 'type' });
+      if (meta.type === 'autorisation') return fail('L’autorisation est générée par l’administration.', { field: 'type' });
+      const blob = meta.fileId ? await N7SL.files.blob(meta.fileId) : null;
+      if (!blob) return fail('Joignez un fichier.', { field: 'file' });
+      const fd = new FormData(); fd.append('action', 'deposer'); fd.append('id_activite', cur.dbId); fd.append('type', meta.type); fd.append('fichier', blob, meta.name || 'document');
+      const r = await call('documents.php', { form: fd });
+      if (!r.ok) return fail(r.error);
+      await refresh();
+      const doc = N7SL.documents.list({ requestId }).find((x) => x.id === `srv-doc-${r.document.id_document}`);
+      return { ok: true, document: doc || { version: r.document.version } };
+    },
+    generate: async (requestId, type) => {
+      const cur = state.byId[requestId];
+      if (!cur) return fail('Dossier introuvable.');
+      const t = { autorisation: 'AUTORISATION', dossier: 'DEMANDE', bilan: 'BILAN', affiche: 'AFFICHE' }[type];
+      if (!t) return fail('Type non générable.');
+      const r = await act('documents.php', { id_activite: cur.dbId, type: t });
+      if (!r.ok) return r;
+      const doc = N7SL.documents.list({ requestId }).find((x) => x.id === `srv-doc-${r.result.document.id_document}`);
+      return { ok: true, document: doc || { version: r.result.document.version } };
+    },
+    remove: (id) => act('documents.php', { action: 'supprimer', id_document: Number(String(id).replace('srv-doc-', '')) }),
+  };
   const bilanFieldMap = { resume: 'summary', nb_participants_reel: 'participants', nb_invites: 'guests', budget_reel: 'budgetReal' };
   async function submitBilan(id, user, b) {
     const cur = state.byId[id];
@@ -383,5 +420,5 @@
   workflow.submitBilan = submitBilan;
   workflow.saveAttendance = async () => ({ ok: true });
 
-  N7SL.api = { participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  N7SL.api = { documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

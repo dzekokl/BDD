@@ -256,7 +256,8 @@
           const f = inp.files[0]; if (!f) return;
           if (f.size > 10 * 1024 * 1024) { N.toast('Fichier trop volumineux (10 Mo max).', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'document' });
-          const res = N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+          const res = await N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+          if (N7SL.store.serverMode) N.files.remove(meta.id);
           if (!res.ok) { N.files.remove(meta.id); N.toast(res.error, 'error'); return; }
           N.toast(`Document déposé (version ${res.document.version}).`, 'success'); ctx.refresh();
         });
