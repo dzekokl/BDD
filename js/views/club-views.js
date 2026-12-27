@@ -231,15 +231,15 @@
       root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
       draw('');
     }
-    const after = (res, msg) => { if (N.ui.report(res, msg)) ctx.refresh(); };
+    const after = async (p, msg) => { const res = await p; if (N.ui.report(res, msg)) ctx.refresh(); };
     K.on(root, {
       back: () => ctx.go('bilans-presences', {}),
       bilan: () => ctx.go('depot-bilan-photos', { id: r.id }),
       tg: (b) => after(N.participation.set(r.id, b.dataset.id, b.dataset.p === '1', u)),
       prm: (b) => after(N.participation.remove(r.id, b.dataset.id, u)),
-      import: () => pickSheet((rows) => { const res = N.participation.importRows(r.id, rows, u); if (!res.ok) { N.toast(res.error, 'error'); return; } reportImport('Import des présences', `${res.matched} étudiant(s) pointé(s)`, res.unmatched.map((x) => ({ line: x.line, cne: x.cne || x.email, error: 'étudiant inconnu du registre' }))); ctx.refresh(); }),
+      import: () => pickSheet(async (rows) => { const res = await N.participation.importRows(r.id, rows, u); if (!res.ok) { N.toast(res.error, 'error'); return; } reportImport('Import des présences', `${res.matched} étudiant(s) pointé(s)`, res.unmatched.map((x) => ({ line: x.line, cne: x.cne || x.email, error: 'étudiant inconnu du registre' }))); ctx.refresh(); }),
       byc: () => N.openDialog({ title: 'Pointer un étudiant', icon: 'badge', submitLabel: 'Pointer', fields: [{ name: 'cne', label: 'CNE', type: 'text', required: true, maxlength: 12 }, { name: 'p', label: 'Présent', type: 'checkbox', checked: true }],
-        onSubmit(v) { const res = N.participation.importRows(r.id, [{ cne: v.cne, present: !!v.p }], u); if (!res.ok) return { error: res.error }; if (!res.matched) return { error: 'CNE inconnu du registre étudiant.' }; N.toast('Étudiant pointé.', 'success'); ctx.refresh(); } }),
+        async onSubmit(v) { const res = await N.participation.importRows(r.id, [{ cne: v.cne, present: !!v.p }], u); if (!res.ok) return { error: res.error }; if (!res.matched) return { error: 'CNE inconnu du registre étudiant.' }; N.toast('Étudiant pointé.', 'success'); ctx.refresh(); } }),
       load: () => { const have = new Set(att.map((a) => a.studentId)); const rows = members.filter((m) => !have.has(m.studentId)).map((m) => ({ cne: m.cne, present: false })); if (!rows.length) { N.toast('Tous les adhérents sont déjà dans la liste.', 'info'); return; } after(N.participation.importRows(r.id, rows, u), `${rows.length} adhérent(s) ajouté(s) (absents par défaut) : pointez les présents.`); },
       export: () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(att.map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))),
       model: () => N.export.csv('modele-presences', [['CNE', 'Présent'], ['R130012345', 'Oui']]),
@@ -247,8 +247,8 @@
         { name: 'title', label: 'Intitulé', type: 'text', required: true, minlength: 3, maxlength: 100 },
         { name: 'rank', label: 'Rang', type: 'number', half: true, min: 1 }, { name: 'amount', label: 'Montant (MAD)', type: 'number', half: true, min: 0 },
         { name: 'cne', label: 'CNE du lauréat (optionnel)', type: 'text', maxlength: 12 }, { name: 'description', label: 'Description', type: 'textarea', maxlength: 300 }],
-      onSubmit(v) { const res = N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
-      pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, () => { const res = N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
+      async onSubmit(v) { const res = await N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
+      pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, async () => { const res = await N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
       up: () => {
         const type = root.querySelector('[data-doctype]').value;
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
@@ -318,11 +318,12 @@
         inp.click();
       },
     });
-    f.addEventListener('submit', (ev) => {
+    f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      const sb = f.querySelector('button[type=submit]'); sb.disabled = true;
       const fd = Object.fromEntries(new FormData(f).entries());
-      const r = N.workflow.submitBilan(cur.id, u, { summary: fd.summary, strengths: fd.strengths, difficulties: fd.difficulties, participants: fd.participants, guests: fd.guests, budgetReal: fd.budgetReal, photos: photos.slice(), attendance: att || undefined });
-      if (!r.ok) { showErrors(root, r.errors); N.toast(r.error, 'error'); return; }
+      const r = await N.workflow.submitBilan(cur.id, u, { summary: fd.summary, strengths: fd.strengths, difficulties: fd.difficulties, participants: fd.participants, guests: fd.guests, budgetReal: fd.budgetReal, photos: photos.slice(), attendance: att || undefined });
+      if (!r.ok) { sb.disabled = false; showErrors(root, r.errors); N.toast(r.error, 'error'); return; }
       N.toast('Bilan déposé. Activité archivée.', 'success'); ctx.go('bilans-presences', {});
     });
   });

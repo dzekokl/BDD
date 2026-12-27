@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/workflow.php';
+require_once __DIR__ . '/acces.php';
 
 /**
  * Instantané des données visibles par l'acteur connecté : sert à alimenter le front (js/api.js).
@@ -117,13 +118,28 @@ function build_snapshot(array $actor): array
     if ($isRve || $isAde) {
         $mandats = $pdo->query("SELECT id_mandat_ade, id_etudiant, poste, annee_universitaire, date_debut, date_fin FROM Mandat_ADE")->fetchAll();
     }
+    // Bilans, prix, photos (visibles avec l'activité) ; présences nominatives : RVE et bureau du club organisateur
+    $bilans = []; $prix = []; $photos = []; $presences = [];
+    $idsClos = [];
+    foreach ($acts as $a) if (in_array($a['statut'], ['ACCEPTEE', 'CLOTUREE'], true)) $idsClos[] = (int)$a['id_activite'];
+    if ($idsClos) {
+        $in = implode(',', $idsClos);
+        $bilans = $pdo->query("SELECT * FROM Bilan WHERE id_activite IN ($in)")->fetchAll();
+        $prix = $pdo->query("SELECT id_prix, id_activite, intitule, rang, laureat, id_etudiant, montant FROM Prix WHERE id_activite IN ($in)")->fetchAll();
+        $photos = $pdo->query("SELECT id_photo, id_activite, legende FROM Photo WHERE id_activite IN ($in)")->fetchAll();
+        $vis = $isRve ? $idsClos : array_values(array_filter($idsClos, fn($i) => array_intersect(m6_clubs_activite($i), $mesClubs)));
+        if ($vis) $presences = $pdo->query('SELECT id_activite, id_etudiant, present, date_pointage FROM Participer WHERE id_activite IN (' . implode(',', $vis) . ')')->fetchAll();
+    }
+
     if ($isRve) {
         $where = '1=1';
     } else {
         $ids = array_unique(array_merge(
             array_map('intval', array_column($adhesions, 'id_etudiant')),
             array_map('intval', array_column($bureauHist, 'id_etudiant')),
-            array_map('intval', array_column($mandats, 'id_etudiant'))
+            array_map('intval', array_column($mandats, 'id_etudiant')),
+            array_map('intval', array_column($presences, 'id_etudiant')),
+            array_map('intval', array_filter(array_column($prix, 'id_etudiant')))
         ));
         $where = $ids ? 'e.id_etudiant IN (' . implode(',', $ids) . ')' : '0=1';
     }
@@ -145,6 +161,10 @@ function build_snapshot(array $actor): array
     }
 
     return [
+        'bilans'        => $bilans,
+        'prix'          => $prix,
+        'photos'        => $photos,
+        'presences'     => $presences,
         'etudiants'     => $etudiants,
         'adhesions'     => $adhesions,
         'mandats_ade'   => $mandats,

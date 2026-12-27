@@ -1283,6 +1283,7 @@
     },
     /** club deposits the post-event bilan. Allowed once the activity date has been reached. */
     submitBilan(id, user, bilan) {
+      if (store.serverMode) return N7SL.api.workflow.submitBilan(id, user, bilan);
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
@@ -1307,6 +1308,7 @@
     },
     /** Saves a partial bilan (attendance import, photos) without archiving. */
     saveAttendance(id, user, attendance) {
+      if (store.serverMode) return Promise.resolve(ok());
       const r = load().requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
       if (user.role !== 'club' || user.clubId !== r.clubId) return fail('Action réservée au bureau du club.');
@@ -1468,7 +1470,7 @@
         return meta;
       },
       async blob(id) { if (mem[id]) return mem[id].blob; const r = await tx('readonly', (s) => s.get(id)); return r ? r.blob : null; },
-      async url(id) { const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
+      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
       async remove(id) { delete mem[id]; await tx('readwrite', (s) => s.delete(id)); return ok(); },
     };
   }());
@@ -1634,6 +1636,7 @@
     list(requestId) { const d = load(); return d.participations.filter((p) => p.requestId === requestId).map((p) => attRow(d, p)).sort((a, b) => a.name.localeCompare(b.name, 'fr')); },
     forStudent(studentId) { const d = load(); return d.participations.filter((p) => p.studentId === studentId).map((p) => Object.assign(clone(p), { title: (d.requests.find((r) => r.id === p.requestId) || {}).title || p.requestId })); },
     set(requestId, studentId, present, by) {
+      if (store.serverMode) return N7SL.api.participation.set(requestId, studentId, present, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1645,6 +1648,7 @@
       return ok();
     },
     remove(requestId, studentId, by) {
+      if (store.serverMode) return N7SL.api.participation.remove(requestId, studentId, by);
       const r = load().requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
       if (!by || by.role !== 'club' || by.clubId !== r.clubId) return fail('Action réservée au bureau du club.');
@@ -1653,6 +1657,7 @@
     },
     /** rows: [{cne | email, present?}] matched against the student register. Unknown rows are returned, never created. */
     importRows(requestId, rows, by) {
+      if (store.serverMode) return N7SL.api.participation.importRows(requestId, rows, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1688,6 +1693,7 @@
       return l.map((p) => { const st = d.students.find((x) => x.id === p.studentId); const r = d.requests.find((x) => x.id === p.requestId) || {}; return Object.assign(clone(p), { winner: st ? st.name : '', activity: r.title || p.requestId }); }).sort((a, b) => (a.rank || 99) - (b.rank || 99));
     },
     add(requestId, data, by) {
+      if (store.serverMode) return N7SL.api.prizes.add(requestId, data, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1706,6 +1712,7 @@
       return ok({ prize: p });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.prizes.remove(id, by);
       const d = load();
       const p = d.prizes.find((x) => x.id === id);
       if (!p) return fail('Prix introuvable.');

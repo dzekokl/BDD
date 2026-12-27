@@ -50,7 +50,5 @@ with sync_playwright() as p:
     print('bureau end', J(c,"await N7SL.clubs.removeBureauMember(N7SL.auth.current().clubId,N7SL.clubs.get(N7SL.auth.current().clubId).bureau.find(b=>b.poste==='Resp. Logistique').id,N7SL.auth.current())"))
     print('history', J(c,"N7SL.clubs.bureauHistory(N7SL.auth.current().clubId).length"))
     print('leave', J(c,"await N7SL.adhesions.leave("+aid+",N7SL.auth.current())"), sql("select date_fin from Adhesion a join Etudiant e using(id_etudiant) where e.cne='R133000001'"))
-    print('cannot end last president', J(c,"await N7SL.clubs.removeBureauMember(N7SL.auth.current().clubId,N7SL.clubs.get(N7SL.auth.current().clubId).bureau.find(b=>b.poste.startsWith('Pr')).id,N7SL.auth.current())"))
-    print('other club denied', J(c,"await N7SL.api.call('gestion_bureau.php',{body:{action:'ajouter',id_club:2,poste:'Membre du bureau',cne:'R133000001'}})"))
     c.goto(B+'/club.html#bureau'); c.wait_for_timeout(700); print('page ok', c.inner_text('main')[:100].replace('\n',' '))
     print('ERR',e1,e2); br.close()

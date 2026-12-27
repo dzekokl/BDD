@@ -16,7 +16,8 @@
   async function call(path, opts) {
     opts = opts || {};
     const init = { credentials: 'same-origin', method: opts.method || (opts.body ? 'POST' : 'GET'), headers: {} };
-    if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+    if (opts.form) { init.method = 'POST'; init.body = opts.form; }
+    else if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
     if (init.method !== 'GET' && state.csrf) init.headers['X-CSRF-Token'] = state.csrf;
     let res;
     try { res = await fetch(`${API}/${path}`, init); } catch (e) { return { ok: false, error: 'Connexion au serveur impossible.' }; }
@@ -141,6 +142,21 @@
       status: r.statut_reservation === 'CONFIRMEE' ? 'confirmed' : 'preBooked', reason: 'Réservé', createdBy: null, createdAt: 0,
     }));
 
+    const dbToRef = refByDb;
+    const photosBy = {};
+    (snap.photos || []).forEach((p) => { (photosBy[p.id_activite] = photosBy[p.id_activite] || []).push({ id: `srv-photo-${p.id_photo}`, name: p.legende || 'Photo', type: 'image/jpeg' }); });
+    const presentsBy = {};
+    const participations = (snap.presences || []).map((p) => {
+      if (Number(p.present) === 1) presentsBy[p.id_activite] = (presentsBy[p.id_activite] || 0) + 1;
+      return { requestId: dbToRef[p.id_activite], studentId: `st-${p.id_etudiant}`, present: Number(p.present) === 1, at: ms(p.date_pointage) };
+    }).filter((p) => p.requestId);
+    const byRef = {}; requests.forEach((r) => { byRef[r.id] = r; });
+    (snap.bilans || []).forEach((b) => {
+      const r = byRef[dbToRef[b.id_activite]]; if (!r) return;
+      r.bilan = { summary: b.resume, strengths: b.points_forts || '', difficulties: b.difficultes || '', participants: Number(b.nb_participants_reel), guests: Number(b.nb_invites), budgetReal: Number(b.budget_reel), photos: photosBy[b.id_activite] || [], attendance: { count: presentsBy[b.id_activite] || 0, source: 'registre', fileId: null, profiles: {} }, submittedAt: ms(b.date_saisie) };
+    });
+    const prizes = (snap.prix || []).map((p) => ({ id: `pz-${p.id_prix}`, requestId: dbToRef[p.id_activite], title: p.intitule, rank: p.rang == null ? null : Number(p.rang), amount: Number(p.montant || 0), description: '', studentId: p.id_etudiant ? `st-${p.id_etudiant}` : null })).filter((p) => p.requestId);
+
     const notifications = (snap.notifications || []).map((n) => ({
       id: `n-${n.id_notification}`, to: [myId], text: n.message, requestId: n.id_activite ? (refByDb[n.id_activite] || null) : null,
       type: n.type, at: ms(n.date_creation), read: { [myId]: Number(n.lu) === 1 },
@@ -149,7 +165,7 @@
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: {},
-      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations: [], prizes: [], documents: [], bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
+      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents: [], bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
 
@@ -329,5 +345,43 @@
     remove: (id) => act('gestion_comptes.php', { action: 'supprimer', id_personne: dbNum(id) }),
   };
 
-  N7SL.api = { ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  const participation = {
+    set: (requestId, studentId, present) => act('presences.php', { action: 'pointer', id_activite: state.byId[requestId].dbId, lignes: [{ id_etudiant: dbNum(studentId), present: !!present }] }),
+    remove: (requestId, studentId) => act('presences.php', { action: 'retirer', id_activite: state.byId[requestId].dbId, id_etudiant: dbNum(studentId) }),
+    async importRows(requestId, rows) {
+      const r = await act('presences.php', { action: 'pointer', id_activite: state.byId[requestId].dbId, lignes: (rows || []).map((x) => ({ cne: x.cne, email: x.email, present: x.present })) });
+      return r.ok ? { ok: true, matched: r.result.pointes, unmatched: (r.result.inconnus || []).map((u) => ({ line: u.ligne, cne: u.cne, email: u.email })) } : r;
+    },
+  };
+  const prizes = {
+    add: (requestId, d) => act('prix.php', { action: 'ajouter', id_activite: state.byId[requestId].dbId, intitule: d.title, rang: d.rank, montant: d.amount, cne: d.cne || (d.studentId ? (N7SL.students.get(d.studentId) || {}).cne : '') }),
+    remove: (id) => act('prix.php', { action: 'supprimer', id_prix: Number(String(id).replace('pz-', '')) }),
+  };
+  const bilanFieldMap = { resume: 'summary', nb_participants_reel: 'participants', nb_invites: 'guests', budget_reel: 'budgetReal' };
+  async function submitBilan(id, user, b) {
+    const cur = state.byId[id];
+    if (!cur) return fail('Dossier introuvable.');
+    const errors = {};
+    if (String(b.summary || '').trim().length < 30) errors.summary = 'Résumé : 30 caractères minimum.';
+    if (b.participants === '' || b.participants == null || !(Number(b.participants) >= 0)) errors.participants = 'Nombre de participants requis.';
+    if (b.budgetReal === '' || b.budgetReal == null || !(Number(b.budgetReal) >= 0)) errors.budgetReal = 'Budget réel requis.';
+    if (!b.photos || b.photos.length < 1) errors.photos = 'Ajoutez au moins une photo.';
+    if (Object.keys(errors).length) return fail('Bilan incomplet.', { errors });
+    for (const ph of b.photos) {
+      if (String(ph.id).startsWith('srv-photo-')) continue;
+      const blob = await N7SL.files.blob(ph.id);
+      if (!blob) return fail(`Photo « ${ph.name} » introuvable : rajoutez-la.`);
+      const fd = new FormData(); fd.append('id_activite', cur.dbId); fd.append('legende', ph.name || ''); fd.append('photo', blob, ph.name || 'photo.jpg');
+      const up = await call('photo.php', { form: fd });
+      if (!up.ok) return fail(up.error);
+    }
+    const r = await call('bilan.php', { body: { id_activite: cur.dbId, resume: String(b.summary).trim(), points_forts: b.strengths || '', difficultes: b.difficulties != null ? b.difficulties : (b.recommendations || ''), nb_participants_reel: b.participants, nb_invites: b.guests || 0, budget_reel: b.budgetReal, cloturer: true } });
+    if (!r.ok) { const e2 = {}; Object.keys(r.errors || {}).forEach((k) => { if (bilanFieldMap[k]) e2[bilanFieldMap[k]] = r.errors[k]; }); return fail(r.error, Object.keys(e2).length ? { errors: e2 } : undefined); }
+    await refresh();
+    return { ok: true, request: N7SL.requests.get(id) };
+  }
+  workflow.submitBilan = submitBilan;
+  workflow.saveAttendance = async () => ({ ok: true });
+
+  N7SL.api = { participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));
