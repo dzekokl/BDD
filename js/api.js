@@ -92,6 +92,13 @@
     };
     const meUser = addUser(me.id_personne, me.nom, me.prenom, me.email, { role: me.portal, wf: me.role_workflow, studentId: me.id_etudiant ? `st-${me.id_etudiant}` : null, clubId: me.clubs_diriges && me.clubs_diriges[0] ? String(me.clubs_diriges[0].id_club) : undefined });
 
+    const mo = snap.moi || {};
+    let myPrefs = {}; try { myPrefs = mo.preferences ? JSON.parse(mo.preferences) : {}; } catch (_) { /* ignore */ }
+    Object.assign(meUser, { phone: mo.telephone || '', sexe: mo.sexe || '', birthDate: mo.date_naissance || '', cin: mo.cin || '', prefs: myPrefs, photo: Number(mo.a_photo) === 1 ? `srv-avatar-${me.id_personne}` : null,
+      grade: mo.grade || '', dept: mo.departement || '', office: mo.bureau_parrain || mo.bureau_personnel || '', fonction: mo.fonction || '', service: mo.service || '', phoneInternal: mo.telephone_interne || '' });
+    const ap = snap.ade_profil || {};
+    const adeProfile = { name: ap.nom || '', short: ap.sigle || '', year: ap.annee_mandat || '', email: ap.email || '', description: ap.description || '', logo: Number(ap.a_logo) === 1 ? 'srv-logo' : null };
+
     const clubs = (snap.clubs || []).map((c) => {
       const cid = String(c.id_club);
       const bureau = (c.bureau || []).map((b, i) => {
@@ -174,7 +181,7 @@
 
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
-      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: {},
+      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: adeProfile,
       budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
@@ -328,6 +335,18 @@
     add: (m) => act('gestion_ade.php', Object.assign({ action: 'ajouter', poste: toServerPoste(m.poste), annee_universitaire: m.year }, studentRef(m))),
     update: (id, patch) => act('gestion_ade.php', { action: 'modifier', id_mandat_ade: Number(String(id).replace('ade-', '')), poste: toServerPoste(patch.poste) }),
     remove: (id) => act('gestion_ade.php', { action: 'terminer', id_mandat_ade: Number(String(id).replace('ade-', '')) }),
+    async updateProfile(patch) {
+      if ('logo' in patch) {
+        if (patch.logo === null) return act('profil.php', { action: 'logo_retirer' });
+        const blob = await N7SL.files.blob(patch.logo);
+        if (!blob) return fail('Image introuvable : rajoutez-la.');
+        const fd = new FormData(); fd.append('action', 'logo'); fd.append('image', blob, 'logo.jpg');
+        const up = await call('profil.php', { form: fd }); N7SL.files.remove(patch.logo);
+        if (!up.ok) return fail(up.error); await refresh(); return { ok: true };
+      }
+      const cur = N7SL.ade.profile(); const m = Object.assign({}, cur, patch);
+      return act('profil.php', { action: 'ade', nom: m.name, sigle: m.short, annee_mandat: m.year, email: m.email, description: m.description });
+    },
   };
   const bureau = {
     add: (clubId, m) => act('gestion_bureau.php', Object.assign({ action: 'ajouter', id_club: Number(clubId), poste: toServerPoste(m.poste) }, studentRef(m))),
@@ -344,9 +363,29 @@
     async create(data) { if (data.clubIds && data.clubIds.length > 1) return fail('Un parrain ne peut encadrer qu’un seul club.'); const r = await act('gestion_comptes.php', Object.assign({ action: 'creer' }, userBody(data))); return r.ok ? { ok: true, user: N7SL.users.get(`db-${r.result.id_personne}`), temporaryPassword: r.result.mot_de_passe_provisoire } : r; },
     async update(id, patch, by) {
       const keys = Object.keys(patch);
-      if (by && by.id === id && keys.every((k) => ['phone', 'prefs', 'photo', 'firstName', 'lastName', 'name'].includes(k))) {
-        if (patch.phone === undefined) return fail('Cette modification n’est pas encore enregistrée côté serveur.');
-        return act('gestion_comptes.php', { action: 'profil', telephone: patch.phone });
+      const SELF = ['phone', 'prefs', 'photo', 'firstName', 'lastName', 'name', 'sexe', 'birthDate', 'cin', 'grade', 'dept', 'office', 'fonction', 'service', 'phoneInternal'];
+      if (by && by.id === id && keys.every((k) => SELF.includes(k))) {
+        const cur0 = N7SL.users.get(id) || {};
+        if ('photo' in patch) {
+          if (patch.photo === null) { const r = await act('profil.php', { action: 'photo_retirer' }); if (!r.ok) return r; }
+          else {
+            const blob = await N7SL.files.blob(patch.photo);
+            if (!blob) return fail('Image introuvable : rajoutez-la.');
+            const fd = new FormData(); fd.append('action', 'photo'); fd.append('image', blob, 'profil.jpg');
+            const up = await call('profil.php', { form: fd }); N7SL.files.remove(patch.photo);
+            if (!up.ok) return fail(up.error); await refresh();
+          }
+        }
+        if (patch.prefs) { const r = await act('profil.php', { action: 'preferences', emailNotif: !!patch.prefs.emailNotif, digest: !!patch.prefs.digest }); if (!r.ok) return r; }
+        if (keys.some((k) => !['photo', 'prefs'].includes(k))) {
+          const m = Object.assign({}, cur0, patch);
+          const nm = (patch.firstName || patch.lastName) ? { prenom: m.firstName, nom: m.lastName } : splitName(m.name);
+          const body = { action: 'profil', prenom: nm.prenom || m.firstName, nom: nm.nom || m.lastName, telephone: m.phone || '', sexe: m.sexe || '', date_naissance: m.birthDate || '', cin: m.cin || '' };
+          if (m.role === 'parrain') Object.assign(body, { grade: m.grade || '', departement: m.dept || '', bureau: m.office || '' });
+          else if (['ade', 'vd', 'sg', 've'].includes(m.role)) Object.assign(body, { service: m.service || '', bureau: m.office || '', telephone_interne: m.phoneInternal || '' });
+          return act('profil.php', body);
+        }
+        return { ok: true };
       }
       const cur = N7SL.users.get(id) || {}; const m = Object.assign({}, cur, patch);
       return act('gestion_comptes.php', Object.assign({ action: 'modifier', id_personne: dbNum(id), actif: m.status === 'active' }, userBody(m)));

@@ -522,10 +522,14 @@
     current() {
       const a = global.n7Actor;
       if (!a) return null;
-      return {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
+      const base = {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
         initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
         firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active',
         clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
+      // Profil à jour (nom, téléphone, préférences, photo…) tel que le serveur l'a enregistré
+      const rec = store.serverMode && N7SL.users && N7SL.users.get ? N7SL.users.get(base.id) : null;
+      if (rec) ['name', 'firstName', 'lastName', 'initials', 'phone', 'sexe', 'birthDate', 'cin', 'prefs', 'photo', 'grade', 'dept', 'office', 'fonction', 'service', 'phoneInternal'].forEach((k) => { if (rec[k] !== undefined) base[k] = rec[k]; });
+      return base;
     },
     homeFor(user) { return (ROLES[user.role] || ROLES.club).home; },
     /** Redirects when there is no session or the role is not allowed. Returns true when the page may render. */
@@ -825,6 +829,7 @@
     },
     profile() { return clone(load().adeProfile); },
     updateProfile(patch, by) {
+      if (store.serverMode) return N7SL.api.ade.updateProfile(patch, by);
       if (by && by.role && !['ve', 'ade'].includes(by.role)) return fail('Action non autorisée.');
       if (patch.name != null && String(patch.name).trim().length < 3) return fail('Nom trop court.', { field: 'name' });
       if (patch.email && !EMAIL_RE.test(String(patch.email).trim())) return fail('Adresse e-mail invalide.', { field: 'email' });
@@ -1470,7 +1475,7 @@
         return meta;
       },
       async blob(id) { if (mem[id]) return mem[id].blob; const r = await tx('readonly', (s) => s.get(id)); return r ? r.blob : null; },
-      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
+      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; if (/^srv-avatar-/.test(String(id))) return `./api/public/profil.php?photo=${String(id).slice(11)}&t=${Date.now()}`; if (id === 'srv-logo') return `./api/public/profil.php?logo=1&t=${Date.now()}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
       async remove(id) { delete mem[id]; await tx('readwrite', (s) => s.delete(id)); return ok(); },
     };
   }());

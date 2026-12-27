@@ -55,7 +55,7 @@
       ${extra || ''}
       ${kit.docsBlock(r)}${kit.prizesBlock(r)}
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Circuit de validation</h3>${kit.timeline(r)}</div>
-      <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}</div></details>`;
+      <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}${r.dbId ? `<p class="mt-2"><a href="./historique.html?id=${e(r.dbId)}" target="_blank" rel="noopener" class="font-label text-label-md underline" data-histo>Ouvrir la page d’historique complète</a></p>` : ''}</div></details>`;
     },
     /** Documents (Document entity) of a request: versioned, downloadable. opts.remove shows a delete button. */
     docsRows(list, opts) {
@@ -185,23 +185,23 @@
           const f = inp.files[0]; if (!f) return;
           if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'avatar', maxDim: 400 });
-          if (u.photo) N.files.remove(u.photo);
-          if (N.ui.report(N.users.update(u.id, { photo: meta.id }, u), 'Photo mise à jour.')) ctx.refresh();
+          if (u.photo && !String(u.photo).startsWith('srv-')) N.files.remove(u.photo);
+          if (N.ui.report(await N.users.update(u.id, { photo: meta.id }, u), 'Photo mise à jour.')) ctx.refresh();
         });
         inp.click();
       },
-      'photo-rm': () => { if (u.photo) N.files.remove(u.photo); if (N.ui.report(N.users.update(u.id, { photo: null }, u), 'Photo retirée.')) ctx.refresh(); },
+      'photo-rm': async () => { if (u.photo && !String(u.photo).startsWith('srv-')) N.files.remove(u.photo); if (N.ui.report(await N.users.update(u.id, { photo: null }, u), 'Photo retirée.')) ctx.refresh(); },
     });
-    root.querySelector('[data-f=profile]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=profile]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;
       const v = fd(ev.target);
       const patch = { firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: v.phone, sexe: v.sexe, birthDate: v.birthDate, cin: v.cin };
       ['grade', 'dept', 'office', 'fonction', 'service', 'phoneInternal'].forEach((k) => { if (v[k] !== undefined) patch[k] = v[k]; });
-      if (N.ui.report(N.users.update(u.id, patch, u), 'Profil mis à jour.')) { N.ui.hydrateShell(); ctx.refresh(); }
+      if (N.ui.report(await N.users.update(u.id, patch, u), 'Profil mis à jour.')) { N.ui.hydrateShell(); ctx.refresh(); }
     });
-    root.querySelector('[data-f=prefs]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=prefs]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = ev.target;
-      N.ui.report(N.users.update(u.id, { prefs: Object.assign({}, prefs, { emailNotif: f.emailNotif.checked, digest: f.digest.checked }) }, u), 'Préférences enregistrées.');
+      N.ui.report(await N.users.update(u.id, { prefs: Object.assign({}, prefs, { emailNotif: f.emailNotif.checked, digest: f.digest.checked }) }, u), 'Préférences enregistrées.');
     });
     root.querySelector('[data-f=pwd]').addEventListener('submit', (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;

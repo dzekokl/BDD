@@ -182,18 +182,18 @@
           const f = inp.files[0]; if (!f) return;
           if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'logo', maxDim: 400 });
-          if (p.logo) N.files.remove(p.logo);
-          if (N.ui.report(N.ade.updateProfile({ logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
+          if (p.logo && !String(p.logo).startsWith('srv-')) N.files.remove(p.logo);
+          if (N.ui.report(await N.ade.updateProfile({ logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
         });
         inp.click();
       },
-      'logo-rm': () => { if (p.logo) N.files.remove(p.logo); if (N.ui.report(N.ade.updateProfile({ logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
+      'logo-rm': async () => { if (p.logo && !String(p.logo).startsWith('srv-')) N.files.remove(p.logo); if (N.ui.report(await N.ade.updateProfile({ logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
     });
-    sec.querySelector('[data-f=ade]').addEventListener('submit', (ev) => {
+    sec.querySelector('[data-f=ade]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;
       const f = ev.target;
       const g = (k) => f.elements[k].value.trim();
-      if (N.ui.report(N.ade.updateProfile({ name: g('name'), short: g('short'), year: g('year'), email: g('email'), description: g('description') }, u), 'Profil de l’ADE mis à jour.')) ctx.refresh();
+      if (N.ui.report(await N.ade.updateProfile({ name: g('name'), short: g('short'), year: g('year'), email: g('email'), description: g('description') }, u), 'Profil de l’ADE mis à jour.')) ctx.refresh();
     });
   });
 })();

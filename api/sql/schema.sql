@@ -39,6 +39,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `Journal_audit`;
+DROP TABLE IF EXISTS `Profil_ADE`;
 DROP TABLE IF EXISTS `Notification`;
 DROP TABLE IF EXISTS `Photo`;
 DROP TABLE IF EXISTS `Prix`;
@@ -78,6 +79,7 @@ CREATE TABLE `Personne` (
   `email`              VARCHAR(100) NOT NULL,
   `telephone`          VARCHAR(20)  NULL,
   `photo`              VARCHAR(255) NULL,
+  `preferences`        VARCHAR(500) NULL,
   `mot_de_passe_hash`  VARCHAR(255) NOT NULL,
   `actif`              TINYINT(1)   NOT NULL DEFAULT 1,
   `doit_changer_mdp`   TINYINT(1)   NOT NULL DEFAULT 0,
@@ -89,6 +91,23 @@ CREATE TABLE `Personne` (
   UNIQUE KEY `uq_personne_cin` (`cin`),
   CONSTRAINT `chk_personne_sexe` CHECK (`sexe` IS NULL OR `sexe` IN ('M', 'F'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Fiche de l'association (une seule ligne, id = 1)
+CREATE TABLE `Profil_ADE` (
+  `id`                  TINYINT UNSIGNED NOT NULL,
+  `nom`                 VARCHAR(100) NOT NULL,
+  `sigle`               VARCHAR(12)  NULL,
+  `annee_mandat`        VARCHAR(9)   NULL,
+  `email`               VARCHAR(100) NULL,
+  `description`         VARCHAR(600) NULL,
+  `logo`                VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `chk_profil_ade_id` CHECK (`id` = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `Profil_ADE` (`id`, `nom`, `sigle`, `annee_mandat`, `email`, `description`)
+VALUES (1, 'Association des Étudiants de l’ENSET', 'ADE', '2026-2027', 'ade@enset-media.ac.ma',
+        'Association représentant les étudiants de l’ENSET Mohammedia et coordonnant la vie des clubs.');
 
 CREATE TABLE `Etudiant` (
   `id_etudiant`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

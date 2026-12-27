@@ -170,7 +170,19 @@ function build_snapshot(array $actor): array
                                  WHERE p.actif = 1 OR e.id_etudiant IS NULL ORDER BY p.nom, p.prenom")->fetchAll();
     }
 
+    // Fiche personnelle de l'acteur (profil, préférences, photo) et fiche de l'ADE
+    $st = $pdo->prepare('SELECT p.sexe, p.date_naissance, p.cin, p.telephone, (p.photo IS NOT NULL) AS a_photo, p.preferences,
+                                pa.grade, pa.departement, pa.bureau AS bureau_parrain,
+                                pe.fonction, pe.service, pe.bureau AS bureau_personnel, pe.telephone_interne
+                           FROM Personne p LEFT JOIN Parrain pa ON pa.id_personne = p.id_personne
+                           LEFT JOIN Personnel_administratif pe ON pe.id_personne = p.id_personne WHERE p.id_personne = :p');
+    $st->execute([':p' => $actor['id_personne']]);
+    $moi = $st->fetch() ?: [];
+    $adeProfil = $pdo->query('SELECT nom, sigle, annee_mandat, email, description, (logo IS NOT NULL) AS a_logo FROM Profil_ADE WHERE id = 1')->fetch() ?: null;
+
     return [
+        'moi'           => $moi,
+        'ade_profil'    => $adeProfil,
         'bilans'        => $bilans,
         'prix'          => $prix,
         'photos'        => $photos,
