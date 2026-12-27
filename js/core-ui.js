@@ -130,9 +130,9 @@
         { name: 'again', label: 'Confirmation', type: 'password', required: true },
       ],
       submitLabel: 'Enregistrer',
-      onSubmit(v) {
+      async onSubmit(v) {
         if (v.next !== v.again) return { error: 'Les deux mots de passe diffèrent.' };
-        const r = N.auth.changePassword(user.id, v.cur, v.next);
+        const r = await N.auth.changePassword(user.id, v.cur, v.next);
         if (!r.ok) return { error: r.error };
         N.toast('Mot de passe mis à jour.', 'success');
         user = N.auth.current();

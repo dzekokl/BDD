@@ -26,7 +26,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
 {
     $pdo = db();
     $st = $pdo->prepare(
-        'SELECT p.id_personne, p.nom, p.prenom, p.email, p.actif,
+        'SELECT p.id_personne, p.nom, p.prenom, p.email, p.actif, p.doit_changer_mdp,
                 e.id_etudiant, e.cne, e.filiere, e.niveau,
                 pa.id_parrain, pa.grade, pa.departement,
                 pe.id_personnel, pe.fonction, pe.role_workflow
@@ -48,6 +48,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
         'nom'           => $row['nom'],
         'prenom'        => $row['prenom'],
         'email'         => $row['email'],
+        'doit_changer_mdp' => (int)$row['doit_changer_mdp'] === 1,
         'id_etudiant'   => $row['id_etudiant'] !== null ? (int)$row['id_etudiant'] : null,
         'id_parrain'    => $row['id_parrain'] !== null ? (int)$row['id_parrain'] : null,
         'id_personnel'  => $row['id_personnel'] !== null ? (int)$row['id_personnel'] : null,
@@ -100,22 +101,114 @@ function load_actor_by_personne_id(int $idPersonne): ?array
     return $actor;
 }
 
-function login(string $email, string $password): ?array
+const LOGIN_MAX_ECHECS = 5;      // échecs consécutifs avant verrouillage du compte
+const LOGIN_VERROU_MIN = 15;     // durée du verrouillage (minutes)
+const RL_FENETRE_MIN = 10;       // fenêtre du limiteur par adresse IP (minutes)
+const RL_LOGIN_MAX = 20;         // échecs de connexion par IP dans la fenêtre
+
+/** Adresse du client. X-Forwarded-For est volontairement ignoré (falsifiable sans proxy de confiance). */
+function client_ip(): string
 {
-    $st = db()->prepare(
-        'SELECT id_personne, mot_de_passe_hash, actif
-           FROM Personne
-          WHERE email = :e'
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
+}
+
+/** Secondes à attendre si la limite est atteinte pour (ip, type), sinon 0. Purge les anciennes lignes. */
+function rate_limit_attente(string $type, int $max, int $minutes): int
+{
+    $pdo = db();
+    if (random_int(1, 20) === 1) {
+        $pdo->exec('DELETE FROM Limite_connexion WHERE date_tentative < (NOW() - INTERVAL 1 DAY)');
+    }
+    $st = $pdo->prepare('SELECT COUNT(*) AS n, MIN(date_tentative) AS premiere FROM Limite_connexion
+                          WHERE ip = :ip AND type = :t AND date_tentative > (NOW() - INTERVAL :m MINUTE)');
+    $st->bindValue(':ip', client_ip()); $st->bindValue(':t', $type); $st->bindValue(':m', $minutes, PDO::PARAM_INT);
+    $st->execute();
+    $r = $st->fetch();
+    if ((int)$r['n'] < $max) {
+        return 0;
+    }
+    $st = $pdo->prepare('SELECT GREATEST(1, TIMESTAMPDIFF(SECOND, NOW(), :p + INTERVAL :m MINUTE)) FROM DUAL');
+    $st->bindValue(':p', $r['premiere']); $st->bindValue(':m', $minutes, PDO::PARAM_INT);
+    $st->execute();
+    return (int)$st->fetchColumn();
+}
+
+function rate_limit_noter(string $type): void
+{
+    db()->prepare('INSERT INTO Limite_connexion (ip, type, date_tentative) VALUES (:ip, :t, NOW())')
+        ->execute([':ip' => client_ip(), ':t' => $type]);
+}
+
+function journal_securite(?int $idPersonne, string $action, string $detail = ''): void
+{
+    db()->prepare('INSERT INTO Journal_audit (date_evenement, id_personne, action, cible, detail) VALUES (NOW(), :p, :a, :c, :d)')
+        ->execute([':p' => $idPersonne, ':a' => $action, ':c' => client_ip(), ':d' => mb_substr($detail, 0, 255)]);
+}
+
+/** Règle commune de robustesse des mots de passe (null = valide). */
+function mdp_probleme(string $pw): ?string
+{
+    if (strlen($pw) < 8 || !preg_match('/[a-z]/', $pw) || !preg_match('/[A-Z]/', $pw) || !preg_match('/[0-9]/', $pw)) {
+        return '8 caractères minimum, avec une majuscule, une minuscule et un chiffre.';
+    }
+    if (strlen($pw) > 72) {
+        return '72 caractères maximum.';
+    }
+    return null;
+}
+
+/**
+ * Connexion avec verrouillage de compte et limitation par IP.
+ * Renvoie ['actor' => [...]] ou ['error' => message, 'status' => code, 'retry' => secondes].
+ */
+function login_detail(string $email, string $password): array
+{
+    $pdo = db();
+    $attente = rate_limit_attente('login', RL_LOGIN_MAX, RL_FENETRE_MIN);
+    if ($attente > 0) {
+        return ['error' => 'Trop de tentatives. Réessayez dans ' . max(1, (int)ceil($attente / 60)) . ' minute(s).', 'status' => 429, 'retry' => $attente];
+    }
+
+    $st = $pdo->prepare(
+        'SELECT id_personne, mot_de_passe_hash, actif, tentatives_echec,
+                GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), verrouille_jusqua)) AS verrou_restant
+           FROM Personne WHERE email = :e'
     );
     $st->execute([':e' => trim($email)]);
     $u = $st->fetch();
-    if (!$u || !(int)$u['actif'] || !password_verify($password, $u['mot_de_passe_hash'])) {
-        return null;
+
+    if ($u && (int)$u['verrou_restant'] > 0) {
+        return ['error' => 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans '
+                . max(1, (int)ceil((int)$u['verrou_restant'] / 60)) . ' minute(s) ou réinitialisez votre mot de passe.',
+                'status' => 423, 'retry' => (int)$u['verrou_restant']];
+    }
+
+    // password_verify est exécuté même si le compte n'existe pas (temps de réponse comparable)
+    static $factice = null;
+    if (!$u) {
+        $factice ??= password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
+    }
+    $ok = password_verify($password, $u ? (string)$u['mot_de_passe_hash'] : $factice);
+    if (!$u || !(int)$u['actif'] || !$ok) {
+        rate_limit_noter('login');
+        if ($u && (int)$u['actif']) {
+            $n = (int)$u['tentatives_echec'] + 1;
+            if ($n >= LOGIN_MAX_ECHECS) {
+                $pdo->prepare('UPDATE Personne SET tentatives_echec = 0, verrouille_jusqua = NOW() + INTERVAL ' . LOGIN_VERROU_MIN . ' MINUTE WHERE id_personne = :i')
+                    ->execute([':i' => $u['id_personne']]);
+                journal_securite((int)$u['id_personne'], 'auth.verrouillage', $n . ' échecs consécutifs');
+            } else {
+                $pdo->prepare('UPDATE Personne SET tentatives_echec = :n WHERE id_personne = :i')
+                    ->execute([':n' => $n, ':i' => $u['id_personne']]);
+            }
+        }
+        return ['error' => 'Email ou mot de passe incorrect.', 'status' => 401, 'retry' => 0];
     }
 
     $actor = load_actor_by_personne_id((int)$u['id_personne']);
     if (empty($actor['portal'])) {
-        return null;
+        rate_limit_noter('login');
+        return ['error' => 'Email ou mot de passe incorrect.', 'status' => 401, 'retry' => 0];
     }
 
     start_session();
@@ -123,10 +216,17 @@ function login(string $email, string $password): ?array
     $_SESSION = ['uid' => $actor['id_personne'], 'id_personne' => $actor['id_personne'],
                  'id_compte' => $actor['id_compte'], 'roles' => $actor['roles']];
 
-    db()->prepare('UPDATE Personne SET derniere_connexion = NOW() WHERE id_personne = :i')
+    $pdo->prepare('UPDATE Personne SET derniere_connexion = NOW(), tentatives_echec = 0, verrouille_jusqua = NULL WHERE id_personne = :i')
         ->execute([':i' => $actor['id_personne']]);
 
-    return $actor;
+    return ['actor' => $actor];
+}
+
+/** Compatibilité : renvoie l'acteur ou null. */
+function login(string $email, string $password): ?array
+{
+    $r = login_detail($email, $password);
+    return $r['actor'] ?? null;
 }
 
 function logout(): void
@@ -162,6 +262,14 @@ function require_login(): array
         http_response_code(401);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok' => false, 'error' => 'Connexion requise.']);
+        exit;
+    }
+    // Mot de passe temporaire : seules ces pages restent accessibles tant qu'il n'est pas changé
+    if (!empty($actor['doit_changer_mdp'])
+        && !in_array(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')), ['mot_de_passe.php', 'logout.php', 'me.php', 'snapshot.php'], true)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => 'Vous devez d\'abord changer votre mot de passe temporaire.', 'doit_changer_mdp' => true]);
         exit;
     }
     return $actor;

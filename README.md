@@ -45,3 +45,12 @@ php api/tests/test_workflow.php
 ```
 
 Le premier test vérifie les refus, les cinq profils, la date de connexion et la fermeture de session. Le second modifie les dossiers de test.
+
+## Sécurité des comptes
+
+- **Verrouillage** : 5 mots de passe erronés d'affilée verrouillent le compte 15 minutes (les mots de passe corrects sont refusés pendant ce temps ; une réinitialisation par lien ou par le RVE lève le verrou).
+- **Limitation par adresse IP** : 20 échecs de connexion par 10 minutes, 5 demandes de réinitialisation par 15 minutes. Le serveur ignore `X-Forwarded-For` ; derrière un reverse proxy, adapter `client_ip()` dans `api/src/auth.php`.
+- **Mot de passe oublié** : lien à usage unique valable 30 minutes (seul le hash SHA-256 du jeton est stocké). Dans `config.php`, `mail.mode = 'log'` écrit le lien dans `storage/mails.log` (développement) ; `'mail'` utilise la fonction `mail()` de PHP (SMTP à configurer). Renseigner `mail.base_url` avec l'adresse publique du site.
+- **Mot de passe temporaire** (compte créé ou réinitialisé par le RVE) : toute l'API, sauf changement de mot de passe, déconnexion, `me.php` et `snapshot.php`, répond 403 tant qu'il n'est pas changé.
+- **Déconnexion** protégée par le jeton CSRF.
+- Les événements sensibles (verrouillage, changement, demande et réinitialisation) sont écrits dans `Journal_audit`.

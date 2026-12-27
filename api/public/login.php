@@ -16,12 +16,15 @@ if ($email === '' || $password === '') {
     json_error('Email et mot de passe requis.', 400);
 }
 
-$actor = login($email, $password);
-if (!$actor) {
-    json_error('Email ou mot de passe incorrect.', 401);
+$res = login_detail($email, $password);
+if (!isset($res['actor'])) {
+    if (!empty($res['retry'])) {
+        header('Retry-After: ' . (int)$res['retry']);
+    }
+    json_error($res['error'], $res['status']);
 }
 
 json_ok([
-    'actor' => $actor,
+    'actor' => $res['actor'],
     'csrf'  => csrf_token(),
 ]);

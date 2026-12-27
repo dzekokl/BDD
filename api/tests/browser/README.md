@@ -4,3 +4,5 @@ Réimporter le schéma avant chaque script (ils modifient les données). mgmt4.p
 - docs.py : documents (upload, generated authorization/dossier/affiche, deletion rules, access)
 - place.py : venue without room (lieu_autre) and prize description
 - profil.py : own profile, preferences, avatar, ADE profile and logo, historique page access
+- security.py : lockout, per-IP rate limit, password change, forced change, reset link, logout CSRF (HTTP level)
+- security_ui.py : forced-change dialog, UI logout, reset form (needs storage/mails.log, mail mode 'log')

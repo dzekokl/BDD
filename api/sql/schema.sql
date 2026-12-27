@@ -39,6 +39,8 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `Journal_audit`;
+DROP TABLE IF EXISTS `Reinit_mdp`;
+DROP TABLE IF EXISTS `Limite_connexion`;
 DROP TABLE IF EXISTS `Profil_ADE`;
 DROP TABLE IF EXISTS `Notification`;
 DROP TABLE IF EXISTS `Photo`;
@@ -535,6 +537,32 @@ CREATE TABLE `Notification` (
     ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_notification_activite`
     FOREIGN KEY (`id_activite`) REFERENCES `Activite` (`id_activite`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Anti-force-brute : une ligne par échec (connexion, demande de réinitialisation…), purgée au fil de l'eau
+CREATE TABLE `Limite_connexion` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip`             VARCHAR(45)  NOT NULL,
+  `type`           VARCHAR(20)  NOT NULL,
+  `date_tentative` DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_limite` (`ip`, `type`, `date_tentative`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Jetons de réinitialisation de mot de passe (seul le hash SHA-256 est conservé)
+CREATE TABLE `Reinit_mdp` (
+  `id_reinit`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_personne`     INT UNSIGNED NOT NULL,
+  `token_hash`      CHAR(64)     NOT NULL,
+  `date_creation`   DATETIME     NOT NULL,
+  `date_expiration` DATETIME     NOT NULL,
+  `utilise`         TINYINT(1)   NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_reinit`),
+  UNIQUE KEY `uq_reinit_token` (`token_hash`),
+  KEY `idx_reinit_personne` (`id_personne`),
+  CONSTRAINT `fk_reinit_personne`
+    FOREIGN KEY (`id_personne`) REFERENCES `Personne` (`id_personne`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

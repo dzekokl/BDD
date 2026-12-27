@@ -459,5 +459,5 @@
   workflow.submitBilan = submitBilan;
   workflow.saveAttendance = async () => ({ ok: true });
 
-  N7SL.api = { documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  N7SL.api = { csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

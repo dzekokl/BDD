@@ -1046,11 +1046,11 @@
     if (newPwdForm) {
       newPwdForm.removeAttribute('data-demo-submit');
       newPwdForm.removeAttribute('data-success-href');
-      newPwdForm.addEventListener('submit', (e) => {
+      newPwdForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!N7SL.validateForm(newPwdForm)) return;
         const token = new URLSearchParams((location.hash.split('?')[1]) || '').get('token');
-        const r = N7SL.auth.resetPassword(token || '', root.querySelector('#new-password').value);
+        const r = await N7SL.auth.resetPassword(token || '', root.querySelector('#new-password').value);
         if (!r.ok) { N7SL.toast(r.error || 'Lien invalide ou expiré.', 'error'); return; }
         N7SL.toast('Mot de passe mis à jour. Vous pouvez vous connecter.', 'success');
         location.hash = '#connexion';
@@ -1061,16 +1061,17 @@
     const resetForm = root.querySelector('#reset-form');
     const resetSent = root.querySelector('#reset-sent');
     if (resetForm && resetSent) {
-      resetForm.addEventListener('submit', (e) => {
+      resetForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const emailInput = root.querySelector('#reset-email');
         const sentText = root.querySelector('#sent-email-text');
         if (sentText) sentText.textContent = (emailInput && emailInput.value) || 'votre adresse';
-        const rr = N7SL.auth ? N7SL.auth.requestReset((emailInput && emailInput.value) || '') : null;
+        const rr = N7SL.auth ? await N7SL.auth.requestReset((emailInput && emailInput.value) || '') : null;
+        if (rr && !rr.ok) { N7SL.toast(rr.error || 'Demande impossible.', 'error'); return; }
         const lk = resetSent.querySelector('a[href*="nouveau-mot-de-passe"]');
-        if (lk && rr && rr.token) lk.setAttribute('href', '#nouveau-mot-de-passe?token=' + rr.token);
+        if (lk) lk.remove();   // le lien n'est jamais affiché : il n'est remis que par e-mail
         resetSent.classList.remove('hidden');
-        N7SL.toast('Lien de réinitialisation envoyé.', 'success');
+        N7SL.toast('Demande enregistrée.', 'success');
       });
     }
   };

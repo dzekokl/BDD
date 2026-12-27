@@ -203,10 +203,10 @@
       ev.preventDefault(); const f = ev.target;
       N.ui.report(await N.users.update(u.id, { prefs: Object.assign({}, prefs, { emailNotif: f.emailNotif.checked, digest: f.digest.checked }) }, u), 'Préférences enregistrées.');
     });
-    root.querySelector('[data-f=pwd]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=pwd]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;
       const v = fd(ev.target);
-      const r = N.auth.changePassword(u.id, v.cur, v.next);
+      const r = await N.auth.changePassword(u.id, v.cur, v.next);
       if (N.ui.report(r, 'Mot de passe modifié.')) ev.target.reset();
     });
   }

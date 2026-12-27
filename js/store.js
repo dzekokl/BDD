@@ -498,6 +498,13 @@
   function audit(d, by, action, target, detail) { d.audit.push({ at: clock.now().getTime(), by: by ? by.id || by : null, action, target, detail: detail || '' }); if (d.audit.length > 1000) d.audit.splice(0, d.audit.length - 1000); }
 
   /* ------------------------------------------------------------------ auth */
+  const csrfToken = () => (N7SL.api && N7SL.api.csrf && N7SL.api.csrf()) || (global.n7Snapshot && global.n7Snapshot.csrf) || '';
+  async function postJson(path, body, withCsrf) {
+    try {
+      const res = await fetch('./api/public/' + path, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, withCsrf ? { 'X-CSRF-Token': csrfToken() } : {}), body: JSON.stringify(body) });
+      return await res.json();
+    } catch (e) { return { ok: false, error: 'Connexion au serveur impossible.' }; }
+  }
   const auth = {
     ROLES,
     DEMO_PASSWORD,
@@ -516,7 +523,7 @@
       }
     },
     async logout() {
-      const res = await fetch('./api/public/logout.php', {method:'POST'});
+      const res = await fetch('./api/public/logout.php', {method:'POST', credentials:'same-origin', headers:{'X-CSRF-Token': csrfToken()}});
       if (!res.ok || !(await res.json()).ok) throw new Error('Déconnexion impossible');
     },
     current() {
@@ -524,7 +531,7 @@
       if (!a) return null;
       const base = {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
         initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
-        firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active',
+        firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active', mustChange: !!a.doit_changer_mdp,
         clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
       // Profil à jour (nom, téléphone, préférences, photo…) tel que le serveur l'a enregistré
       const rec = store.serverMode && N7SL.users && N7SL.users.get ? N7SL.users.get(base.id) : null;
@@ -544,36 +551,28 @@
       N7SL.currentUser = u;
       return true;
     },
-    changePassword(userId, current, next) {
-      const d = load();
-      const u = d.users.find((x) => x.id === userId);
-      if (!u) return fail('Compte introuvable.');
-      if (hashPassword(String(current || ''), u.salt) !== u.hash) return fail('Le mot de passe actuel est incorrect.', { field: 'actuel' });
+    /** Changement de mot de passe (compte connecté) : vérifié et enregistré par le serveur. */
+    async changePassword(userId, current, next) {
       const bad = auth.passwordProblem(next);
       if (bad) return fail(bad, { field: 'nouveau' });
       if (next === current) return fail('Le nouveau mot de passe doit être différent de l’actuel.', { field: 'nouveau' });
-      commit((dd) => { const x = dd.users.find((y) => y.id === userId); x.salt = randomToken(12); x.hash = hashPassword(next, x.salt); x.mustChange = false; audit(dd, userId, 'password.change', userId); });
+      const r = await postJson('mot_de_passe.php', { action: 'changer', actuel: current, nouveau: next }, true);
+      if (!r.ok) return fail(r.error, r.field ? { field: r.field } : undefined);
+      if (global.n7Actor) global.n7Actor.doit_changer_mdp = false;
       return ok();
     },
     passwordProblem(pw) { pw = String(pw || ''); return pw.length < 8 || !/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw) ? '8 caractères minimum, avec une majuscule, une minuscule et un chiffre.' : ''; },
-    /** Always ok (no account enumeration). Returns {token} only in demo mode so the UI can show the "link". */
-    requestReset(email) {
-      email = String(email || '').trim().toLowerCase();
-      const d = load();
-      const u = d.users.find((x) => x.email.toLowerCase() === email && x.status === 'active');
-      if (!u) return ok({ token: null });
-      const token = randomToken(32);
-      commit((dd) => { dd.resets = dd.resets.filter((r) => r.userId !== u.id && r.exp > Date.now()); dd.resets.push({ token: sha(token), userId: u.id, exp: clock.now().getTime() + 30 * 60000 }); });
-      return ok({ token });
+    /** Toujours ok (pas d'énumération de comptes) : le lien est envoyé par le serveur, jamais renvoyé au navigateur. */
+    async requestReset(email) {
+      const r = await postJson('mot_de_passe.php', { action: 'demander', email: String(email || '').trim() }, false);
+      if (!r.ok) return fail(r.error);
+      return ok();
     },
-    resetPassword(token, next) {
+    async resetPassword(token, next) {
       const bad = auth.passwordProblem(next);
       if (bad) return fail(bad, { field: 'nouveau' });
-      const h = sha(String(token || ''));
-      const d = load();
-      const r = d.resets.find((x) => x.token === h);
-      if (!r || r.exp < clock.now().getTime()) return fail('Ce lien est invalide ou a expiré. Demandez un nouveau lien.', { field: 'token' });
-      commit((dd) => { const u = dd.users.find((x) => x.id === r.userId); u.salt = randomToken(12); u.hash = hashPassword(next, u.salt); u.mustChange = false; u.failed = 0; u.lockedUntil = 0; dd.resets = dd.resets.filter((x) => x.token !== h); audit(dd, u.id, 'password.reset', u.id); });
+      const r = await postJson('mot_de_passe.php', { action: 'confirmer', token: String(token || ''), nouveau: next }, false);
+      if (!r.ok) return fail(r.error, r.field ? { field: r.field } : undefined);
       return ok();
     },
   };
