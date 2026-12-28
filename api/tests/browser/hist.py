@@ -1,4 +1,4 @@
-exec(open('/tmp/bt/mgmt3.py').read().split("with sync_playwright")[0])
+import os as _o; exec(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'mgmt3.py')).read().split("with sync_playwright")[0])
 with sync_playwright() as p:
     br=p.chromium.launch()
     v,e=login(br,'rve@enset-media.ac.ma','vie-etudiante.html#annuaire-etudiants')

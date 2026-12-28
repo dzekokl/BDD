@@ -93,6 +93,8 @@ try {
             $erreur = 'Salle indisponible.';
         } elseif (salle_prise($pdo, $idS, $date, $r['heure_debut_res'], $r['heure_fin_res'], 0)) {
             $erreur = 'La salle est déjà prise sur ce créneau.';
+        } elseif ($mb = salle_bloquee($pdo, $idS, $date, $r['heure_debut_res'], $r['heure_fin_res'])) {
+            $erreur = "La salle est bloquée sur ce créneau ($mb).";
         } else {
             $pdo->prepare("UPDATE Reserver SET statut_reservation = 'CONFIRMEE' WHERE $ou")->execute($cle);
             $resultat = ['statut' => 'CONFIRMEE'];
@@ -124,6 +126,8 @@ try {
         } elseif ($act && $act['nb_participants_prevus'] !== null && (int)$nouvelle['capacite'] < (int)$act['nb_participants_prevus']) {
             $erreur = 'La salle proposée est trop petite pour l’effectif prévu.';
             $code = 422;
+        } elseif ($mb = salle_bloquee($pdo, $idN, $date, $r['heure_debut_res'], $r['heure_fin_res'])) {
+            $erreur = "La salle est bloquée sur ce créneau ($mb).";
         } elseif (salle_prise($pdo, $idN, $date, $r['heure_debut_res'], $r['heure_fin_res'], 0)) {
             $erreur = 'La salle proposée est déjà prise sur ce créneau.';
         } else {

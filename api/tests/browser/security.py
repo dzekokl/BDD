@@ -1,5 +1,5 @@
 import json, subprocess, urllib.request, urllib.error, http.cookiejar, re, time
-B='http://127.0.0.1:8319/api/public/'
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')+'/api/public/'
 def sql(q): return subprocess.run(['mysql','-uroot','-N','n7sl','-e',q],capture_output=True,text=True).stdout.strip()
 class C:
     def __init__(s): s.cj=http.cookiejar.CookieJar(); s.o=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(s.cj)); s.csrf=None

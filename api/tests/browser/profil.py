@@ -1,4 +1,4 @@
-exec(open('/tmp/bt/mgmt3.py').read().split("with sync_playwright")[0])
+import os as _o; exec(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'mgmt3.py')).read().split("with sync_playwright")[0])
 import base64
 PNG=base64.b64encode(bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082')).decode()
 IMG="""async(b64)=>{const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const f=new File([bytes],'a.png',{type:'image/png'});const m=await N7SL.files.put(f,{kind:'x'});return m.id}"""

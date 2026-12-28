@@ -1,11 +1,44 @@
 <?php
 declare(strict_types=1);
-// POST JSON : {action: creer|modifier, id_salle?, nom_salle, type, capacite, batiment, equipements, disponible}
+// POST JSON : {action: creer|modifier|bloquer|debloquer, id_salle?, nom_salle, type, capacite, batiment, equipements, disponible}
 // Réservé à l'ADMINISTRATION. Une salle ne devient pas indisponible tant qu'elle a des réservations à venir.
 require __DIR__ . '/../src/salles_lib.php';
 $u = require_role('ADMINISTRATION');
 $d = corps_poste();
 $pdo = db();
+
+// --- Blocage de créneaux (examens, maintenance…) ---
+$act0 = (string)($d['action'] ?? '');
+if ($act0 === 'bloquer') {
+    $ids = (int)($d['id_salle'] ?? 0); $date = (string)($d['date'] ?? '');
+    $hd = substr((string)($d['heure_debut'] ?? ''), 0, 5); $hf = substr((string)($d['heure_fin'] ?? ''), 0, 5);
+    $motif = trim((string)($d['motif'] ?? ''));
+    $st = $pdo->prepare('SELECT nom_salle FROM Salle WHERE id_salle = ?'); $st->execute([$ids]);
+    $nomSalle = $st->fetchColumn();
+    if ($nomSalle === false) repondre(['ok' => false, 'error' => 'Salle inconnue.'], 404);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) repondre(['ok' => false, 'error' => 'La date ne peut pas être dans le passé.', 'field' => 'date'], 422);
+    if (!preg_match('/^\d{2}:\d{2}$/', $hd) || !preg_match('/^\d{2}:\d{2}$/', $hf) || $hf <= $hd) repondre(['ok' => false, 'error' => 'La fin doit être après le début.', 'field' => 'end'], 422);
+    if (mb_strlen($motif) < 5) repondre(['ok' => false, 'error' => 'Motif requis (5 caractères minimum).', 'field' => 'reason'], 422);
+    $pdo->beginTransaction();
+    $pdo->prepare('SELECT id_salle FROM Salle WHERE id_salle = ? FOR UPDATE')->execute([$ids]);
+    if ($m = salle_bloquee($pdo, $ids, $date, $hd, $hf)) { $pdo->rollBack(); repondre(['ok' => false, 'error' => "Ce créneau chevauche déjà un blocage ($m)."], 409); }
+    $st = $pdo->prepare("SELECT a.titre FROM Reserver r JOIN Activite a ON a.id_activite = r.id_activite WHERE r.id_salle = ? AND r.date_reservation = ? AND r.statut_reservation = 'CONFIRMEE' AND r.heure_debut_res < ? AND r.heure_fin_res > ? LIMIT 1");
+    $st->execute([$ids, $date, $hf, $hd]);
+    if ($t = $st->fetchColumn()) { $pdo->rollBack(); repondre(['ok' => false, 'error' => "Ce créneau chevauche l'activité confirmée « $t »."], 409); }
+    $pdo->prepare('INSERT INTO Creneau_bloque (id_salle, date_blocage, heure_debut, heure_fin, motif, id_personne) VALUES (?,?,?,?,?,?)')
+        ->execute([$ids, $date, $hd, $hf, mb_substr($motif, 0, 120), $u['id_personne']]);
+    $idB = (int)$pdo->lastInsertId();
+    journaliser($u, 'salle.bloquer', (string)$ids, "$date $hd-$hf $motif");
+    $pdo->commit();
+    repondre(['ok' => true, 'id_blocage' => $idB]);
+}
+if ($act0 === 'debloquer') {
+    $idb = (int)($d['id_blocage'] ?? 0);
+    $st = $pdo->prepare('DELETE FROM Creneau_bloque WHERE id_blocage = ?'); $st->execute([$idb]);
+    if (!$st->rowCount()) repondre(['ok' => false, 'error' => 'Blocage introuvable.'], 404);
+    journaliser($u, 'salle.debloquer', (string)$idb);
+    repondre(['ok' => true]);
+}
 
 $nom = trim((string)($d['nom_salle'] ?? ''));
 $cap = (int)($d['capacite'] ?? 0);

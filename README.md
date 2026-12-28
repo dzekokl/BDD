@@ -2,7 +2,7 @@
 
 ## Démarrage local
 
-1. Utiliser PHP 8.2 avec pdo_mysql et curl. Dans une instance MySQL ou MariaDB de test vide, importer api/sql/schema.sql puis api/sql/seed.sql en UTF-8. Attention, le schéma supprime les tables existantes de n7sl.
+1. Utiliser PHP 8.2 avec pdo_mysql et curl. Dans une instance MySQL ou MariaDB de test vide, importer en UTF-8, dans l’ordre, `api/sql/01_structure.sql` (tables, règles, données de référence) puis `api/sql/02_demo_data.sql` (jeu de démonstration, mots de passe hachés ; peut être relancé pour remettre la démo à zéro). `api/sql/schema.sql` regroupe les deux en un seul fichier (généré par `api/sql/build_schema.sh`). Attention, la structure supprime les tables existantes de n7sl.
 2. Copier api/config/config.example.php vers api/config/config.php et renseigner le port et les identifiants d’un utilisateur limité à SELECT, INSERT, UPDATE et DELETE sur n7sl. Ne jamais publier ce fichier.
 3. À la racine, lancer `php -S 127.0.0.1:8319 router.php`. Le routeur est indispensable au contrôle des pages HTML et au filtrage des fichiers privés. Ne pas exposer la racine via un serveur statique.
 4. Ouvrir [la connexion](http://127.0.0.1:8319/auth.html). Les boutons remplissent des comptes de démonstration uniquement. Mot de passe de test commun `Demo@2026`. Ne pas utiliser ces données en production.
@@ -54,3 +54,13 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 - **Mot de passe temporaire** (compte créé ou réinitialisé par le RVE) : toute l'API, sauf changement de mot de passe, déconnexion, `me.php` et `snapshot.php`, répond 403 tant qu'il n'est pas changé.
 - **Déconnexion** protégée par le jeton CSRF.
 - Les événements sensibles (verrouillage, changement, demande et réinitialisation) sont écrits dans `Journal_audit`.
+
+
+## Calendrier public, blocage de créneaux, CSS local, CI
+
+- **Agenda public** : `api/public/calendrier_public.php` (GET, sans connexion) ne renvoie que les activités ACCEPTEE non terminées, sans budget, e-mail ni logistique. `public.html` l'affiche.
+- **Blocage de créneaux** (Administration) : table `Creneau_bloque`, actions `bloquer` / `debloquer` de `gestion_salles.php`. Un créneau bloqué refuse toute confirmation, affectation ou acceptation finale sur la salle.
+- **Jeu de démonstration** : `api/sql/02_demo_data.sql` (mots de passe bcrypt, relançable pour réinitialiser). Après modification de l'un des deux fichiers SQL, lancer `sh api/sql/build_schema.sh` pour régénérer `schema.sql`. Les boutons d'accès rapide de `auth.html` restent actifs.
+- **CSS et polices en local** : plus aucun CDN. `css/tailwind.css` est versionné ; pour le régénérer : `npm ci && npm run build:css`. Polices et icônes dans `assets/fonts/` (licence OFL).
+- **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
+- **CI** : `.github/workflows/ci.yml` (lint PHP, cohérence de `schema.sql`, 4 suites PHP, scénarios Playwright, build CSS reproductible).

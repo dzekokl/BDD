@@ -701,10 +701,10 @@
 
     // Public calendar filter
     const pubTabs = root.querySelectorAll('.pub-filter');
-    const pubCards = root.querySelectorAll('.pub-card');
+    const pubCards = { forEach: (fn) => root.querySelectorAll('.pub-card').forEach(fn) };   // cartes ajoutées après coup (chargement asynchrone)
     const pubSearch = root.querySelector('#pub-search');
     const pubEmpty = root.querySelector('#pub-empty');
-    if (pubTabs.length && pubCards.length) {
+    if (pubTabs.length) {
       let cat = 'all';
       const applyPub = () => {
         const q = ((pubSearch && pubSearch.value) || '').trim().toLowerCase();

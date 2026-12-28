@@ -7,3 +7,7 @@ Réimporter le schéma avant chaque script (ils modifient les données). mgmt4.p
 - security.py : lockout, per-IP rate limit, password change, forced change, reset link, logout CSRF (HTTP level)
 - security_ui.py : forced-change dialog, UI logout, reset form (needs storage/mails.log, mail mode 'log')
 - hist.py : membership/ADE mandate started and ended the same day stays in history; same-day rejoin
+- blocks.py : room-slot blocking by the Administration (overlaps, past date, accept refused while blocked)
+- public.py : public calendar endpoint (no private fields) and search on public.html
+- cssaudit.py : crawls every portal view and reports Tailwind classes missing from css/tailwind.css
+- run_all.sh : runs everything (set RESET_CMD to a command that re-imports schema.sql between scenarios; used by CI)

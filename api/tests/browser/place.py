@@ -1,4 +1,4 @@
-exec(open('/tmp/bt/mgmt3.py').read().split("with sync_playwright")[0])
+import os as _o; exec(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'mgmt3.py')).read().split("with sync_playwright")[0])
 print(sql("update Activite set date_debut='2026-12-20', date_fin='2026-12-20' where id_activite=2"))
 with sync_playwright() as p:
     br=p.chromium.launch()

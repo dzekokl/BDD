@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess
-B='http://127.0.0.1:8319'
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
 def sql(q): return subprocess.run(['mysql','-uroot','-N','n7sl','-e',q],capture_output=True,text=True).stdout.strip()
 def login(br,u,page_):
     c=br.new_context(viewport={'width':1280,'height':900}); page=c.new_page(); errs=[]; page.on('pageerror', lambda e: errs.append(str(e)))

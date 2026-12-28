@@ -1,4 +1,4 @@
-exec(open('/tmp/bt/mgmt3.py').read().split("with sync_playwright")[0])
+import os as _o; exec(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'mgmt3.py')).read().split("with sync_playwright")[0])
 print(sql("update Activite set date_debut='2026-12-20', date_fin='2026-12-20' where id_activite=2; select statut from Activite where id_activite=2"))
 UP="""async(a)=>{const bytes=Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0));const f=new File([bytes],a.name,{type:a.type});const m=await N7SL.files.put(f,{kind:'document'});const r=await N7SL.documents.add('ACT-2026-002',{type:a.dtype,name:a.name,fileId:m.id,mime:a.type,size:f.size},N7SL.auth.current());return JSON.stringify(r).slice(0,220)}"""
 import base64

@@ -93,6 +93,8 @@ function build_snapshot(array $actor): array
            FROM Reserver r WHERE r.statut_reservation <> 'ANNULEE' AND r.date_reservation >= CURDATE() - INTERVAL 7 DAY"
     )->fetchAll();
 
+    $blocages = $pdo->query('SELECT id_blocage, id_salle, date_blocage, heure_debut, heure_fin, motif FROM Creneau_bloque WHERE date_blocage >= CURDATE() - INTERVAL 7 DAY ORDER BY date_blocage, heure_debut')->fetchAll();
+
     $st = $pdo->prepare('SELECT id_notification, id_activite, type, message, lu, date_creation FROM Notification WHERE id_personne = :p ORDER BY date_creation DESC, id_notification DESC LIMIT 60');
     $st->execute([':p' => $actor['id_personne']]);
 
@@ -182,6 +184,7 @@ function build_snapshot(array $actor): array
 
     return [
         'moi'           => $moi,
+        'blocages'      => $blocages,
         'ade_profil'    => $adeProfil,
         'bilans'        => $bilans,
         'prix'          => $prix,

@@ -188,6 +188,7 @@ function confirmerReservationsActivite(PDO $pdo, int $idActivite): void
           LIMIT 1
           FOR UPDATE"
     );
+    $stBloc = $pdo->prepare('SELECT motif FROM Creneau_bloque WHERE id_salle = ? AND date_blocage = ? AND heure_debut < ? AND heure_fin > ? LIMIT 1');
     foreach ($stRes->fetchAll() as $res) {
         if (!(int)$res['disponible']) {
             throw new RuntimeException("La salle {$res['nom_salle']} est indisponible : affectez une autre salle avant de valider.");
@@ -202,6 +203,12 @@ function confirmerReservationsActivite(PDO $pdo, int $idActivite): void
         if ($c = $stConflit->fetch()) {
             throw new RuntimeException(
                 "Conflit de réservation sur la salle {$res['nom_salle']} le {$res['date_reservation']} (déjà réservée pour « {$c['titre']} ») : affectez une autre salle avant de valider."
+            );
+        }
+        $stBloc->execute([(int)$res['id_salle'], $res['date_reservation'], $res['heure_fin_res'], $res['heure_debut_res']]);
+        if ($m = $stBloc->fetchColumn()) {
+            throw new RuntimeException(
+                "La salle {$res['nom_salle']} est bloquée le {$res['date_reservation']} ($m) : affectez une autre salle avant de valider."
             );
         }
     }

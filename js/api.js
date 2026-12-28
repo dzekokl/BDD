@@ -147,7 +147,10 @@
       id: `bk-${r.id_activite}-${r.id_salle}-${i}`, roomId: String(r.id_salle), requestId: refByDb[r.id_activite] || `ACT-${r.id_activite}`,
       date: r.date_reservation, start: hm(r.heure_debut_res), end: hm(r.heure_fin_res),
       status: r.statut_reservation === 'CONFIRMEE' ? 'confirmed' : 'preBooked', reason: 'Réservé', createdBy: null, createdAt: 0,
-    }));
+    })).concat((snap.blocages || []).map((b) => ({
+      id: `blk-${b.id_blocage}`, roomId: String(b.id_salle), requestId: null, date: b.date_blocage, start: hm(b.heure_debut), end: hm(b.heure_fin),
+      status: 'blocked', reason: b.motif, createdBy: null, createdAt: 0,
+    })));
 
     const dbToRef = refByDb;
     const photosBy = {};
@@ -272,6 +275,10 @@
     },
   };
 
+  const roomBlocks = {
+    block: (data) => act('gestion_salles.php', { action: 'bloquer', id_salle: Number(data.roomId), date: data.date, heure_debut: data.start, heure_fin: data.end, motif: data.reason }),
+    unblock: (id) => act('gestion_salles.php', { action: 'debloquer', id_blocage: Number(String(id).replace('blk-', '')) }),
+  };
   const rooms = {
     /** decide(booking, 'confirmer'|'refuser'|'affecter'|'suggerer', {roomId, message, confirm}) — Administration (refus: ADE aussi) */
     async decide(booking, action, opts) {
@@ -459,5 +466,5 @@
   workflow.submitBilan = submitBilan;
   workflow.saveAttendance = async () => ({ ok: true });
 
-  N7SL.api = { csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  N7SL.api = { roomBlocks, csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

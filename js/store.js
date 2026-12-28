@@ -901,6 +901,7 @@
       return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
     },
     block(data, by) {
+      if (store.serverMode) return N7SL.api.roomBlocks.block(data, by);
       if (!roomList().some((r) => r.id === data.roomId)) return fail('Salle inconnue.');
       if (!data.date || data.date < clock.todayISO()) return fail('La date ne peut pas être dans le passé.');
       if (!data.start || !data.end || data.end <= data.start) return fail('La fin doit être après le début.');
@@ -912,6 +913,7 @@
       return ok({ booking: b });
     },
     unblock(id, by) {
+      if (store.serverMode) return N7SL.api.roomBlocks.unblock(id, by);
       const b = load().bookings.find((x) => x.id === id);
       if (!b || b.status !== 'blocked') return fail('Blocage introuvable.');
       commit((d) => { d.bookings = d.bookings.filter((x) => x.id !== id); audit(d, by, 'booking.unblock', id); });

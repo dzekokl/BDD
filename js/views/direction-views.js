@@ -70,14 +70,14 @@
       'room-edit': (b) => { const r0 = N.rooms.get(b.dataset.id); fixType(N.openDialog({ title: `Modifier ${r0.name}`, icon: 'edit', submitLabel: 'Enregistrer', fields: roomFields(r0),
         async onSubmit(v) { const r = await N.rooms.update(r0.id, { name: v.name, type: v.type, capacity: v.capacity, building: v.building, equipment: v.equipment, available: !!v.available }, u); if (!r.ok) return { error: r.error }; N.toast('Salle mise à jour.', 'success'); ctx.refresh(); } }), r0); },
       prev: () => ctx.go('salles-reservations', { d: N.dates.addDays(day, -1) }), next: () => ctx.go('salles-reservations', { d: N.dates.addDays(day, 1) }), today: () => ctx.go('salles-reservations', {}),
-      unblock: (b) => N.ui.ask({ title: 'Débloquer ce créneau ?', submit: 'Débloquer' }, () => { const r = N.bookings.unblock(b.dataset.id, u); if (r.ok) { N.toast('Créneau débloqué.', 'success'); ctx.refresh(); } return r; }),
+      unblock: (b) => N.ui.ask({ title: 'Débloquer ce créneau ?', submit: 'Débloquer' }, async () => { const r = await N.bookings.unblock(b.dataset.id, u); if (r.ok) { N.toast('Créneau débloqué.', 'success'); ctx.refresh(); } return r; }),
       block: () => N.openDialog({ title: 'Bloquer un créneau', icon: 'event_busy', submitLabel: 'Bloquer', fields: [
         { name: 'roomId', label: 'Salle', type: 'select', required: true, options: N.rooms.list().map((r) => ({ value: r.id, label: r.name })) },
         { name: 'date', label: 'Date', type: 'date', required: true, minToday: true, value: day < N.dates.todayISO() ? N.dates.todayISO() : day, half: true },
         { name: 'start', label: 'Début', type: 'time', required: true, half: true },
         { name: 'end', label: 'Fin', type: 'time', required: true, half: true, after: 'start', error: 'La fin doit être après le début.' },
         { name: 'reason', label: 'Motif', type: 'text', required: true, minlength: 5, maxlength: 120, placeholder: 'Ex : examens, maintenance…' }],
-      onSubmit(v) { const r = N.bookings.block({ roomId: v.roomId, date: v.date, start: v.start, end: v.end, reason: v.reason }, u); if (!r.ok) return { error: r.error }; N.toast('Créneau bloqué.', 'success'); ctx.refresh(); } }),
+      async onSubmit(v) { const r = await N.bookings.block({ roomId: v.roomId, date: v.date, start: v.start, end: v.end, reason: v.reason }, u); if (!r.ok) return { error: r.error }; N.toast('Créneau bloqué.', 'success'); ctx.refresh(); } }),
     });
     root.querySelector('[data-day]').addEventListener('change', (ev) => { if (ev.target.value) ctx.go('salles-reservations', { d: ev.target.value }); });
   });

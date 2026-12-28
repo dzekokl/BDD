@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess, datetime
-B='http://127.0.0.1:8319'
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
 def login(page, email):
     page.goto(B+'/auth.html'); page.fill('#login-email', email); page.fill('#login-password','Demo@2026')
     page.click('#login-form button[type=submit]'); page.wait_for_function("!location.pathname.endsWith('auth.html')", timeout=8000)
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.goto(B+'/club.html#nouvelle-demande'); page.wait_for_selector('form[data-f=req]'); page.fill('[name=title]','Brouillon a supprimer'); page.fill('[name=date]',day); page.click('[data-act=draft]'); page.wait_for_selector('[data-dossiers]'); page.wait_for_timeout(800)
     page.locator('[data-dossiers] article', has_text='Brouillon a supprimer').first.locator('[data-act=del]').click(); page.get_by_role('dialog').get_by_role('button', name='Supprimer').click(); page.wait_for_timeout(1000)
     print('deleted:', sql("SELECT COUNT(*) FROM Activite WHERE titre='Brouillon a supprimer'"))
-    page.screenshot(path='/tmp/bt/club2.png')
+    page.screenshot(path='/tmp/club2.png')
     # logout, parrain
     page.context.clear_cookies()
     login(page,'s.elamrani@enset-media.ac.ma'); page.wait_for_timeout(800); print('parrain url', page.url)
