@@ -22,7 +22,10 @@ try {
         $s = $pdo->prepare("SELECT COUNT(*) FROM Adhesion WHERE id_club = ? AND id_etudiant = ? AND $actif"); $s->execute([$idc, $e['id_etudiant']]);
         if ((int)$s->fetchColumn()) { $pdo->rollBack(); repondre(['ok' => false, 'error' => 'Cet étudiant est déjà membre du club.', 'field' => 'cne'], 409); }
         $f = trim((string)($d['fonction'] ?? '')) ?: 'Membre';
-        $pdo->prepare('INSERT INTO Adhesion (id_etudiant, id_club, fonction, date_adhesion) VALUES (?,?,?,CURDATE())')->execute([$e['id_etudiant'], $idc, mb_substr($f, 0, 50)]);
+        // Départ puis retour le même jour : on rouvre la ligne du jour (clé unique étudiant + club + date)
+        $s = $pdo->prepare('SELECT id_adhesion FROM Adhesion WHERE id_club = ? AND id_etudiant = ? AND date_adhesion = CURDATE()'); $s->execute([$idc, $e['id_etudiant']]);
+        if ($rid = $s->fetchColumn()) $pdo->prepare('UPDATE Adhesion SET date_fin = NULL, fonction = ? WHERE id_adhesion = ?')->execute([mb_substr($f, 0, 50), $rid]);
+        else $pdo->prepare('INSERT INTO Adhesion (id_etudiant, id_club, fonction, date_adhesion) VALUES (?,?,?,CURDATE())')->execute([$e['id_etudiant'], $idc, mb_substr($f, 0, 50)]);
         journaliser($u, 'club.member.add', (string)$idc, (string)$e['id_etudiant']);
         $pdo->commit();
         repondre(['ok' => true, 'cree' => $e['cree']]);
@@ -42,7 +45,7 @@ try {
         if ($a['date_fin'] !== null && $a['date_fin'] < date('Y-m-d')) { $pdo->rollBack(); repondre(['ok' => false, 'error' => 'Adhésion déjà terminée.'], 409); }
         $s = $pdo->prepare('SELECT COUNT(*) FROM Diriger_club WHERE id_club = ? AND id_etudiant = ? AND ' . SQL_DIRIGER_ACTIF); $s->execute([(int)$a['id_club'], (int)$a['id_etudiant']]);
         if ((int)$s->fetchColumn()) { $pdo->rollBack(); repondre(['ok' => false, 'error' => 'Ce membre occupe un poste au bureau : mettez fin à son mandat d’abord.'], 409); }
-        if ($a['date_adhesion'] >= date('Y-m-d')) $pdo->prepare('DELETE FROM Adhesion WHERE id_adhesion = ?')->execute([$ida]);
+        if ($a['date_adhesion'] > date('Y-m-d')) $pdo->prepare('DELETE FROM Adhesion WHERE id_adhesion = ?')->execute([$ida]);
         else $pdo->prepare('UPDATE Adhesion SET date_fin = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE id_adhesion = ?')->execute([$ida]);
         journaliser($u, 'club.member.remove', (string)$ida);
         $pdo->commit();

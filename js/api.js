@@ -119,7 +119,7 @@
       const prev = students.get(sid) || {};
       students.set(sid, Object.assign({}, prev, { id: sid, dbId: Number(e.id_etudiant), cne: e.cne, name: `${e.prenom} ${e.nom}`, firstName: e.prenom, lastName: e.nom, email: e.email, filiere: e.filiere || '', niveau: e.niveau || '', annee: e.annee_universitaire || '', phone: e.telephone || '', sexe: e.sexe || '', cin: e.cin || '', birthDate: e.date_naissance || '', userId: hasAccount ? uid(e.id_personne) : null, createdAt: 0 }));
     });
-    const adhesions = (snap.adhesions || []).map((a) => ({ id: `adh-${a.id_adhesion}`, clubId: String(a.id_club), studentId: `st-${a.id_etudiant}`, fonction: a.fonction, date: a.date_adhesion, endDate: a.date_fin, status: activeRow(a.date_fin) ? 'active' : 'ended' }));
+    const adhesions = (snap.adhesions || []).map((a) => ({ id: `adh-${a.id_adhesion}`, clubId: String(a.id_club), studentId: `st-${a.id_etudiant}`, fonction: a.fonction, date: a.date_adhesion, endDate: a.date_fin && a.date_fin < a.date_adhesion ? a.date_adhesion : a.date_fin, status: activeRow(a.date_fin) ? 'active' : 'ended' }));
     const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: POSTE[m.poste] || m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null }));
     (snap.comptes || []).forEach((c) => {
       const id = uid(c.id_personne);
@@ -181,7 +181,7 @@
 
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
-      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)), adeProfile: adeProfile,
+      users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)).map((m) => Object.assign({}, m, { end: m.end < m.start ? m.start : m.end })), adeProfile: adeProfile,
       budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }

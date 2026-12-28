@@ -52,7 +52,7 @@ try {
         repondre(['ok' => true]);
     }
     if ($action === 'terminer') {
-        if ($m['date_debut'] >= date('Y-m-d')) $pdo->prepare('DELETE FROM Mandat_ADE WHERE id_mandat_ade = ?')->execute([$idm]); // jamais effectif
+        if ($m['date_debut'] > date('Y-m-d')) $pdo->prepare('DELETE FROM Mandat_ADE WHERE id_mandat_ade = ?')->execute([$idm]); // daté dans le futur : jamais effectif (un mandat commencé aujourd'hui est conservé)
         else $pdo->prepare('UPDATE Mandat_ADE SET date_fin = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE id_mandat_ade = ?')->execute([$idm]);
         journaliser($u, 'ade.remove', (string)$idm);
         $pdo->commit();

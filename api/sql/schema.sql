@@ -192,7 +192,8 @@ CREATE TABLE `Adhesion` (
   CONSTRAINT `fk_adhesion_club`
     FOREIGN KEY (`id_club`) REFERENCES `Club` (`id_club`)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `chk_adhesion_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= `date_adhesion`)
+  -- date_fin = veille de date_adhesion : adhésion terminée le jour même de son début (conservée dans l'historique)
+  CONSTRAINT `chk_adhesion_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= (`date_adhesion` - INTERVAL 1 DAY))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bureau d'un club (mandat). Un poste n'est occupé que par une personne par année.
@@ -226,7 +227,8 @@ CREATE TABLE `Mandat_ADE` (
   CONSTRAINT `fk_mandat_ade_etudiant`
     FOREIGN KEY (`id_etudiant`) REFERENCES `Etudiant` (`id_etudiant`)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `chk_mandat_ade_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= `date_debut`)
+  -- date_fin = veille de date_debut : mandat terminé le jour même de son début (conservé dans l'historique)
+  CONSTRAINT `chk_mandat_ade_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= (`date_debut` - INTERVAL 1 DAY))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `Parrainer` (
