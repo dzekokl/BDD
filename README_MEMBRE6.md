@@ -16,9 +16,6 @@ Tables utilisées (déjà dans `api/sql/schema.sql`) : `Document`, `Bilan`, `Pri
 | `api/public/bilan.php` | `GET` lire un bilan, `POST` enregistrer / corriger / clôturer |
 | `api/public/photo.php` | `GET` afficher une photo, `POST` ajouter ou supprimer |
 | `api/public/documents.php` | `GET` liste des versions, `POST` générer et conserver l'affiche ou le rapport de bilan |
-| `api/public/print.php` | Pages imprimables à ouvrir dans le navigateur |
-| `api/public/archives.php` | `GET` dossiers clôturés (filtres club / année) |
-| `api/public/stats.php` | `GET` chiffres du tableau de bord |
 | `api/tests/test_membre6.php` | 54 tests automatiques |
 
 Modifié : `api/config/config.example.php` (3 options ajoutées) et `.gitignore` (dossier `storage/`).
@@ -54,11 +51,8 @@ Chaque enregistrement conserve aussi une nouvelle version du rapport de bilan (`
 
 **Documents** : `GET documents.php?id_activite=10` (toutes les versions, `derniere_version` = true pour la plus récente) ; `POST documents.php` `{ "id_activite": 10, "type": "AFFICHE" }` crée une NOUVELLE version, l'ancienne reste consultable via `document.php?id_document=N`.
 
-**Impression** : ouvrir `print.php?type=demande|affiche|bilan&id_activite=10` ; le bouton « Imprimer » et les éléments de navigation sont masqués par la feuille de style d'impression.
 
-**Archives** : `GET archives.php?id_club=2&annee=2026-2027` → `archives[]`, `annees[]`, `clubs[]` (valeurs pour remplir les filtres).
 
-**Tableau de bord** : `GET stats.php` (filtres facultatifs `id_club`, `annee`) → `totaux`, `par_club[]`, `par_annee[]`.
 
 ## 4. Règles métier
 
@@ -77,15 +71,10 @@ Chaque enregistrement conserve aussi une nouvelle version du rapport de bilan (`
 |---|---|
 | `N7SL.requests.submitBilan` (`depot-bilan-photos`) | `POST bilan.php` + `POST photo.php` |
 | `bilans-presences` (liste et gestion) | `GET bilan.php`, `GET documents.php` |
-| `historique-archives`, `details-bilan-activite` | `GET archives.php`, `GET bilan.php` |
-| `N7SL.stats` (tableau de bord) | `GET stats.php` |
-| Bouton « Imprimer fiche » / affiche | `print.php?type=...` ou `POST documents.php` |
 
 Non couvert par ce module : le pointage nominatif des présences (table `Participer`, import CSV) ; seuls les totaux déjà présents en base sont affichés.
 
 ## 6. Scénario de démonstration (module 6)
 
 1. Se connecter avec `s.elidrissi@enset-media.ac.ma` (vice-présidente du club Info & IA), mot de passe `Demo@2026`.
-2. Ouvrir l'affiche de l'atelier (activité 10) : `print.php?type=affiche&id_activite=10`, puis la conserver (`POST documents.php`) : version 1 ; la régénérer : version 2, la première reste consultable.
 3. Saisir le bilan : 24 participants réels, budget réel, résumé, puis clôturer.
-4. Se connecter comme RVE (`rve@enset-media.ac.ma`) : retrouver l'atelier dans les archives (`archives.php`) ; il n'est compté qu'une fois dans `stats.php`.

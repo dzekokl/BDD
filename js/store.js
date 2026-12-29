@@ -1223,17 +1223,7 @@
       });
       return ok({ request: result });
     },
-    /** Vie Étudiante: paper dossier + posters checklist */
-    setPaper(id, user, data) {
-      const d = load();
-      const r = d.requests.find((x) => x.id === id);
-      if (!r) return fail('Dossier introuvable.');
-      if (user.role !== 've') return fail('Action réservée à la Vie Étudiante.');
-      if (!['pending_ve', 'pending_direction'].includes(r.status)) return fail('Le contrôle papier se fait à l’étape Vie Étudiante.');
-      const posters = Math.max(0, Number(data.posters) || 0);
-      commit((dd) => { const x = dd.requests.find((y) => y.id === id); x.paper = { received: !!data.received, posters, note: String(data.note || '') }; pushLog(x, user, data.received ? 'paper.received' : 'paper.pending', 've', ''); });
-      return ok({ request: requests.get(id) });
-    },
+
     /** book (or move) the room for a request. Allowed for ve (stage 3), vd/sg (stage 4). Detects conflicts. */
     setRoom(id, user, roomId, note) {
       const d = load();
