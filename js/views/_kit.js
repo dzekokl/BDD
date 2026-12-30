@@ -23,7 +23,7 @@
       return `<section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-${Math.min(items.length, 4)} gap-3 sm:gap-5 items-stretch">${items.map((k) => `<article class="h-full ${cls.card} flex flex-col justify-between gap-2"><span class="font-label text-label-md text-light-on-surface-variant uppercase">${e(k[0])}</span><h2 class="font-headline text-headline-md text-light-on-surface tabular-nums">${e(k[1])}</h2>${k[2] ? `<p class="font-body text-body-md text-light-on-surface-variant">${e(k[2])}</p>` : ''}</article>`).join('')}</section>`;
     },
     box(label, value) { return `<div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded"><span class="font-label text-label-sm text-light-on-surface-variant uppercase block">${e(label)}</span><span class="font-label text-label-md text-light-on-surface mt-1 block">${e(value)}</span></div>`; },
-    clubName(id) { const c = N.clubs.get(id); return c ? c.name : id; },
+    clubName(id) { if (id == null || id === 'ADE') return 'ADE ENSET'; const c = N.clubs.get(id); return c ? c.name : id; },
     roomName(id) { const r = N.rooms.get(id); return r ? r.name : ''; },
     where(r) { return r.roomId ? kit.roomName(r.roomId) : (r.roomWishId ? kit.roomName(r.roomWishId) : (r.place || '—')); },
     when(r) { return r.endDate && r.endDate > r.date ? `${N.dates.short(r.date)} → ${N.dates.short(r.endDate)} · ${r.start}–${r.end} / jour` : `${N.dates.short(r.date)} · ${r.start}–${r.end}`; },
@@ -55,7 +55,7 @@
       ${extra || ''}
       ${kit.docsBlock(r)}${kit.prizesBlock(r)}
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Circuit de validation</h3>${kit.timeline(r)}</div>
-      <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}</div></details>`;
+      <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}${r.dbId ? `<p class="mt-2"><a href="./historique.html?id=${e(r.dbId)}" target="_blank" rel="noopener" class="font-label text-label-md underline" data-histo>Ouvrir la page d’historique complète</a></p>` : ''}</div></details>`;
     },
     /** Documents (Document entity) of a request: versioned, downloadable. opts.remove shows a delete button. */
     docsRows(list, opts) {
@@ -76,6 +76,7 @@
     async openDoc(id) {
       const d = N.documents.list().find((x) => x.id === id);
       if (!d) return;
+      if (d.serverUrl) { const a = document.createElement('a'); a.href = d.serverUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
       if (d.fileId) {
         const url = await N.files.url(d.fileId);
         if (!url) { N.toast('Fichier introuvable dans ce navigateur.', 'error'); return; }
@@ -87,7 +88,7 @@
       const fields = [['Référence', r.id], ['Activité', r.title], ['Club', club ? club.name : ''], ['Type', r.type], ['Date', kit.when(r)], ['Lieu', kit.where(r)], ['Participants attendus', String(r.attendance)], ['Public cible', r.audience || '—'], ['Budget estimé', N.money(r.budget)], ['Subvention ADE', N.money(r.ade && r.ade.subvention)]];
       const sections = [{ heading: 'Activité', columns: ['Champ', 'Valeur'], rows: fields }, { heading: 'Visas', columns: ['Étape', 'Par', 'Date', 'Note'], rows: sigs }];
       if (d.type === 'bilan' && r.bilan) sections.push({ heading: 'Bilan', columns: ['Champ', 'Valeur'], rows: [['Résumé', r.bilan.summary], ['Points forts', r.bilan.strengths || '—'], ['Difficultés', r.bilan.difficulties || '—'], ['Participants réels', String(r.bilan.participants)], ['Budget réel', N.money(r.bilan.budgetReal)]] });
-      N.export.pdf({ title: d.name.replace(/\.pdf$/, ''), subtitle: `${N.DOC_TYPES[d.type] || d.type} · version ${d.version}`, filename: `${d.type}-${r.id}-v${d.version}`, sections });
+      N.export.pdf({ title: d.name.replace(/\.pdf$/, ''), ref: r.id, club: club ? { short: club.short, name: club.name, logo: club.logo } : null, subtitle: `${N.DOC_TYPES[d.type] || d.type} · version ${d.version}`, filename: `${d.type}-${r.id}-v${d.version}`, sections });
     },
     /** Compact selectable list item */
     item(r, active, sub) {
@@ -113,7 +114,7 @@
         const rm = ev.target.closest('[data-doc-rm]');
         if (rm && root.contains(rm)) {
           ev.preventDefault();
-          N.ui.ask({ title: 'Supprimer ce document ?', text: 'Cette version sera définitivement supprimée.', submit: 'Supprimer', danger: true }, () => { const r = N.documents.remove(rm.getAttribute('data-doc-rm'), N.auth.current()); if (r.ok) { N.toast('Document supprimé.', 'success'); if (window.N7SL_router) window.N7SL_router.rerender(); } return r; });
+          N.ui.ask({ title: 'Supprimer ce document ?', text: 'Cette version sera définitivement supprimée.', submit: 'Supprimer', danger: true }, async () => { const r = await N.documents.remove(rm.getAttribute('data-doc-rm'), N.auth.current()); if (r.ok) { N.toast('Document supprimé.', 'success'); if (window.N7SL_router) window.N7SL_router.rerender(); } return r; });
         }
       });
       return root;
@@ -184,28 +185,28 @@
           const f = inp.files[0]; if (!f) return;
           if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'avatar', maxDim: 400 });
-          if (u.photo) N.files.remove(u.photo);
-          if (N.ui.report(N.users.update(u.id, { photo: meta.id }, u), 'Photo mise à jour.')) ctx.refresh();
+          if (u.photo && !String(u.photo).startsWith('srv-')) N.files.remove(u.photo);
+          if (N.ui.report(await N.users.update(u.id, { photo: meta.id }, u), 'Photo mise à jour.')) ctx.refresh();
         });
         inp.click();
       },
-      'photo-rm': () => { if (u.photo) N.files.remove(u.photo); if (N.ui.report(N.users.update(u.id, { photo: null }, u), 'Photo retirée.')) ctx.refresh(); },
+      'photo-rm': async () => { if (u.photo && !String(u.photo).startsWith('srv-')) N.files.remove(u.photo); if (N.ui.report(await N.users.update(u.id, { photo: null }, u), 'Photo retirée.')) ctx.refresh(); },
     });
-    root.querySelector('[data-f=profile]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=profile]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;
       const v = fd(ev.target);
       const patch = { firstName: v.firstName.trim(), lastName: v.lastName.trim(), phone: v.phone, sexe: v.sexe, birthDate: v.birthDate, cin: v.cin };
       ['grade', 'dept', 'office', 'fonction', 'service', 'phoneInternal'].forEach((k) => { if (v[k] !== undefined) patch[k] = v[k]; });
-      if (N.ui.report(N.users.update(u.id, patch, u), 'Profil mis à jour.')) { N.ui.hydrateShell(); ctx.refresh(); }
+      if (N.ui.report(await N.users.update(u.id, patch, u), 'Profil mis à jour.')) { N.ui.hydrateShell(); ctx.refresh(); }
     });
-    root.querySelector('[data-f=prefs]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=prefs]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = ev.target;
-      N.ui.report(N.users.update(u.id, { prefs: Object.assign({}, prefs, { emailNotif: f.emailNotif.checked, digest: f.digest.checked }) }, u), 'Préférences enregistrées.');
+      N.ui.report(await N.users.update(u.id, { prefs: Object.assign({}, prefs, { emailNotif: f.emailNotif.checked, digest: f.digest.checked }) }, u), 'Préférences enregistrées.');
     });
-    root.querySelector('[data-f=pwd]').addEventListener('submit', (ev) => {
+    root.querySelector('[data-f=pwd]').addEventListener('submit', async (ev) => {
       ev.preventDefault(); if (!N.validateForm(ev.target)) return;
       const v = fd(ev.target);
-      const r = N.auth.changePassword(u.id, v.cur, v.next);
+      const r = await N.auth.changePassword(u.id, v.cur, v.next);
       if (N.ui.report(r, 'Mot de passe modifié.')) ev.target.reset();
     });
   }
@@ -233,5 +234,20 @@
   };
   kit.reportImport = (title, summary, errors) => N.openDialog({ title, icon: errors.length ? 'warning' : 'task_alt', text: `${summary}${errors.length ? ` — ${errors.length} ligne(s) ignorée(s) : ${errors.slice(0, 8).map((x) => `ligne ${x.line}${x.cne ? ` (${x.cne})` : ''} : ${x.error || 'étudiant inconnu'}`).join(' · ')}${errors.length > 8 ? ' …' : ''}` : ''}`, submitLabel: 'Fermer', fields: [] });
 
+  /* ---------- Trombinoscopes PDF (en-tête ENSET · club · ADE) ---------- */
+  const level = (m) => [m.filiere, m.niveau].filter(Boolean).join(' · ');
+  const person = (m, role) => ({ name: m.name, role, line2: [level(m), m.cne ? 'CNE ' + m.cne : ''].filter(Boolean).join(' · '), email: m.email, photo: m.photo });
+  kit.trombiClub = (c) => {
+    const parrains = N.clubs.parrains(c.id).map((p) => ({ name: p.name, role: /\bmarraine\b/i.test(p.title || '') ? 'Marraine' : 'Marraine / Parrain', line2: (p.title || '').replace(/^ · | · $/g, ''), email: p.email, photo: p.photo }));
+    const bureau = c.bureau || [];
+    return N.export.trombinoscope({ title: 'Trombinoscope du bureau', subtitle: `${c.name} · mandat ${(bureau[0] && bureau[0].year) || ''}`.trim(), club: { short: c.short, name: c.name, logo: c.logo },
+      leadersLabel: parrains.length > 1 ? 'Marraines & parrains' : 'Marraine / Parrain', leaders: parrains, membersLabel: `Bureau du club (${bureau.length})`, members: bureau.map((m) => person(m, m.poste)), filename: 'trombinoscope-' + (c.short || c.id) });
+  };
+  kit.trombiAde = () => {
+    const l = N.ade.list(), p = N.ade.profile();
+    const isPres = (m) => /^pr[ée]sident/i.test(m.poste || '') && !/vice/i.test(m.poste || '');
+    return N.export.trombinoscope({ title: 'Trombinoscope du bureau de l’ADE', subtitle: `${p.name || 'ADE'} · mandat ${p.year || ''}`.trim(), leadersLabel: 'Présidence', leaders: l.filter(isPres).map((m) => person(m, m.poste)),
+      membersLabel: `Bureau (${l.filter((m) => !isPres(m)).length})`, members: l.filter((m) => !isPres(m)).map((m) => person(m, m.poste)), filename: 'trombinoscope-ade' });
+  };
   N.kit = kit;
 })();

@@ -50,6 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $res = modifierBrouillonActivite((int)($body['id_activite'] ?? 0), $body, $actor);
     } elseif ($action === 'submit_draft') {
         $res = soumettreBrouillonActivite((int)($body['id_activite'] ?? 0), $actor);
+    } elseif ($action === 'delete_draft') {
+        $res = supprimerBrouillonActivite((int)($body['id_activite'] ?? 0), $actor);
     } elseif ($action === 'submit') {
         // Backward-compatible one-step submission for existing clients.
         $res = creerActivite($body, $actor);

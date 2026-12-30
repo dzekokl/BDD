@@ -13,7 +13,7 @@
     const notifs = N.notifications.list(u, { limit: 6 });
     const perClub = N.clubs.list().map((c) => [c.short || c.name, N.requests.list({ clubId: c.id }).length]).sort((a, b) => b[1] - a[1]);
     K.mount(main, K.page('Tableau de bord', 'Vue d\'ensemble de la vie étudiante', K.btn('Ouvrir la boîte', 'data-act="box"', 'p', 'inbox'),
-      K.kpis([['À traiter (Vie Étudiante)', String(inbox.length), 'dossiers en attente'], ['Dossiers en cours', String(g.inFlight), 'dans le circuit'], ['Activités validées', String(g.validated), 'à venir ou à clôturer'], ['Clubs actifs', String(g.clubs), `${N.money(env.used)} de subventions engagées`]])
+      K.kpis([['Dossiers refusés', String(N.requests.list({ status: 'refused' }).length), 'au total'], ['Dossiers en cours', String(g.inFlight), 'dans le circuit'], ['Activités validées', String(g.validated), 'à venir ou à clôturer'], ['Clubs actifs', String(g.clubs), `${N.money(env.used)} de subventions engagées`]])
       + `<section class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers par statut</h2>${bars(Object.keys(by).map((s) => [N.requests.statusMeta(s).short || N.requests.statusMeta(s).label, by[s]]))}</div><div class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers par club</h2>${bars(perClub)}</div></section>`
       + `<section class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Prochaines activités validées</h2>${upcoming.length ? `<ul class="flex flex-col gap-2">${upcoming.map((r) => `<li class="font-body text-body-md"><strong>${e(N.dates.dayMonth(r.date))}</strong> — ${e(r.title)} <span class="text-light-on-surface-variant">(${e(K.clubName(r.clubId))}, ${e(K.where(r))})</span></li>`).join('')}</ul>` : N.ui.emptyState('Aucune activité validée à venir.')}</div><div class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications</h2>${notifs.length ? `<ul class="flex flex-col gap-2">${notifs.map((n) => `<li class="font-body text-body-md">${e(N.dates.ts(n.at))} — ${e(n.text)}</li>`).join('')}</ul>` : N.ui.emptyState('Aucune notification.')}</div></section>`));
     main.querySelector('[data-act=box]').addEventListener('click', () => ctx.go('boite-activites', {}));
@@ -22,7 +22,7 @@
   /* ---------- boite-activites ---------- */
   N.views.register('boite-activites', (main, ctx) => {
     const u = ctx.user;
-    const tab = ctx.params.t || 'todo';
+    const tab = ctx.params.t || 'all';
     const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
     const todo = N.workflow.inbox(u);
     const all = N.requests.list({});
@@ -31,12 +31,12 @@
       .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
     const pickId = ctx.params.id && all.find((r) => r.id === ctx.params.id) ? ctx.params.id : (listing[0] || {}).id;
     const cur = all.find((r) => r.id === pickId);
-    const mineStage = cur && cur.status === 'pending_ve';
+    const mineStage = false; // le RVE n'a plus de décision : registre en lecture seule
     const panelExtra = cur ? (mineStage ? `
       <div class="pt-2 flex flex-col gap-3"><label class="font-label text-label-md" for="vnote">Observation (obligatoire pour une révision ou un refus)</label><textarea id="vnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
         <div class="flex flex-wrap justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer l\'activité (Décision finale)', 'data-act="approve"', 'p', 'check_circle')}</div></div>` : '') : '';
-    const root = K.mount(main, K.page('Boîte des activités', 'Étape finale · Décision du RVE (point final du circuit)', K.pill(`${todo.length} à traiter`),
-      `${K.tabs([['todo', `À traiter (${todo.length})`], ['all', 'Tous'], ['revision', 'À corriger'], ['validated', 'Validées'], ['refused', 'Refusées']], tab)}
+    const root = K.mount(main, K.page('Registre des activités', 'Consultation seule · le RVE suit le circuit sans y décider', K.pill(`${all.length} dossiers`),
+      `${K.tabs([['all', 'Tous'], ['pending_ade', 'Chez l’ADE'], ['pending_direction', 'Administration'], ['pending_logistics', 'SG'], ['validated', 'Acceptées'], ['refused', 'Refusées']], tab)}
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><div class="flex gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm shrink-0">${sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'}</button><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher une activité…" class="${cls.input}"></div><div data-queue class="flex flex-col gap-3">${listing.length ? listing.map((r) => `<div data-it>${K.item(r, r.id === pickId, N.requests.statusMeta(r.status).short || N.requests.statusMeta(r.status).label)}</div>`).join('') : N.ui.emptyState('Aucun dossier.', 'task_alt')}</div></div>
       ${cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, panelExtra && !mineStage ? '' : '')}${panelExtra}</article>` : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier.')}</div>`}</section>`));
     root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: b.dataset.tab, sort: sortDir })));
@@ -107,7 +107,7 @@
       })()
       + K.prizesBlock(r) + K.docsBlock(r)
       + `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Photos (${(b.photos || []).length})</h2><div data-photos class="grid grid-cols-2 sm:grid-cols-4 gap-3">${(b.photos || []).length ? '' : '<p class="font-body text-body-md col-span-full">Aucune photo déposée.</p>'}</div></section>`));
-    K.on(root, { back: () => ctx.go('historique-archives', {}), 'gen-bilan': () => { const g = N.documents.generate(r.id, 'bilan', ctx.user); if (N.ui.report(g, 'Rapport généré (version ' + (g.document ? g.document.version : '') + ').')) ctx.refresh(); }, 'att-csv': () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(N.participation.list(r.id).map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))) });
+    K.on(root, { back: () => ctx.go('historique-archives', {}), 'gen-bilan': async () => { const g = await N.documents.generate(r.id, 'bilan', ctx.user); if (N.ui.report(g, 'Rapport généré (version ' + (g.document ? g.document.version : '') + ').')) ctx.refresh(); }, 'att-csv': () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(N.participation.list(r.id).map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))) });
     (b.photos || []).forEach(async (p) => { const url = await N.files.url(p.id); if (url) root.querySelector('[data-photos]').insertAdjacentHTML('beforeend', `<img src="${e(url)}" alt="${e(p.name)}" class="w-full h-32 object-cover border-2 border-light-outline rounded">`); });
   });
 

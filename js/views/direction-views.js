@@ -5,48 +5,49 @@
   const sigBadge = (r) => ['vd', 'sg'].map((k) => { const s = r.signatures && r.signatures[k]; return `<span class="px-2 py-0.5 border-2 border-light-outline rounded-sm font-label text-label-sm ${s ? 'bg-light-secondary-container' : 'bg-light-surface-container'}">${k === 'vd' ? 'VD (VEI)' : 'SG'} ${s ? '✓' : '…'}</span>`; }).join(' ');
   const ROLE_LABEL = { vd: 'Vice-Directeur (VEI)', sg: 'Secrétaire Général' };
 
-  /* ---------- validation-finale ---------- */
+  /* ---------- validation-finale (Administration) ---------- */
   N.views.register('validation-finale', (main, ctx) => {
-    const u = ctx.user;
+    const u = ctx.user, canDecide = u.wf === 'ADMINISTRATION' || (!N.store.serverMode && u.role === 'vd');
     const list = N.requests.list({ status: 'pending_direction' });
-    const pickId = ctx.params.id && list.find((r) => r.id === ctx.params.id) ? ctx.params.id : (list.find((r) => !(r.signatures || {})[u.role]) || list[0] || {}).id;
+    const pickId = ctx.params.id && list.find((r) => r.id === ctx.params.id) ? ctx.params.id : (list[0] || {}).id;
     const cur = list.find((r) => r.id === pickId);
-    const mineDone = (r) => !!(r.signatures && r.signatures[u.role]);
-    const todo = list.filter((r) => !mineDone(r)).length;
-    const queue = list.length ? list.map((r) => K.item(r, r.id === pickId, mineDone(r) ? 'Déjà visé par vous' : 'À viser')).join('') : N.ui.emptyState('Aucun dossier en attente de visa.', 'task_alt');
-    const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-md uppercase">Visas :</span>${sigBadge(cur)}</div>${cur.ade && cur.ade.material ? `<p class="font-body text-body-md"><strong>Matériel ADE :</strong> ${e(cur.ade.material)}</p>` : ''}${!cur.roomId && !cur.roomWishId && !cur.place ? '<p class="font-body text-body-md text-light-on-error-container">⚠ Aucun lieu ou salle précisé.</p>' : ''}`)}
+    const queue = list.length ? list.map((r) => K.item(r, r.id === pickId, r.logistics && r.logistics.needed ? 'Puis Secrétariat Général' : 'Acceptation définitive')).join('') : N.ui.emptyState('Aucun dossier en attente de validation.', 'task_alt');
+    const rooms = (r) => N.bookings.allForRequest(r.id).map((b) => `${e(K.roomName(b.roomId))} (${e(N.dates.short(b.date))} ${e(b.start)}–${e(b.end)})`).join(', ');
+    const panel = cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, `${cur.ade && cur.ade.subvention ? `<p class="font-body text-body-md"><strong>Subvention ADE accordée :</strong> ${e(N.money(cur.ade.subvention))}</p>` : ''}${cur.ade && cur.ade.material ? `<p class="font-body text-body-md"><strong>Matériel ADE :</strong> ${e(cur.ade.material)}</p>` : ''}<p class="font-body text-body-md"><strong>Salle(s) :</strong> ${rooms(cur) || '<span class="text-light-on-error-container">Aucune salle réservée</span>'}</p><p class="font-body text-body-md"><strong>Suite du circuit :</strong> ${cur.logistics && cur.logistics.needed ? 'Secrétariat Général (logistique : ' + e(cur.logistics.detail) + ')' : 'acceptation définitive, salles confirmées automatiquement'}</p>`)}
       <div class="pt-4 border-t-2 border-light-outline-variant flex flex-col gap-3">
-        <label class="font-label text-label-md" for="dnote">Observation (obligatoire pour une révision ou un refus)</label><textarea id="dnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
-        <div class="flex flex-wrap items-center justify-end gap-3">${K.btn('Demander une révision', 'data-act="revise"', 'd', 'edit_note')}${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${mineDone(cur) ? `<span class="font-label text-label-md">Vous avez visé ce dossier (${ROLE_LABEL[u.role]}).</span>` : K.btn('Accepter et transmettre au RVE', 'data-act="sign"', 'p', 'draw')}</div></div></article>`
+        ${canDecide ? `<label class="font-label text-label-md" for="dnote">Motif (obligatoire pour un refus, 10 caractères minimum)</label><textarea id="dnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
+        <div class="flex flex-wrap items-center justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn(cur.logistics && cur.logistics.needed ? 'Accepter et transmettre au SG' : 'Accepter définitivement', 'data-act="accept"', 'p', 'check_circle')}</div>` : '<p class="font-label text-label-md">Seule l’Administration décide à cette étape.</p>'}</div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier.')}</div>`;
-    const root = K.mount(main, K.page('Validation Administration', 'Étape 3 du circuit · Validation Administration avant RVE', K.pill(ROLE_LABEL[u.role]),
-      K.kpis([['À viser par vous', String(todo), 'dossiers'], ['En attente du double visa', String(list.length), 'dossiers au total'], ['Validées', String(N.stats.global().validated), 'activités']])
+    const root = K.mount(main, K.page('Validation Administration', 'Étape 3 du circuit · Validation Administration', K.pill(u.wf === 'SG' ? 'Secrétariat Général' : 'Administration'),
+      K.kpis([['À traiter', String(list.length), 'dossiers'], ['Acceptées', String(N.stats.global().validated), 'activités']])
       + `<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers reçus</h2>${queue}</div>${panel}</section>`));
     root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => ctx.go('validation-finale', { id: b.dataset.pick })));
-    if (!cur) return;
-    const decide = (decision, msg) => { const r = N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#dnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('validation-finale', {}); } };
+    if (!cur || !canDecide) return;
     K.on(root, {
-      sign: () => N.ui.ask({ title: 'Valider et transmettre au RVE ?', text: `Vous validez « ${cur.title} » au nom de l'Administration. Le dossier sera immédiatement transmis au RVE.`, submit: 'Valider et transmettre', icon: 'draw' }, () => {
-        const r = N.workflow.sign(cur.id, u); if (!r.ok) return r;
-        N.toast('Validation Administration enregistrée : dossier transmis au RVE.', 'success');
-        N.ui.updateBadges(); ctx.go('validation-finale', {});
+      accept: () => N.ui.ask({ title: 'Accepter ce dossier ?', text: cur.logistics && cur.logistics.needed ? `« ${cur.title} » sera transmis au Secrétariat Général pour la logistique.` : `« ${cur.title} » sera définitivement accepté et ses salles confirmées automatiquement.`, submit: 'Accepter', icon: 'check_circle' }, async () => {
+        const r = await N.workflow.decide(cur.id, u, { decision: 'approve', note: root.querySelector('#dnote').value }); if (!r.ok) return r;
+        N.toast(r.nouveau_statut === 'ACCEPTEE' ? 'Activité acceptée.' : 'Dossier transmis au Secrétariat Général.', 'success'); N.ui.updateBadges(); ctx.go('validation-finale', {});
       }),
-      revise: () => decide('revise', 'Révision demandée au club.'),
-      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le motif saisi sera transmis au club. Refus définitif.', submit: 'Refuser', danger: true }, () => { decide('refuse', 'Dossier refusé.'); }),
+      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le motif saisi sera transmis au club. Refus définitif.', submit: 'Refuser', danger: true }, async () => {
+        const r = await N.workflow.decide(cur.id, u, { decision: 'refuse', note: root.querySelector('#dnote').value }); if (!r.ok) return r;
+        N.toast('Dossier refusé.', 'success'); N.ui.updateBadges(); ctx.go('validation-finale', {});
+      }),
     });
   });
 
   /* ---------- salles-reservations ---------- */
   N.views.register('salles-reservations', (main, ctx) => {
-    const u = ctx.user;
+    const u = ctx.user, srv = N.store.serverMode, isAdm = u.wf === 'ADMINISTRATION';
     const day = /^\d{4}-\d{2}-\d{2}$/.test(ctx.params.d || '') ? ctx.params.d : N.dates.todayISO();
     const bks = N.bookings.list({ date: day });
     const rowsFor = (room) => { const b = bks.filter((x) => x.roomId === room.id).sort((a, c) => a.start.localeCompare(c.start)); return [`<strong>${e(room.name)}</strong><br><span class="text-label-sm">${room.capacity} places</span>`, b.length ? b.map((x) => { const r = x.requestId ? N.requests.get(x.requestId) : null; return `<div class="mb-1 px-2 py-1 border-2 border-light-outline rounded ${x.status === 'blocked' ? 'bg-light-error-container' : x.status === 'confirmed' ? 'bg-light-secondary-container' : 'bg-light-tertiary-container'}"><span class="font-label text-label-md">${e(x.start)}–${e(x.end)}</span> ${e(r ? r.title + ' · ' + K.clubName(r.clubId) : (x.reason || 'Bloqué'))} <span class="text-label-sm">(${x.status === 'blocked' ? 'bloqué' : x.status === 'confirmed' ? 'confirmé' : 'pré-réservé'})</span></div>`; }).join('') : '<span class="text-light-on-surface-variant">Libre toute la journée</span>']; };
-    const blocks = N.bookings.list({ status: 'blocked', from: N.dates.todayISO() }).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-    const root = K.mount(main, K.page('Salles & réservations', 'Occupation des salles par jour', `<div class="flex flex-wrap items-center gap-2">${K.btn('', 'data-act="prev" aria-label="Jour précédent"', 'sm', 'chevron_left')}<input type="date" data-day value="${day}" aria-label="Choisir le jour" class="${cls.input} w-auto">${K.btn('', 'data-act="next" aria-label="Jour suivant"', 'sm', 'chevron_right')}${K.btn('Aujourd\'hui', 'data-act="today"', 'sm')}${K.btn('Bloquer un créneau', 'data-act="block"', 'p', 'event_busy')}</div>`,
+    const pend = srv ? N.bookings.list({ status: 'preBooked' }).sort((a, c) => (a.date + a.start).localeCompare(c.date + c.start)) : [];
+    const pendHtml = srv ? `<section><h2 class="font-headline text-headline-sm mb-2">Demandes de salle en attente (${pend.length})</h2><p class="font-body text-label-sm mb-2">Les salles sont confirmées automatiquement à l’acceptation définitive ; ici l’Administration peut confirmer d’avance, affecter une autre salle, la suggérer ou refuser.</p>${K.table(['Activité', 'Salle', 'Date', 'Horaire', ''], pend.map((b, i) => { const r = N.requests.get(b.requestId); return [`<strong>${e(r ? r.title : b.requestId)}</strong><br><span class="text-label-sm">${e(r ? K.clubName(r.clubId) : '')}</span>`, e(K.roomName(b.roomId)), e(N.dates.short(b.date)), `${e(b.start)}–${e(b.end)}`, isAdm ? `<div class="flex flex-wrap gap-1">${K.btn('Confirmer', `data-act="rconfirm" data-i="${i}"`, 'sm', 'check')}${K.btn('Affecter', `data-act="rassign" data-i="${i}"`, 'sm', 'swap_horiz')}${K.btn('Suggérer', `data-act="rsuggest" data-i="${i}"`, 'sm', 'lightbulb')}${K.btn('Refuser', `data-act="rrefuse" data-i="${i}"`, 'sm', 'block')}</div>` : '—']; }), 'Aucune demande en attente.')}</section>` : '';
+    const blocks = srv ? [] : N.bookings.list({ status: 'blocked', from: N.dates.todayISO() }).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const root = K.mount(main, K.page('Salles & réservations', 'Occupation des salles par jour', `<div class="flex flex-wrap items-center gap-2">${K.btn('', 'data-act="prev" aria-label="Jour précédent"', 'sm', 'chevron_left')}<input type="date" data-day value="${day}" aria-label="Choisir le jour" class="${cls.input} w-auto">${K.btn('', 'data-act="next" aria-label="Jour suivant"', 'sm', 'chevron_right')}${K.btn('Aujourd\'hui', 'data-act="today"', 'sm')}${srv ? '' : K.btn('Bloquer un créneau', 'data-act="block"', 'p', 'event_busy')}</div>`,
       K.table(['Salle', `Réservations du ${N.dates.long(day)}`], N.rooms.list().map(rowsFor), '')
-      + `<section><h2 class="font-headline text-headline-sm mb-2">Créneaux bloqués à venir</h2>${K.table(['Salle', 'Date', 'Horaire', 'Motif', 'Créé par', ''], blocks.map((b) => [e(K.roomName(b.roomId)), e(N.dates.short(b.date)), `${e(b.start)}–${e(b.end)}`, e(b.reason), e((N.users.get(b.createdBy) || {}).name || '—'), K.btn('Débloquer', `data-act="unblock" data-id="${e(b.id)}"`, 'sm', 'lock_open')]), 'Aucun blocage à venir.')}</section>`
-      + `<section><div class="flex flex-wrap items-center justify-between gap-3 mb-2"><h2 class="font-headline text-headline-sm">Salles & équipements</h2>${K.btn('Ajouter une salle', 'data-act="room-new"', 'sm', 'add_business')}</div>${K.table(['Salle', 'Type', 'Capacité', 'Bâtiment', 'Équipements', 'Statut', ''], N.rooms.list().map((r) => [`<strong>${e(r.name)}</strong><br><span class="font-mono text-label-sm">${e(r.id)}</span>`, e(r.type), String(r.capacity), e(r.building || '—'), e(r.equipment || '—'), r.available === false ? '<span class="font-label text-label-md text-light-on-error-container">Indisponible</span>' : 'Disponible', K.btn('Modifier', `data-act="room-edit" data-id="${e(r.id)}"`, 'sm', 'edit')]), '')}</section>`));
+      + pendHtml + (srv ? '' : `<section><h2 class="font-headline text-headline-sm mb-2">Créneaux bloqués à venir</h2>${K.table(['Salle', 'Date', 'Horaire', 'Motif', 'Créé par', ''], blocks.map((b) => [e(K.roomName(b.roomId)), e(N.dates.short(b.date)), `${e(b.start)}–${e(b.end)}`, e(b.reason), e((N.users.get(b.createdBy) || {}).name || '—'), K.btn('Débloquer', `data-act="unblock" data-id="${e(b.id)}"`, 'sm', 'lock_open')]), 'Aucun blocage à venir.')}</section>`)
+      + `<section><div class="flex flex-wrap items-center justify-between gap-3 mb-2"><h2 class="font-headline text-headline-sm">Salles & équipements</h2>${srv && !isAdm ? '' : K.btn('Ajouter une salle', 'data-act="room-new"', 'sm', 'add_business')}</div>${K.table(['Salle', 'Type', 'Capacité', 'Bâtiment', 'Équipements', 'Statut', ''], N.rooms.list().map((r) => [`<strong>${e(r.name)}</strong><br><span class="font-mono text-label-sm">${e(r.id)}</span>`, e(r.type), String(r.capacity), e(r.building || '—'), e(r.equipment || '—'), r.available === false ? '<span class="font-label text-label-md text-light-on-error-container">Indisponible</span>' : 'Disponible', srv && !isAdm ? '' : K.btn('Modifier', `data-act="room-edit" data-id="${e(r.id)}"`, 'sm', 'edit')]), '')}</section>`));
     const roomFields = (r) => [
       { name: 'name', label: 'Nom', type: 'text', required: true, minlength: 2, maxlength: 60, value: r ? r.name : '', half: true },
       { name: 'type', label: 'Type', type: 'select', required: true, options: N.rooms.TYPES, half: true },
@@ -55,20 +56,28 @@
       { name: 'equipment', label: 'Équipements', type: 'textarea', maxlength: 300, value: r ? r.equipment : '' },
       { name: 'available', label: 'Salle disponible à la réservation', type: 'checkbox', checked: r ? r.available !== false : true }];
     const fixType = (dlg, r) => { const sel = document.querySelector('[data-n7sl-dialog] [name=type]'); if (sel) sel.value = r ? r.type : 'td'; return dlg; };
+    const roomAction = async (b, action, opts) => { const r = await N.api.rooms.decide(pend[Number(b.dataset.i)], action, opts); if (N.ui.report(r, 'Réservation mise à jour.')) { N.ui.updateBadges(); ctx.refresh(); } return r; };
+    const otherRooms = (b) => N.rooms.list().filter((x) => x.id !== b.roomId && x.available !== false).map((x) => ({ value: x.id, label: `${x.name} (${x.capacity} places)` }));
+    const pick = (title, b, action, label, confirm) => N.openDialog({ title, icon: 'swap_horiz', submitLabel: label, fields: [{ name: 'roomId', label: 'Autre salle', type: 'select', required: true, options: otherRooms(b) }].concat(action === 'suggerer' ? [{ name: 'message', label: 'Message au club (facultatif)', type: 'textarea', maxlength: 300 }] : [{ name: 'confirm', label: 'Confirmer la réservation dans la foulée', type: 'checkbox', checked: true }]),
+      async onSubmit(v) { const r = await N.api.rooms.decide(b, action, { roomId: v.roomId, message: v.message, confirm: !!v.confirm }); if (!r.ok) return { error: r.error }; N.toast('Réservation mise à jour.', 'success'); ctx.refresh(); } });
     K.on(root, {
+      rconfirm: (b) => roomAction(b, 'confirmer'),
+      rassign: (b) => pick('Affecter une autre salle', pend[Number(b.dataset.i)], 'affecter', 'Affecter'),
+      rsuggest: (b) => pick('Suggérer une autre salle', pend[Number(b.dataset.i)], 'suggerer', 'Suggérer'),
+      rrefuse: (b) => N.ui.ask({ title: 'Refuser cette salle ?', text: 'La demande de salle sera annulée.', submit: 'Refuser', danger: true }, () => roomAction(b, 'refuser')),
       'room-new': () => fixType(N.openDialog({ title: 'Ajouter une salle', icon: 'add_business', submitLabel: 'Ajouter', fields: roomFields(null),
-        onSubmit(v) { const r = N.rooms.create({ name: v.name, type: v.type, capacity: v.capacity, building: v.building, equipment: v.equipment, available: !!v.available }, u); if (!r.ok) return { error: r.error }; N.toast('Salle ajoutée.', 'success'); ctx.refresh(); } }), null),
+        async onSubmit(v) { const r = await N.rooms.create({ name: v.name, type: v.type, capacity: v.capacity, building: v.building, equipment: v.equipment, available: !!v.available }, u); if (!r.ok) return { error: r.error }; N.toast('Salle ajoutée.', 'success'); ctx.refresh(); } }), null),
       'room-edit': (b) => { const r0 = N.rooms.get(b.dataset.id); fixType(N.openDialog({ title: `Modifier ${r0.name}`, icon: 'edit', submitLabel: 'Enregistrer', fields: roomFields(r0),
-        onSubmit(v) { const r = N.rooms.update(r0.id, { name: v.name, type: v.type, capacity: v.capacity, building: v.building, equipment: v.equipment, available: !!v.available }, u); if (!r.ok) return { error: r.error }; N.toast('Salle mise à jour.', 'success'); ctx.refresh(); } }), r0); },
+        async onSubmit(v) { const r = await N.rooms.update(r0.id, { name: v.name, type: v.type, capacity: v.capacity, building: v.building, equipment: v.equipment, available: !!v.available }, u); if (!r.ok) return { error: r.error }; N.toast('Salle mise à jour.', 'success'); ctx.refresh(); } }), r0); },
       prev: () => ctx.go('salles-reservations', { d: N.dates.addDays(day, -1) }), next: () => ctx.go('salles-reservations', { d: N.dates.addDays(day, 1) }), today: () => ctx.go('salles-reservations', {}),
-      unblock: (b) => N.ui.ask({ title: 'Débloquer ce créneau ?', submit: 'Débloquer' }, () => { const r = N.bookings.unblock(b.dataset.id, u); if (r.ok) { N.toast('Créneau débloqué.', 'success'); ctx.refresh(); } return r; }),
+      unblock: (b) => N.ui.ask({ title: 'Débloquer ce créneau ?', submit: 'Débloquer' }, async () => { const r = await N.bookings.unblock(b.dataset.id, u); if (r.ok) { N.toast('Créneau débloqué.', 'success'); ctx.refresh(); } return r; }),
       block: () => N.openDialog({ title: 'Bloquer un créneau', icon: 'event_busy', submitLabel: 'Bloquer', fields: [
         { name: 'roomId', label: 'Salle', type: 'select', required: true, options: N.rooms.list().map((r) => ({ value: r.id, label: r.name })) },
         { name: 'date', label: 'Date', type: 'date', required: true, minToday: true, value: day < N.dates.todayISO() ? N.dates.todayISO() : day, half: true },
         { name: 'start', label: 'Début', type: 'time', required: true, half: true },
         { name: 'end', label: 'Fin', type: 'time', required: true, half: true, after: 'start', error: 'La fin doit être après le début.' },
         { name: 'reason', label: 'Motif', type: 'text', required: true, minlength: 5, maxlength: 120, placeholder: 'Ex : examens, maintenance…' }],
-      onSubmit(v) { const r = N.bookings.block({ roomId: v.roomId, date: v.date, start: v.start, end: v.end, reason: v.reason }, u); if (!r.ok) return { error: r.error }; N.toast('Créneau bloqué.', 'success'); ctx.refresh(); } }),
+      async onSubmit(v) { const r = await N.bookings.block({ roomId: v.roomId, date: v.date, start: v.start, end: v.end, reason: v.reason }, u); if (!r.ok) return { error: r.error }; N.toast('Créneau bloqué.', 'success'); ctx.refresh(); } }),
     });
     root.querySelector('[data-day]').addEventListener('change', (ev) => { if (ev.target.value) ctx.go('salles-reservations', { d: ev.target.value }); });
   });
@@ -83,7 +92,7 @@
     const view = () => doneList().filter((r) => (st.s === 'all' || r.status === st.s) && (!st.q || (r.title + K.clubName(r.clubId)).toLowerCase().includes(st.q)));
     const draw = () => { const v = view(); root.querySelector('[data-list]').innerHTML = K.table(['Date', 'Activité', 'Club', 'Salle', 'Participants', 'Budget', 'Statut', 'Autorisation'], v.map((r) => [e(N.dates.short(r.date)), `<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), e(K.where(r)), String(r.attendance), e(N.money(r.budget)), N.ui.statusBadge(r.status, true), authCell(r)]), 'Aucune activité.'); };
     draw();
-    root.addEventListener('click', (ev) => { const g = ev.target.closest('[data-gen]'); if (!g) return; const res = N.documents.generate(g.dataset.gen, 'autorisation', ctx.user); if (N.ui.report(res, 'Autorisation générée.')) draw(); });
+    root.addEventListener('click', async (ev) => { const g = ev.target.closest('[data-gen]'); if (!g) return; const res = await N.documents.generate(g.dataset.gen, 'autorisation', ctx.user); if (N.ui.report(res, 'Autorisation générée.')) draw(); });
     root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { st.s = b.dataset.tab; root.querySelectorAll('[data-tab]').forEach((t) => { const on = t === b; t.setAttribute('aria-selected', on); t.className = t.className.replace(/bg-light-secondary-container shadow-brutal-sm|bg-light-surface-container-lowest hover:bg-light-surface-container-low/, on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low'); }); draw(); }));
     root.querySelector('[data-q]').addEventListener('input', (ev) => { st.q = ev.target.value.trim().toLowerCase(); draw(); });
     const rows = () => view().map((r) => [N.dates.short(r.date), r.title, K.clubName(r.clubId), K.where(r), r.attendance, N.money(r.budget), N.requests.statusMeta(r.status).label]);
@@ -110,20 +119,21 @@
       pdf: () => arch.length ? N.export.pdf({ title: 'Rapport des bilans d\'activités', subtitle: `${g.archived} activités · ${part} participants · ${N.money(real)}`, filename: 'rapport-bilans', landscape: true, sections: [{ heading: 'Synthèse par club', columns: ['Club', 'Activités', 'Participants', 'Budget réel'], rows: per.map((x) => [x[0], x[1], x[2], N.money(x[3])]) }, { heading: 'Détail des bilans', columns: head, rows }] }) : N.toast('Aucun bilan à exporter.', 'error') });
   });
 
-  /* ---------- logistique-achats ---------- */
+  /* ---------- logistique-achats (SG) ---------- */
   N.views.register('logistique-achats', (main, ctx) => {
-    const u = ctx.user, isSg = u.role === 'sg';
+    const u = ctx.user, isSg = u.wf === 'SG' || (!N.store.serverMode && u.role === 'sg');
     const q = N.requests.list({ status: 'pending_logistics' });
     const withLog = N.requests.list({ status: ['validated', 'archived'] }).filter((r) => r.logistics && r.logistics.needed);
     const card = (r) => `<article class="${cls.card} flex flex-col gap-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="font-mono text-label-sm">#${e(r.id)}</span><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">${e(K.clubName(r.clubId))} · ${e(K.when(r))} · ${e(K.where(r))}</p></div>${N.ui.statusBadge(r.status)}</div>
       <p class="font-body text-body-md"><strong>Besoins :</strong> ${e(r.logistics.detail)} · <strong>Budget :</strong> ${e(N.money(r.budget))}${r.ade && r.ade.material ? ` · <strong>Matériel ADE :</strong> ${e(r.ade.material)}` : ''}</p>
-      ${isSg ? `<label class="font-label text-label-md flex flex-col gap-1">Observation (obligatoire pour demander des précisions)<textarea data-note="${e(r.id)}" rows="2" maxlength="600" class="${cls.input}"></textarea></label><div class="flex flex-wrap gap-2 justify-end">${K.btn('Demander des précisions', `data-act="revise" data-id="${e(r.id)}"`, 'd', 'edit_note')}${K.btn('Valider la logistique', `data-act="ok" data-id="${e(r.id)}"`, 'p', 'check_circle')}</div>` : '<p class="font-body text-label-sm text-light-on-surface-variant">Seul le Secrétariat Général valide la logistique.</p>'}</article>`;
-    const root = K.mount(main, K.page('Logistique & achats', 'Étape 5 · Besoins logistiques et achats (Secrétariat Général)', K.pill(`${q.length} en attente`),
+      ${isSg ? `<label class="font-label text-label-md flex flex-col gap-1">Motif (obligatoire pour un refus, 10 caractères minimum)<textarea data-note="${e(r.id)}" rows="2" maxlength="600" class="${cls.input}"></textarea></label><div class="flex flex-wrap gap-2 justify-end">${K.btn('Refuser', `data-act="refuse" data-id="${e(r.id)}"`, 'd', 'block')}${K.btn('Valider la logistique', `data-act="ok" data-id="${e(r.id)}"`, 'p', 'check_circle')}</div>` : '<p class="font-body text-label-sm text-light-on-surface-variant">Seul le Secrétariat Général valide la logistique.</p>'}</article>`;
+    const root = K.mount(main, K.page('Logistique & achats', 'Dernière étape (si logistique requise) · Secrétariat Général', K.pill(`${q.length} en attente`),
       `<section class="flex flex-col gap-4">${q.length ? q.map(card).join('') : N.ui.emptyState('Aucun dossier en attente de validation logistique.', 'inventory_2')}</section>`
       + `<section><h2 class="font-headline text-headline-sm mb-2">Dossiers avec besoins logistiques déjà traités</h2>${K.table(['Activité', 'Club', 'Date', 'Besoins', 'Statut'], withLog.map((r) => [`<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), e(N.dates.short(r.date)), e(r.logistics.detail), N.ui.statusBadge(r.status, true)]), 'Aucun.')}</section>`));
+    const noteOf = (b) => (root.querySelector(`[data-note="${b.dataset.id}"]`) || {}).value || '';
     K.on(root, {
-      ok: (b) => { const r = N.workflow.decide(b.dataset.id, u, { decision: 'approve', note: (root.querySelector(`[data-note="${b.dataset.id}"]`) || {}).value || '' }); if (N.ui.report(r, 'Logistique validée : activité définitivement validée.')) { N.ui.updateBadges(); ctx.refresh(); } },
-      revise: (b) => { const r = N.workflow.decide(b.dataset.id, u, { decision: 'revise', note: root.querySelector(`[data-note="${b.dataset.id}"]`).value }); if (N.ui.report(r, 'Précisions demandées au club.')) { N.ui.updateBadges(); ctx.refresh(); } },
+      ok: async (b) => { const r = await N.workflow.decide(b.dataset.id, u, { decision: 'approve', note: noteOf(b) }); if (N.ui.report(r, 'Logistique validée : activité acceptée.')) { N.ui.updateBadges(); ctx.refresh(); } },
+      refuse: async (b) => { const r = await N.workflow.decide(b.dataset.id, u, { decision: 'refuse', note: noteOf(b) }); if (N.ui.report(r, 'Dossier refusé.')) { N.ui.updateBadges(); ctx.refresh(); } },
     });
   });
 

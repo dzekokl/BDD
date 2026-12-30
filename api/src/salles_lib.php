@@ -10,6 +10,12 @@ function corps_poste(): array {
     return is_array($d) ? $d : [];
 }
 
+// Trace une action de gestion dans Journal_audit
+function journaliser(array $u, string $action, string $cible, string $detail = ''): void {
+    db()->prepare('INSERT INTO Journal_audit (date_evenement, id_personne, action, cible, detail) VALUES (NOW(), ?, ?, ?, ?)')
+        ->execute([(int)$u['id_personne'], $action, $cible, mb_substr($detail, 0, 255)]);
+}
+
 // L'activité est-elle organisée par un club que la personne préside ?
 function dirige_activite(array $u, int $idActivite): bool {
     $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = ?');
@@ -46,4 +52,14 @@ function reservations(array $f = []): array {
     $st = db()->prepare($sql . ' ORDER BY r.date_reservation, r.heure_debut_res');
     $st->execute($p);
     return $st->fetchAll();
+}
+
+
+/** Un créneau bloqué par l'Administration recouvre-t-il [de, a[ ? Renvoie son motif, sinon null. */
+function salle_bloquee(PDO $pdo, int $salle, string $date, string $de, string $a): ?string
+{
+    $st = $pdo->prepare('SELECT motif FROM Creneau_bloque WHERE id_salle = ? AND date_blocage = ? AND heure_debut < ? AND heure_fin > ? LIMIT 1');
+    $st->execute([$salle, $date, $a, $de]);
+    $m = $st->fetchColumn();
+    return $m === false ? null : (string)$m;
 }

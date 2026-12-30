@@ -2,9 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Tests automatisés du workflow :
- * Président/Vice -> Parrain (1 club/parrain) -> ADE (génère fiche) -> Administration (reçoit & valide) -> RVE (décision finale si toutes phases valides).
- * Exécution : php api/tests/test_workflow.php
+ * Tests automatisés du circuit de validation :
+ *   Club -> Parrain(s) -> ADE -> Administration -> SG (seulement si logistique requise) -> ACCEPTEE
+ *   ADE (événement propre) -> Administration -> SG (si logistique) -> ACCEPTEE
+ * Le RVE ne décide pas dans le circuit. Les salles sont confirmées à l'acceptation finale.
+ * Exécution : php api/tests/test_workflow.php   (base fraîchement importée depuis api/sql/schema.sql)
  */
 
 require_once __DIR__ . '/../src/workflow.php';
@@ -19,117 +21,176 @@ function assert_true(bool $cond, string $label): void
     }
 }
 
-$president = 1;
-$parrain1  = 3;
-$parrain2  = 4;
-$ade       = 6;
-$rve       = 7;
-$admin     = 8;
+function personne(string $email): int
+{
+    $st = db()->prepare('SELECT id_personne FROM Personne WHERE email = ?');
+    $st->execute([$email . '@enset-media.ac.ma']);
+    return (int)$st->fetchColumn();
+}
+function parrainDuClub(int $idClub): int
+{
+    $st = db()->prepare('SELECT pa.id_personne FROM Parrainer pr JOIN Parrain pa ON pa.id_parrain = pr.id_parrain
+                         WHERE pr.id_club = ? AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE()) LIMIT 1');
+    $st->execute([$idClub]);
+    return (int)$st->fetchColumn();
+}
+function statut(int $id): string
+{
+    $st = db()->prepare('SELECT statut FROM Activite WHERE id_activite = ?');
+    $st->execute([$id]);
+    return (string)$st->fetchColumn();
+}
+function statutsSalles(int $id): array
+{
+    $st = db()->prepare('SELECT statut_reservation FROM Reserver WHERE id_activite = ? ORDER BY id_salle');
+    $st->execute([$id]);
+    return array_column($st->fetchAll(), 'statut_reservation');
+}
+function jour(int $n): string
+{
+    return date('Y-m-d', strtotime("+{$n} days"));
+}
+function activiteClub(string $titre, array $clubs, array $salles, int $dans, bool $logi, int $president, string $hd = '09:00:00', string $hf = '12:00:00'): int
+{
+    $r = creerActivite([
+        'titre' => $titre, 'type' => 'Atelier', 'description' => 'Activité de test du circuit de validation.',
+        'date_debut' => jour($dans), 'date_fin' => jour($dans), 'heure_debut' => $hd, 'heure_fin' => $hf,
+        'budget_prevu' => 1000, 'clubs' => $clubs, 'id_club_initiateur' => $clubs[0], 'salles' => $salles,
+        'logistique_requise' => $logi ? 1 : 0, 'logistique_detail' => $logi ? 'Sonorisation' : null,
+    ], $president);
+    assert_true($r['ok'] === true, "Création « {$titre} »");
+    return (int)$r['id_activite'];
+}
 
-echo "=== Scénario 1 : Activité à 2 clubs, un parrain refuse -> REFUSEE_PARRAIN ===\n";
-$res1 = creerActivite([
-    'titre'              => 'Hackathon IA & Robotique (Test S1)',
-    'type'               => 'Compétition',
-    'description'        => 'Co-organisation CRENSET + CIIA',
-    'date_debut'         => '2026-05-10',
-    'date_fin'           => '2026-05-10',
-    'heure_debut'        => '09:00:00',
-    'heure_fin'          => '18:00:00',
-    'budget_prevu'       => 5000,
-    'clubs'              => [1, 2],
-    'id_club_initiateur' => 1,
-    'salles'             => [1],
-], $president);
-assert_true($res1['ok'] === true, 'Création activité S1 réussie');
-$idA1 = (int)$res1['id_activite'];
+$president = personne('y.bennani');
+$ade = personne('ade');
+$admin = personne('admin');
+$sg = personne('sg');
+$rve = personne('rve');
+$parrain1 = parrainDuClub(1);
+$parrain2 = parrainDuClub(2);
+assert_true($president && $ade && $admin && $sg && $rve && $parrain1 && $parrain2, 'Comptes de démonstration trouvés');
 
-$rNoMotif = changerStatut($idA1, $parrain1, 'REFUSE', '', 1);
-assert_true($rNoMotif['ok'] === false, 'Refus sans motif rejeté côté serveur');
+echo "\n=== S1 : un parrain refuse -> REFUSEE_PARRAIN ===\n";
+$a1 = activiteClub('S1 refus parrain', [1, 2], [2], 60, false, $president);
+assert_true(changerStatut($a1, $parrain1, 'REFUSE', '', 1)['ok'] === false, 'Refus sans motif rejeté');
+assert_true(changerStatut($a1, $parrain1, 'ACCEPTE', null, 1)['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', 'Parrain 1 accepte -> attend le parrain 2');
+assert_true(changerStatut($a1, $parrain2, 'REFUSE', 'Période d\'examens.', 2)['nouveau_statut'] === 'REFUSEE_PARRAIN', 'Parrain 2 refuse -> REFUSEE_PARRAIN');
 
-$rP1 = changerStatut($idA1, $parrain1, 'ACCEPTE', null, 1);
-assert_true($rP1['ok'] === true && $rP1['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', 'Parrain 1 accepte -> reste EN_ATTENTE_PARRAINS');
+echo "\n=== S2 : sans logistique : Parrains -> ADE -> Administration -> ACCEPTEE (SG et RVE hors circuit) ===\n";
+$a2 = activiteClub('S2 sans logistique', [1, 2], [2], 61, false, $president);
+changerStatut($a2, $parrain1, 'ACCEPTE', null, 1);
+assert_true(changerStatut($a2, $parrain2, 'ACCEPTE', null, 2)['nouveau_statut'] === 'EN_ATTENTE_ADE', 'Deux parrains -> EN_ATTENTE_ADE');
+assert_true(changerStatut($a2, $admin, 'ACCEPTE')['ok'] === false, 'L\'Administration ne peut pas agir à l\'étape ADE');
+assert_true(changerStatut($a2, $rve, 'ACCEPTE')['ok'] === false, 'Le RVE ne peut pas agir à l\'étape ADE');
+$r = changerStatut($a2, $ade, 'ACCEPTE');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'EN_ATTENTE_ADMINISTRATION' && !empty($r['document']), 'ADE accepte -> fiche générée, EN_ATTENTE_ADMINISTRATION');
+assert_true(statutsSalles($a2) === ['EN_ATTENTE'], 'L\'ADE ne confirme pas la salle (reste EN_ATTENTE)');
+assert_true(changerStatut($a2, $ade, 'ACCEPTE')['ok'] === false, 'L\'ADE ne peut pas décider à l\'étape Administration');
+assert_true(changerStatut($a2, $sg, 'ACCEPTE')['ok'] === false, 'Le SG ne peut pas agir à l\'étape Administration');
+$r = changerStatut($a2, $admin, 'ACCEPTE');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'ACCEPTEE', 'Administration accepte, sans logistique -> ACCEPTEE directement');
+assert_true(statutsSalles($a2) === ['CONFIRMEE'], 'Salle confirmée automatiquement à l\'acceptation finale');
 
-$rP2 = changerStatut($idA1, $parrain2, 'REFUSE', 'Période d\'examens incompatible.', 2);
-assert_true($rP2['ok'] === true && $rP2['nouveau_statut'] === 'REFUSEE_PARRAIN', 'Parrain 2 refuse -> REFUSEE_PARRAIN');
+function nbNotifs(int $personne, int $activite): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM Notification WHERE id_personne = ? AND id_activite = ?');
+    $st->execute([$personne, $activite]);
+    return (int)$st->fetchColumn();
+}
+assert_true(nbNotifs($parrain1, $a2) >= 1 && nbNotifs($ade, $a2) >= 1 && nbNotifs($admin, $a2) >= 1, 'Chaque acteur suivant est notifié (parrain, ADE, Administration)');
+assert_true(nbNotifs($president, $a2) >= 3, 'Le président du club est tenu informé à chaque étape');
+assert_true(nbNotifs($sg, $a2) === 0, 'Le SG n\'est pas notifié sans logistique');
 
-echo "\n=== Scénario 2 : 2 parrains OK -> ADE génère la fiche -> EN_ATTENTE_ADMINISTRATION -> Administration valide -> EN_ATTENTE_RVE -> RVE confirme ACCEPTEE ===\n";
-$res2 = creerActivite([
-    'titre'              => 'Forum Entreprises ENSET (Test S2)',
-    'type'               => 'Forum',
-    'description'        => 'Co-organisation CRENSET + CIIA',
-    'date_debut'         => '2026-06-15',
-    'date_fin'           => '2026-06-15',
-    'heure_debut'        => '09:00:00',
-    'heure_fin'          => '17:00:00',
-    'budget_prevu'       => 8000,
-    'clubs'              => [1, 2],
-    'id_club_initiateur' => 1,
-    'salles'             => [2],
-], $president);
-assert_true($res2['ok'] === true, 'Création activité S2 réussie');
-$idA2 = (int)$res2['id_activite'];
+echo "\n=== S3 : avec logistique : Administration -> SG -> ACCEPTEE ===\n";
+$a3 = activiteClub('S3 avec logistique', [1], [3], 62, true, $president);
+changerStatut($a3, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a3, $ade, 'ACCEPTE');
+$r = changerStatut($a3, $admin, 'ACCEPTE');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'EN_ATTENTE_SG', 'Administration accepte, logistique requise -> EN_ATTENTE_SG');
+assert_true(statutsSalles($a3) === ['EN_ATTENTE'], 'Salle toujours en attente avant le visa SG');
+assert_true(changerStatut($a3, $admin, 'ACCEPTE')['ok'] === false, 'L\'Administration ne peut pas décider à la place du SG');
+assert_true(changerStatut($a3, $sg, 'REFUSE', '')['ok'] === false, 'Refus SG sans motif rejeté');
+$r = changerStatut($a3, $sg, 'ACCEPTE');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'ACCEPTEE', 'SG vise -> ACCEPTEE');
+assert_true(statutsSalles($a3) === ['CONFIRMEE'], 'Salle confirmée après le visa SG');
 
-$okP1 = changerStatut($idA2, $parrain1, 'ACCEPTE', null, 1);
-assert_true($okP1['ok'] === true && $okP1['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', '1er parrain accepte -> toujours EN_ATTENTE_PARRAINS');
+echo "\n=== S4 : refus SG et refus Administration annulent les salles ===\n";
+$a4 = activiteClub('S4 refus SG', [1], [4], 63, true, $president);
+changerStatut($a4, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a4, $ade, 'ACCEPTE');
+changerStatut($a4, $admin, 'ACCEPTE');
+$r = changerStatut($a4, $sg, 'REFUSE', 'Moyens logistiques indisponibles.');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'REFUSEE_SG' && statutsSalles($a4) === ['ANNULEE'], 'SG refuse -> REFUSEE_SG, salle annulée');
+$a5 = activiteClub('S4 refus administration', [1], [5], 64, false, $president);
+changerStatut($a5, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a5, $ade, 'ACCEPTE');
+$r = changerStatut($a5, $admin, 'REFUSE', 'Dossier incomplet.');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'REFUSEE_ADMINISTRATION' && statutsSalles($a5) === ['ANNULEE'], 'Administration refuse -> salle annulée');
 
-$okP2 = changerStatut($idA2, $parrain2, 'ACCEPTE', null, 2);
-assert_true($okP2['ok'] === true && $okP2['nouveau_statut'] === 'EN_ATTENTE_ADE', '2e parrain accepte -> EN_ATTENTE_ADE');
+echo "\n=== S5 : conflit de salle à l'acceptation finale ===\n";
+$a6 = activiteClub('S5 occupe la salle', [1], [1], 65, false, $president, '09:00:00', '12:00:00');
+changerStatut($a6, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a6, $ade, 'ACCEPTE');
+assert_true(changerStatut($a6, $admin, 'ACCEPTE')['nouveau_statut'] === 'ACCEPTEE', 'Première activité acceptée, salle 1 confirmée');
+$a7 = activiteClub('S5 meme salle', [1], [1], 65, false, $president, '10:00:00', '11:00:00');
+changerStatut($a7, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a7, $ade, 'ACCEPTE');
+$r = changerStatut($a7, $admin, 'ACCEPTE');
+assert_true($r['ok'] === false && str_contains($r['error'], 'Conflit'), 'Conflit de salle : l\'acceptation finale est bloquée');
+assert_true(statut($a7) === 'EN_ATTENTE_ADMINISTRATION', 'Le statut reste EN_ATTENTE_ADMINISTRATION (transaction annulée)');
 
-$badRole = changerStatut($idA2, $rve, 'ACCEPTE');
-assert_true($badRole['ok'] === false, 'Tentative RVE à l\'étape ADE refusée');
+echo "\n=== S6 : événement organisé par l'ADE ===\n";
+$r = creerActivite([
+    'titre' => 'S6 événement ADE', 'type' => 'Journée', 'description' => 'Événement organisé par le bureau de l\'ADE.',
+    'date_debut' => jour(70), 'date_fin' => jour(70), 'heure_debut' => '09:00:00', 'heure_fin' => '16:00:00',
+    'budget_prevu' => 2000, 'salles' => [4], 'logistique_requise' => 0,
+], $ade);
+assert_true($r['ok'] && $r['statut'] === 'EN_ATTENTE_ADMINISTRATION' && !empty($r['document']), 'ADE crée un événement -> directement EN_ATTENTE_ADMINISTRATION avec fiche');
+$e1 = (int)$r['id_activite'];
+$st = db()->prepare('SELECT organisateur_type, id_etudiant_createur, id_personnel_createur FROM Activite WHERE id_activite = ?');
+$st->execute([$e1]);
+$row = $st->fetch();
+assert_true($row['organisateur_type'] === 'ADE' && $row['id_etudiant_createur'] === null && (int)$row['id_personnel_createur'] === 1, 'Événement marqué ADE, sans étudiant créateur');
+$n = db()->prepare('SELECT COUNT(*) FROM Organiser WHERE id_activite = ?');
+$n->execute([$e1]);
+assert_true((int)$n->fetchColumn() === 0, 'Aucun club ni parrain pour un événement ADE');
+assert_true(changerStatut($e1, $ade, 'ACCEPTE')['ok'] === false, 'L\'ADE ne valide pas son propre événement');
+$r = changerStatut($e1, $admin, 'ACCEPTE');
+assert_true($r['ok'] && $r['nouveau_statut'] === 'ACCEPTEE' && statutsSalles($e1) === ['CONFIRMEE'], 'Administration accepte -> ACCEPTEE, salle confirmée');
 
-$okAde = changerStatut($idA2, $ade, 'ACCEPTE');
-assert_true($okAde['ok'] === true && $okAde['nouveau_statut'] === 'EN_ATTENTE_ADMINISTRATION' && !empty($okAde['document']), 'ADE accepte -> document généré et EN_ATTENTE_ADMINISTRATION');
+$r = creerActivite([
+    'titre' => 'S6 événement ADE logistique', 'type' => 'Gala', 'description' => 'Gala organisé par l\'ADE.',
+    'date_debut' => jour(71), 'date_fin' => jour(71), 'heure_debut' => '18:00:00', 'heure_fin' => '22:00:00',
+    'budget_prevu' => 9000, 'salles' => [4], 'logistique_requise' => 1, 'logistique_detail' => 'Traiteur et sécurité',
+], $ade);
+$e2 = (int)$r['id_activite'];
+assert_true(changerStatut($e2, $admin, 'ACCEPTE')['nouveau_statut'] === 'EN_ATTENTE_SG', 'Événement ADE avec logistique -> EN_ATTENTE_SG');
+assert_true(changerStatut($e2, $sg, 'ACCEPTE')['nouveau_statut'] === 'ACCEPTEE', 'SG vise l\'événement ADE -> ACCEPTEE');
+assert_true(creerActivite(['titre' => 'x', 'type' => 'x', 'date_debut' => jour(80)], $admin)['ok'] === false, 'L\'Administration ne peut pas créer d\'activité');
 
-$badRveAtAdmin = changerStatut($idA2, $rve, 'ACCEPTE');
-assert_true($badRveAtAdmin['ok'] === false, 'Tentative RVE avant validation Administration refusée');
+echo "\n=== S6b : plafond de l'enveloppe de subvention ADE ===\n";
+$a9 = activiteClub('S6b subvention', [1, 2], [], 75, false, $president);
+changerStatut($a9, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a9, $parrain2, 'ACCEPTE', null, 2);
+$r = changerStatut($a9, $ade, 'ACCEPTE', null, null, ['subvention' => 99999999, 'materiel' => '']);
+assert_true($r['ok'] === false && statut($a9) === 'EN_ATTENTE_ADE', 'Subvention au-dessus de l\'enveloppe refusée, statut inchangé');
+$r = changerStatut($a9, $ade, 'ACCEPTE', null, null, ['subvention' => 500, 'materiel' => 'Tables']);
+assert_true($r['ok'] && statut($a9) === 'EN_ATTENTE_ADMINISTRATION', 'Subvention dans l\'enveloppe acceptée');
+$q = db()->prepare('SELECT subvention_accordee, materiel_ade FROM Activite WHERE id_activite = ?'); $q->execute([$a9]);
+$row = $q->fetch();
+assert_true((float)$row['subvention_accordee'] === 500.0 && $row['materiel_ade'] === 'Tables', 'Subvention et matériel enregistrés');
 
-$badAdminNoDoc = changerStatut($idA2, $admin, 'ACCEPTE');
-assert_true($badAdminNoDoc['ok'] === false, 'Administration ne peut pas accepter sans avoir reçu le document (demande reste en attente)');
+echo "\n=== S7 : ce que chaque rôle voit ===\n";
+$ids = static fn(int $p): array => array_map(static fn($a) => (int)$a['id_activite'], listerActivitesPourActeur(load_actor_by_personne_id($p)));
+$a8 = activiteClub('S7 en attente SG', [1], [], 66, true, $president);
+changerStatut($a8, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($a8, $ade, 'ACCEPTE');
+changerStatut($a8, $admin, 'ACCEPTE');
+assert_true(in_array($a8, $ids($sg), true), 'Le SG voit l\'activité en attente de son visa');
+assert_true(!in_array($a1, $ids($sg), true) && !in_array($a2, $ids($sg), true), 'Le SG ne voit pas les activités sans logistique');
+assert_true(in_array($a8, $ids($admin), true) && in_array($e1, $ids($admin), true), 'L\'Administration suit toutes les activités passées par elle');
+assert_true(in_array($e1, $ids($ade), true), 'L\'ADE voit ses propres événements');
+assert_true(in_array($a1, $ids($rve), true) && in_array($a8, $ids($rve), true), 'Le RVE consulte le registre complet');
 
-$stStatutAttente = db()->prepare("SELECT statut FROM Activite WHERE id_activite = :a");
-$stStatutAttente->execute([':a' => $idA2]);
-assert_true($stStatutAttente->fetch()['statut'] === 'EN_ATTENTE_ADMINISTRATION', 'Statut reste EN_ATTENTE_ADMINISTRATION tant que document non reçu');
-
-$recDoc = enregistrerReceptionPapier($idA2, $admin, true);
-assert_true($recDoc['ok'] === true && (int)$recDoc['recu_papier'] === 1, 'Administration confirme la réception du document ADE');
-
-$okAdmin = changerStatut($idA2, $admin, 'ACCEPTE');
-assert_true($okAdmin['ok'] === true && $okAdmin['nouveau_statut'] === 'EN_ATTENTE_RVE', 'Administration valide après réception du document -> EN_ATTENTE_RVE');
-
-// Vérifier que Document a bien enregistré la réception par Administration
-$stDocCheck = db()->prepare("SELECT recu_papier, id_personnel_recepteur FROM Document WHERE id_activite = :a AND type = 'FICHE_ACTIVITE'");
-$stDocCheck->execute([':a' => $idA2]);
-$docRow = $stDocCheck->fetch();
-assert_true($docRow && (int)$docRow['recu_papier'] === 1 && (int)$docRow['id_personnel_recepteur'] === 3, 'Document marqué reçu par Administration');
-
-$okRve = changerStatut($idA2, $rve, 'ACCEPTE');
-assert_true($okRve['ok'] === true && $okRve['nouveau_statut'] === 'ACCEPTEE', 'RVE accepte (toutes phases précédentes valides) -> ACCEPTEE (point final)');
-
-echo "\n=== Scénario 3 : Refus par Administration -> REFUSEE_ADMINISTRATION et salle annulée ===\n";
-$res3 = creerActivite([
-    'titre'              => 'Atelier Sécurité (Test S3)',
-    'type'               => 'Atelier',
-    'description'        => 'Atelier CRENSET',
-    'date_debut'         => '2026-07-01',
-    'date_fin'           => '2026-07-01',
-    'heure_debut'        => '10:00:00',
-    'heure_fin'          => '12:00:00',
-    'budget_prevu'       => 1000,
-    'clubs'              => [1],
-    'id_club_initiateur' => 1,
-    'salles'             => [3],
-], $president);
-assert_true($res3['ok'] === true, 'Création activité S3 réussie');
-$idA3 = (int)$res3['id_activite'];
-assert_true(changerStatut($idA3, $parrain1, 'ACCEPTE', null, 1)['nouveau_statut'] === 'EN_ATTENTE_ADE', 'Parrain 1 accepte S3');
-assert_true(changerStatut($idA3, $ade, 'ACCEPTE')['nouveau_statut'] === 'EN_ATTENTE_ADMINISTRATION', 'ADE accepte S3 -> EN_ATTENTE_ADMINISTRATION');
-$refAdmin = changerStatut($idA3, $admin, 'REFUSE', 'Dossier administratif incomplet.');
-assert_true($refAdmin['ok'] === true && $refAdmin['nouveau_statut'] === 'REFUSEE_ADMINISTRATION', 'Administration refuse S3 -> REFUSEE_ADMINISTRATION');
-
-$stResCheck = db()->prepare("SELECT statut_reservation FROM Reserver WHERE id_activite = :a");
-$stResCheck->execute([':a' => $idA3]);
-$resRow = $stResCheck->fetch();
-assert_true($resRow && $resRow['statut_reservation'] === 'ANNULEE', 'Réservation de salle annulée suite au refus Administration');
-
-echo "\nTous les tests du workflow (avec entité Administration) ont réussi !\n";
+echo "\nTous les tests du workflow ont réussi !\n";

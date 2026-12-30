@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 
@@ -11,8 +12,15 @@ const WORKFLOW_EXPECTED_STATUS = [
     'AVIS_PARRAIN'              => 'EN_ATTENTE_PARRAINS',
     'VERIF_ADE'                 => 'EN_ATTENTE_ADE',
     'VALIDATION_ADMINISTRATION' => 'EN_ATTENTE_ADMINISTRATION',
-    'DECISION_RVE'              => 'EN_ATTENTE_RVE',
+    'VISA_SG'                   => 'EN_ATTENTE_SG',
 ];
+
+/** Attribue la référence ACT-AAAA-NNN d'une activité (si absente). */
+function assurerReference(PDO $pdo, int $idActivite): void
+{
+    $pdo->prepare("UPDATE Activite SET reference = CONCAT('ACT-', YEAR(CURDATE()), '-', LPAD(id_activite, 3, '0'))
+                    WHERE id_activite = :id AND reference IS NULL")->execute([':id' => $idActivite]);
+}
 
 function resolve_actor(array|int $acteur): array
 {
@@ -41,12 +49,25 @@ function get_etape_by_code(PDO $pdo, string $codeEtape): array
 }
 
 /**
- * Vérifie que toutes les phases précédentes (CREATION, AVIS_PARRAIN pour tous les clubs,
- * VERIF_ADE avec document généré, VALIDATION_ADMINISTRATION) ont été validées.
+ * Vérifie que toutes les phases du circuit applicable ont été validées avant l'acceptation finale :
+ *  - activité de club : CREATION, AVIS_PARRAIN (tous les clubs), VERIF_ADE, VALIDATION_ADMINISTRATION ;
+ *  - activité ADE : CREATION, VALIDATION_ADMINISTRATION (ni parrain ni vérification ADE) ;
+ *  - dans les deux cas, VISA_SG si la logistique est requise.
  */
 function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
 {
-    $requiredSingleSteps = ['CREATION', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION'];
+    $stA = $pdo->prepare('SELECT organisateur_type, logistique_requise FROM Activite WHERE id_activite = :a');
+    $stA->execute([':a' => $idActivite]);
+    $act = $stA->fetch();
+    if (!$act) {
+        throw new RuntimeException('Activité introuvable.');
+    }
+    $estAde = $act['organisateur_type'] === 'ADE';
+
+    $required = $estAde ? ['CREATION', 'VALIDATION_ADMINISTRATION'] : ['CREATION', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION'];
+    if ((int)$act['logistique_requise'] === 1) {
+        $required[] = 'VISA_SG';
+    }
     $stStep = $pdo->prepare(
         "SELECT 1
            FROM Validation v
@@ -56,34 +77,44 @@ function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
             AND v.decision = 'ACCEPTE'
           LIMIT 1"
     );
-    foreach ($requiredSingleSteps as $stepCode) {
+    foreach ($required as $stepCode) {
+        // L'étape en cours de décision est enregistrée juste après : on ne la contrôle pas ici.
+        if ($stepCode === 'VALIDATION_ADMINISTRATION' || $stepCode === 'VISA_SG') {
+            $stCur = $pdo->prepare('SELECT e.code_etape FROM Activite a JOIN Etape e ON e.id_etape = a.id_etape_courante WHERE a.id_activite = :a');
+            $stCur->execute([':a' => $idActivite]);
+            if ($stCur->fetchColumn() === $stepCode) {
+                continue;
+            }
+        }
         $stStep->execute([':a' => $idActivite, ':c' => $stepCode]);
         if (!$stStep->fetch()) {
             throw new RuntimeException(
-                "Toutes les phases précédentes doivent être validées avant l'acceptation finale du RVE (phase manquante : {$stepCode})."
+                "Toutes les phases précédentes doivent être validées avant l'acceptation finale (phase manquante : {$stepCode})."
             );
         }
     }
 
-    $stClubs = $pdo->prepare('SELECT COUNT(*) AS n FROM Organiser WHERE id_activite = :a');
-    $stClubs->execute([':a' => $idActivite]);
-    $totalClubs = (int)$stClubs->fetch()['n'];
+    if (!$estAde) {
+        $stClubs = $pdo->prepare('SELECT COUNT(*) AS n FROM Organiser WHERE id_activite = :a');
+        $stClubs->execute([':a' => $idActivite]);
+        $totalClubs = (int)$stClubs->fetch()['n'];
 
-    $stParrains = $pdo->prepare(
-        "SELECT COUNT(DISTINCT v.id_club) AS n
-           FROM Validation v
-           JOIN Etape e ON e.id_etape = v.id_etape
-          WHERE v.id_activite = :a
-            AND e.code_etape = 'AVIS_PARRAIN'
-            AND v.decision = 'ACCEPTE'"
-    );
-    $stParrains->execute([':a' => $idActivite]);
-    $parrainsOk = (int)$stParrains->fetch()['n'];
-
-    if ($totalClubs === 0 || $parrainsOk < $totalClubs) {
-        throw new RuntimeException(
-            'Toutes les phases précédentes doivent être validées : avis des parrains incomplet.'
+        $stParrains = $pdo->prepare(
+            "SELECT COUNT(DISTINCT v.id_club) AS n
+               FROM Validation v
+               JOIN Etape e ON e.id_etape = v.id_etape
+              WHERE v.id_activite = :a
+                AND e.code_etape = 'AVIS_PARRAIN'
+                AND v.decision = 'ACCEPTE'"
         );
+        $stParrains->execute([':a' => $idActivite]);
+        $parrainsOk = (int)$stParrains->fetch()['n'];
+
+        if ($totalClubs === 0 || $parrainsOk < $totalClubs) {
+            throw new RuntimeException(
+                'Toutes les phases précédentes doivent être validées : avis des parrains incomplet.'
+            );
+        }
     }
 
     $stDoc = $pdo->prepare(
@@ -92,9 +123,97 @@ function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
     $stDoc->execute([':a' => $idActivite]);
     if (!$stDoc->fetch()) {
         throw new RuntimeException(
-            'Toutes les phases précédentes doivent être validées : document ADE manquant.'
+            'Toutes les phases précédentes doivent être validées : fiche d\'activité manquante.'
         );
     }
+}
+
+/** Budget ADE couvrant la date de l'activité (null si aucun). */
+function budgetPourDate(PDO $pdo, string $date): ?array
+{
+    $st = $pdo->prepare('SELECT * FROM Budget_ADE WHERE date_debut <= :d1 AND date_fin >= :d2 LIMIT 1');
+    $st->execute([':d1' => $date, ':d2' => $date]);
+    return $st->fetch() ?: null;
+}
+
+/** Montant déjà engagé (subventions accordées aux activités encore dans le circuit ou acceptées) sur une période. */
+function subventionsEngagees(PDO $pdo, string $du, string $au, int $sauf = 0): float
+{
+    $st = $pdo->prepare(
+        "SELECT COALESCE(SUM(subvention_accordee), 0) FROM Activite
+          WHERE date_debut BETWEEN :du AND :au AND id_activite <> :x
+            AND statut IN ('EN_ATTENTE_ADMINISTRATION', 'EN_ATTENTE_SG', 'ACCEPTEE', 'CLOTUREE')"
+    );
+    $st->execute([':du' => $du, ':au' => $au, ':x' => $sauf]);
+    return (float)$st->fetchColumn();
+}
+
+function verifierEnveloppeSubvention(PDO $pdo, array $activite, float $subvention): void
+{
+    if ($subvention <= 0) return;
+    $b = budgetPourDate($pdo, (string)$activite['date_debut']);
+    if (!$b) return;
+    $reste = (float)$b['montant'] - subventionsEngagees($pdo, $b['date_debut'], $b['date_fin'], (int)$activite['id_activite']);
+    if ($subvention > $reste + 0.001) {
+        throw new RuntimeException(sprintf('La subvention dépasse l\'enveloppe disponible (%s MAD restants).', number_format($reste, 2, ',', ' ')));
+    }
+}
+
+/**
+ * Confirme les réservations de salle encore en attente d'une activité acceptée.
+ * Échoue (et annule donc la décision) si une salle est indisponible ou déjà prise par une autre
+ * activité approuvée : l'Administration doit alors affecter une autre salle (decider_reservation.php).
+ */
+function confirmerReservationsActivite(PDO $pdo, int $idActivite): void
+{
+    $stRes = $pdo->prepare(
+        "SELECT r.*, s.nom_salle, s.disponible
+           FROM Reserver r
+           JOIN Salle s ON s.id_salle = r.id_salle
+          WHERE r.id_activite = :a AND r.statut_reservation = 'EN_ATTENTE'
+          ORDER BY r.id_salle
+          FOR UPDATE"
+    );
+    $stRes->execute([':a' => $idActivite]);
+    $stConflit = $pdo->prepare(
+        "SELECT a2.titre
+           FROM Reserver r2
+           JOIN Activite a2 ON a2.id_activite = r2.id_activite
+          WHERE r2.id_salle = :salle
+            AND r2.date_reservation = :d
+            AND r2.statut_reservation = 'CONFIRMEE'
+            AND r2.id_activite <> :a
+            AND r2.heure_debut_res < :hfin
+            AND r2.heure_fin_res > :hdeb
+          LIMIT 1
+          FOR UPDATE"
+    );
+    $stBloc = $pdo->prepare('SELECT motif FROM Creneau_bloque WHERE id_salle = ? AND date_blocage = ? AND heure_debut < ? AND heure_fin > ? LIMIT 1');
+    foreach ($stRes->fetchAll() as $res) {
+        if (!(int)$res['disponible']) {
+            throw new RuntimeException("La salle {$res['nom_salle']} est indisponible : affectez une autre salle avant de valider.");
+        }
+        $stConflit->execute([
+            ':salle' => (int)$res['id_salle'],
+            ':d'     => $res['date_reservation'],
+            ':a'     => $idActivite,
+            ':hfin'  => $res['heure_fin_res'],
+            ':hdeb'  => $res['heure_debut_res'],
+        ]);
+        if ($c = $stConflit->fetch()) {
+            throw new RuntimeException(
+                "Conflit de réservation sur la salle {$res['nom_salle']} le {$res['date_reservation']} (déjà réservée pour « {$c['titre']} ») : affectez une autre salle avant de valider."
+            );
+        }
+        $stBloc->execute([(int)$res['id_salle'], $res['date_reservation'], $res['heure_fin_res'], $res['heure_debut_res']]);
+        if ($m = $stBloc->fetchColumn()) {
+            throw new RuntimeException(
+                "La salle {$res['nom_salle']} est bloquée le {$res['date_reservation']} ($m) : affectez une autre salle avant de valider."
+            );
+        }
+    }
+    $pdo->prepare("UPDATE Reserver SET statut_reservation = 'CONFIRMEE' WHERE id_activite = :a AND statut_reservation = 'EN_ATTENTE'")
+        ->execute([':a' => $idActivite]);
 }
 
 /**
@@ -139,6 +258,9 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
 
     $esc = static fn(?string $s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
     $clubsHtml = '';
+    if (empty($clubs)) {
+        $clubsHtml = '<li>Association des étudiants (ADE)</li>';
+    }
     foreach ($clubs as $cl) {
         $tag = (int)$cl['est_initiateur'] ? ' (Initiateur)' : '';
         $clubsHtml .= '<li>' . $esc($cl['nom_club']) . ' [' . $esc($cl['sigle']) . ']' . $tag . '</li>';
@@ -184,16 +306,16 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
     <p><strong>Budget prévu :</strong> {$esc((string)$activite['budget_prevu'])} MAD</p>
     <p><strong>Public cible :</strong> {$esc($activite['public_cible'])}</p>
   </div>
-  <h2>Clubs organisateurs</h2>
+  <h2>Organisateur(s)</h2>
   <ul>{$clubsHtml}</ul>
-  <h2>Salles réservées (confirmées ADE)</h2>
+  <h2>Salles demandées</h2>
   <ul>{$sallesHtml}</ul>
   <h2>Description &amp; Objectifs</h2>
   <p>{$esc($activite['description'])}</p>
   <p>{$esc($activite['objectifs'])}</p>
   <div class="sign">
     <div class="box"><strong>Cachet &amp; Visa ADE</strong><br><small>Émis le {$esc(date('Y-m-d H:i:s'))}</small></div>
-    <div class="box"><strong>Visa Administration &amp; RVE</strong><br><small>Réception document ADE &amp; validation</small></div>
+    <div class="box"><strong>Visa Administration</strong><br><small>Validation de l'activité</small></div>
   </div>
 </body>
 </html>
@@ -226,11 +348,21 @@ HTML;
 /**
  * Étape 1 : Création d'une activité par un président ou vice-président actif d'un club organisateur.
  */
+/** Lieu hors salle (texte libre, 120 caractères). */
+function lieu_autre(array $data): ?string
+{
+    $l = trim((string)($data['lieu_autre'] ?? ''));
+    return $l === '' ? null : mb_substr($l, 0, 120);
+}
+
 function creerActivite(array $data, array|int $acteur, bool $brouillon = false): array
 {
     $acteur = resolve_actor($acteur);
+    if (($acteur['role_workflow'] ?? null) === 'ADE') {
+        return creerActiviteADE($data, $acteur, $brouillon);
+    }
     if (empty($acteur['id_etudiant'])) {
-        return ['ok' => false, 'error' => 'Seul un étudiant président ou vice-président peut créer une activité.'];
+        return ['ok' => false, 'error' => 'Seul un étudiant président ou vice-président (ou l\'ADE) peut créer une activité.'];
     }
 
     $clubsIds = array_values(array_unique(array_map('intval', $data['clubs'] ?? [])));
@@ -279,11 +411,13 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
         $stIns = $pdo->prepare(
             "INSERT INTO Activite
                 (titre, type, description, objectifs, public_cible, date_debut, date_fin,
-                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants,
+                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants, lieu_autre,
+                 logistique_requise, logistique_detail,
                  statut, date_creation, date_soumission, id_etudiant_createur, id_etape_courante)
              VALUES
                 (:titre, :type, :description, :objectifs, :public_cible, :date_debut, :date_fin,
-                 :heure_debut, :heure_fin, :nb_part, :budget, :intervenants,
+                 :heure_debut, :heure_fin, :nb_part, :budget, :intervenants, :lieu_autre,
+                 :logi, :logi_detail,
                  :statut, CURDATE(), :date_soumission, :id_etudiant, :id_etape)"
         );
         $stIns->execute([
@@ -299,12 +433,16 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ':nb_part'     => isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
             ':budget'      => (float)($data['budget_prevu'] ?? 0),
             ':intervenants'=> $data['intervenants'] ?? null,
+            ':lieu_autre'  => lieu_autre($data),
+            ':logi'        => !empty($data['logistique_requise']) ? 1 : 0,
+            ':logi_detail' => !empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null,
             ':id_etudiant' => $acteur['id_etudiant'],
             ':statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS',
             ':date_soumission' => $brouillon ? null : date('Y-m-d'),
             ':id_etape'    => $brouillon ? (int)get_etape_by_code($pdo, 'CREATION')['id_etape'] : (int)$etapeParrain['id_etape'],
         ]);
         $idActivite = (int)$pdo->lastInsertId();
+        assurerReference($pdo, $idActivite);
 
         $stOrg = $pdo->prepare(
             'INSERT INTO Organiser (id_club, id_activite, est_initiateur) VALUES (:c, :a, :init)'
@@ -354,10 +492,99 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ':nouveau_statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS',
         ]);
 
+        if (!$brouillon) {
+            notifier_transition($pdo, $idActivite, 'EN_ATTENTE_PARRAINS');
+        }
         $pdo->commit();
         return ['ok' => true, 'id_activite' => $idActivite, 'statut' => $brouillon ? 'BROUILLON' : 'EN_ATTENTE_PARRAINS'];
     } catch (Throwable $e) {
         $pdo->rollBack();
+        return ['ok' => false, 'error' => $e->getMessage()];
+    }
+}
+
+/**
+ * Événement organisé directement par l'ADE : aucun club, aucun parrain, pas de vérification ADE.
+ * Il part directement à l'Administration, puis au SG si la logistique est requise.
+ */
+function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): array
+{
+    if ($brouillon) {
+        return ['ok' => false, 'error' => 'Les événements ADE sont soumis directement (pas de brouillon).'];
+    }
+    $titre = trim((string)($data['titre'] ?? ''));
+    $type = trim((string)($data['type'] ?? ''));
+    $dateDebut = trim((string)($data['date_debut'] ?? ''));
+    $dateFin = trim((string)($data['date_fin'] ?? $dateDebut));
+    $heureDebut = trim((string)($data['heure_debut'] ?? '09:00:00'));
+    $heureFin = trim((string)($data['heure_fin'] ?? '18:00:00'));
+    if ($titre === '' || $type === '' || $dateDebut === '') {
+        return ['ok' => false, 'error' => 'Titre, type et date de début sont obligatoires.'];
+    }
+    if ($dateFin < $dateDebut || ($dateFin === $dateDebut && $heureFin <= $heureDebut)) {
+        return ['ok' => false, 'error' => 'Dates et horaires invalides.'];
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $etapeCreation = get_etape_by_code($pdo, 'CREATION');
+        $etapeAdmin = get_etape_by_code($pdo, 'VALIDATION_ADMINISTRATION');
+        $logi = !empty($data['logistique_requise']) ? 1 : 0;
+
+        $pdo->prepare(
+            "INSERT INTO Activite
+                (titre, type, description, objectifs, public_cible, date_debut, date_fin,
+                 heure_debut, heure_fin, nb_participants_prevus, budget_prevu, intervenants, lieu_autre,
+                 logistique_requise, logistique_detail, statut, date_creation, date_soumission,
+                 organisateur_type, id_etudiant_createur, id_personnel_createur, id_etape_courante)
+             VALUES
+                (:titre, :type, :description, :objectifs, :public_cible, :dd, :df,
+                 :hd, :hf, :np, :budget, :intervenants, :lieu_autre,
+                 :logi, :logi_detail, 'EN_ATTENTE_ADMINISTRATION', CURDATE(), CURDATE(),
+                 'ADE', NULL, :idp, :etape)"
+        )->execute([
+            ':titre' => $titre, ':type' => $type,
+            ':description' => $data['description'] ?? null, ':objectifs' => $data['objectifs'] ?? null,
+            ':public_cible' => $data['public_cible'] ?? null,
+            ':dd' => $dateDebut, ':df' => $dateFin, ':hd' => $heureDebut, ':hf' => $heureFin,
+            ':np' => isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
+            ':budget' => max(0, (float)($data['budget_prevu'] ?? 0)),
+            ':intervenants' => $data['intervenants'] ?? null, ':lieu_autre' => lieu_autre($data),
+            ':logi' => $logi, ':logi_detail' => $logi ? ($data['logistique_detail'] ?? null) : null,
+            ':idp' => (int)$acteur['id_personnel'], ':etape' => (int)$etapeAdmin['id_etape'],
+        ]);
+        $idActivite = (int)$pdo->lastInsertId();
+        assurerReference($pdo, $idActivite);
+
+        $sallesIds = array_values(array_unique(array_map('intval', $data['salles'] ?? [])));
+        if ($sallesIds) {
+            $stRes = $pdo->prepare(
+                "INSERT INTO Reserver (id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation)
+                 VALUES (:a, :s, :d, :hd, :hf, 'EN_ATTENTE')"
+            );
+            foreach ($sallesIds as $sid) {
+                $stRes->execute([':a' => $idActivite, ':s' => $sid, ':d' => $dateDebut, ':hd' => $heureDebut, ':hf' => $heureFin]);
+            }
+        }
+
+        $pdo->prepare(
+            "INSERT INTO Validation (decision, motif_refus, date_decision, ancien_statut, nouveau_statut,
+                                     id_activite, id_etape, id_personne, id_club)
+             VALUES ('ACCEPTE', NULL, NOW(), NULL, 'EN_ATTENTE_ADMINISTRATION', :a, :e, :p, NULL)"
+        )->execute([':a' => $idActivite, ':e' => (int)$etapeCreation['id_etape'], ':p' => (int)$acteur['id_personne']]);
+
+        $stAct = $pdo->prepare('SELECT * FROM Activite WHERE id_activite = :id');
+        $stAct->execute([':id' => $idActivite]);
+        $doc = genererDocumentFicheActivite($pdo, $stAct->fetch(), (int)$acteur['id_personnel']);
+        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_ADMINISTRATION');
+
+        $pdo->commit();
+        return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'EN_ATTENTE_ADMINISTRATION', 'document' => $doc];
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         return ['ok' => false, 'error' => $e->getMessage()];
     }
 }
@@ -389,12 +616,43 @@ function modifierBrouillonActivite(int $idActivite, array $data, array|int $acte
     }
     $upd = $pdo->prepare('UPDATE Activite SET titre=:t, type=:ty, description=:d, objectifs=:o, public_cible=:pc,
         date_debut=:dd, date_fin=:df, heure_debut=:hd, heure_fin=:hf, nb_participants_prevus=:np,
-        budget_prevu=:b, intervenants=:i WHERE id_activite=:id AND statut=\'BROUILLON\'');
+        budget_prevu=:b, intervenants=:i, lieu_autre=:la, logistique_requise=:lr, logistique_detail=:ld WHERE id_activite=:id AND statut=\'BROUILLON\'');
     $upd->execute([':t'=>$titre, ':ty'=>$type, ':d'=>$data['description'] ?? null, ':o'=>$data['objectifs'] ?? null,
         ':pc'=>$data['public_cible'] ?? null, ':dd'=>$debut, ':df'=>$fin, ':hd'=>$hd, ':hf'=>$hf,
         ':np'=>isset($data['nb_participants_prevus']) ? (int)$data['nb_participants_prevus'] : null,
-        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':id'=>$idActivite]);
+        ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':la'=>lieu_autre($data),
+        ':lr'=>!empty($data['logistique_requise']) ? 1 : 0,
+        ':ld'=>!empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null, ':id'=>$idActivite]);
+
+    // Salles souhaitées : on remplace les demandes du brouillon
+    if (array_key_exists('salles', $data)) {
+        $pdo->prepare('DELETE FROM Reserver WHERE id_activite = :id')->execute([':id'=>$idActivite]);
+        $ins = $pdo->prepare("INSERT INTO Reserver (id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation)
+                              VALUES (:a, :s, :d, :hd, :hf, 'EN_ATTENTE')");
+        foreach (array_values(array_unique(array_map('intval', $data['salles'] ?? []))) as $sid) {
+            $ins->execute([':a'=>$idActivite, ':s'=>$sid, ':d'=>$debut, ':hd'=>$hd, ':hf'=>$hf]);
+        }
+    }
+    // Clubs co-organisateurs (l'initiateur reste inchangé)
+    if (!empty($data['clubs']) && is_array($data['clubs'])) {
+        $initiateur = (int)$row['id_club'];
+        $pdo->prepare('DELETE FROM Organiser WHERE id_activite = :id AND est_initiateur = 0')->execute([':id'=>$idActivite]);
+        $insO = $pdo->prepare('INSERT INTO Organiser (id_club, id_activite, est_initiateur) VALUES (:c, :a, 0)');
+        foreach (array_values(array_unique(array_map('intval', $data['clubs']))) as $cid) {
+            if ($cid !== $initiateur && $cid > 0) $insO->execute([':c'=>$cid, ':a'=>$idActivite]);
+        }
+    }
     return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'BROUILLON'];
+}
+
+/** Supprime un brouillon (statut BROUILLON uniquement, par son créateur). */
+function supprimerBrouillonActivite(int $idActivite, array|int $acteur): array
+{
+    $acteur = resolve_actor($acteur);
+    if (empty($acteur['id_etudiant'])) return ['ok' => false, 'error' => 'Compte étudiant requis.'];
+    $st = db()->prepare("DELETE FROM Activite WHERE id_activite = :id AND statut = 'BROUILLON' AND id_etudiant_createur = :ide");
+    $st->execute([':id' => $idActivite, ':ide' => $acteur['id_etudiant']]);
+    return $st->rowCount() ? ['ok' => true] : ['ok' => false, 'error' => 'Brouillon introuvable ou non supprimable.'];
 }
 
 /** Submit a saved draft atomically and make it visible in the sponsor's inbox. */
@@ -421,8 +679,10 @@ function soumettreBrouillonActivite(int $idActivite, array|int $acteur): array
         $pdo->prepare("UPDATE Activite SET statut='EN_ATTENTE_PARRAINS', date_soumission=CURDATE(), id_etape_courante=:e WHERE id_activite=:id")
             ->execute([':e'=>(int)$step['id_etape'], ':id'=>$idActivite]);
         $pdo->prepare("INSERT INTO Validation (decision, date_decision, ancien_statut, nouveau_statut, id_activite, id_etape, id_personne, id_club)
-            VALUES ('ACCEPTE', NOW(), 'BROUILLON', 'EN_ATTENTE_PARRAINS', :a, :e, :p, :c)")
+            VALUES ('ACCEPTE', NOW(), 'BROUILLON', 'EN_ATTENTE_PARRAINS', :a, :e, :p, :c)
+            ON DUPLICATE KEY UPDATE decision='ACCEPTE', date_decision=NOW(), ancien_statut='BROUILLON', nouveau_statut='EN_ATTENTE_PARRAINS', id_personne=VALUES(id_personne)")
             ->execute([':a'=>$idActivite, ':e'=>(int)$creationStep['id_etape'], ':p'=>$acteur['id_personne'], ':c'=>(int)$a['id_club']]);
+        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_PARRAINS');
         $pdo->commit();
         return ['ok'=>true, 'id_activite'=>$idActivite, 'statut'=>'EN_ATTENTE_PARRAINS', 'date_soumission'=>date('Y-m-d')];
     } catch (Throwable $e) {
@@ -439,7 +699,8 @@ function changerStatut(
     array|int $acteur,
     string $decision,
     ?string $motif = null,
-    ?int $idClub = null
+    ?int $idClub = null,
+    array $options = []
 ): array {
     $decision = strtoupper(trim($decision));
     if (!in_array($decision, ['ACCEPTE', 'REFUSE'], true)) {
@@ -566,56 +827,16 @@ function changerStatut(
                         ->execute([':a' => $idActivite]);
                     $nouveauStatut = 'REFUSEE_ADE';
                 } else {
-                    // Vérifier les conflits de salles (verrouillage)
-                    $stRes = $pdo->prepare(
-                        'SELECT r.*, s.nom_salle, s.disponible
-                           FROM Reserver r
-                           JOIN Salle s ON s.id_salle = r.id_salle
-                          WHERE r.id_activite = :a
-                          FOR UPDATE'
-                    );
-                    $stRes->execute([':a' => $idActivite]);
-                    $reservations = $stRes->fetchAll();
-
-                    $stConflit = $pdo->prepare(
-                        "SELECT r2.id_activite, a2.titre
-                           FROM Reserver r2
-                           JOIN Activite a2 ON a2.id_activite = r2.id_activite
-                          WHERE r2.id_salle = :salle
-                            AND r2.date_reservation = :d
-                            AND r2.statut_reservation = 'CONFIRMEE'
-                            AND r2.id_activite <> :a
-                            AND r2.heure_debut_res < :hfin
-                            AND r2.heure_fin_res > :hdeb
-                          LIMIT 1
-                          FOR UPDATE"
-                    );
-
-                    foreach ($reservations as $res) {
-                        if (!(int)$res['disponible']) {
-                            throw new RuntimeException("La salle {$res['nom_salle']} est indisponible.");
-                        }
-                        $stConflit->execute([
-                            ':salle' => (int)$res['id_salle'],
-                            ':d'     => $res['date_reservation'],
-                            ':a'     => $idActivite,
-                            ':hfin'  => $res['heure_fin_res'],
-                            ':hdeb'  => $res['heure_debut_res'],
-                        ]);
-                        $conflit = $stConflit->fetch();
-                        if ($conflit) {
-                            throw new RuntimeException(
-                                "Conflit de réservation sur la salle {$res['nom_salle']} le {$res['date_reservation']} (déjà réservée pour « {$conflit['titre']} »)."
-                            );
-                        }
-                    }
-
-                    $pdo->prepare("UPDATE Reserver SET statut_reservation = 'CONFIRMEE' WHERE id_activite = :a")
-                        ->execute([':a' => $idActivite]);
-
-                    // Générer le document FICHE_ACTIVITE pour transmission à l'Administration
+                    // Subvention ADE (plafonnée par l'enveloppe du semestre) et matériel mis à disposition
+                    $subvention = max(0.0, (float)($options['subvention'] ?? 0));
+                    $materiel = trim((string)($options['materiel'] ?? ''));
+                    verifierEnveloppeSubvention($pdo, $activite, $subvention);
+                    $pdo->prepare('UPDATE Activite SET subvention_accordee = :s, materiel_ade = :m WHERE id_activite = :a')
+                        ->execute([':s' => $subvention, ':m' => $materiel !== '' ? $materiel : null, ':a' => $idActivite]);
+                    $activite['subvention_accordee'] = $subvention;
+                    $activite['materiel_ade'] = $materiel;
+                    // L'ADE ne confirme aucune salle : les réservations restent EN_ATTENTE pour l'Administration.
                     $docGenere = genererDocumentFicheActivite($pdo, $activite, (int)$acteur['id_personnel']);
-
                     $nouveauStatut = 'EN_ATTENTE_ADMINISTRATION';
                     $prochaineEtapeId = (int)get_etape_by_code($pdo, 'VALIDATION_ADMINISTRATION')['id_etape'];
                 }
@@ -627,43 +848,34 @@ function changerStatut(
                 }
                 $idClub = null;
 
-                $stDoc = $pdo->prepare(
-                    "SELECT id_document, recu_papier FROM Document WHERE id_activite = :a AND type = 'FICHE_ACTIVITE' ORDER BY version DESC LIMIT 1"
-                );
-                $stDoc->execute([':a' => $idActivite]);
-                $docRow = $stDoc->fetch();
-                if (!$docRow) {
-                    throw new RuntimeException('Aucun document généré par l\'ADE trouvé pour cette activité.');
-                }
-
                 if ($decision === 'REFUSE') {
                     $pdo->prepare("UPDATE Reserver SET statut_reservation = 'ANNULEE' WHERE id_activite = :a")
                         ->execute([':a' => $idActivite]);
                     $nouveauStatut = 'REFUSEE_ADMINISTRATION';
+                } elseif ((int)$activite['logistique_requise'] === 1) {
+                    // Logistique requise : le Secrétariat général donne son visa avant l'acceptation.
+                    $nouveauStatut = 'EN_ATTENTE_SG';
+                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'VISA_SG')['id_etape'];
                 } else {
-                    if (!(int)$docRow['recu_papier']) {
-                        throw new RuntimeException(
-                            'Document non reçu : l\'Administration doit d\'abord confirmer la réception du document généré par l\'ADE. La demande reste en attente.'
-                        );
-                    }
-
-                    $nouveauStatut = 'EN_ATTENTE_RVE';
-                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'DECISION_RVE')['id_etape'];
+                    verifierPhasesPrecedentesValides($pdo, $idActivite);
+                    confirmerReservationsActivite($pdo, $idActivite);
+                    $nouveauStatut = 'ACCEPTEE';
                 }
                 break;
 
-            case 'DECISION_RVE':
-                if (($acteur['role_workflow'] ?? null) !== 'RVE') {
-                    throw new RuntimeException('Action réservée au responsable de la vie estudiantine (RVE).');
+            case 'VISA_SG':
+                if (($acteur['role_workflow'] ?? null) !== 'SG') {
+                    throw new RuntimeException('Action réservée au Secrétariat général.');
                 }
                 $idClub = null;
                 if ($decision === 'ACCEPTE') {
                     verifierPhasesPrecedentesValides($pdo, $idActivite);
+                    confirmerReservationsActivite($pdo, $idActivite);
                     $nouveauStatut = 'ACCEPTEE';
                 } else {
                     $pdo->prepare("UPDATE Reserver SET statut_reservation = 'ANNULEE' WHERE id_activite = :a")
                         ->execute([':a' => $idActivite]);
-                    $nouveauStatut = 'REFUSEE_RVE';
+                    $nouveauStatut = 'REFUSEE_SG';
                 }
                 break;
 
@@ -701,6 +913,10 @@ function changerStatut(
             ':id'     => $idActivite,
         ]);
 
+        // Un avis de parrain ne change le statut qu'une fois tous les parrains consultés
+        if ($nouveauStatut !== $ancienStatut) {
+            notifier_transition($pdo, $idActivite, $nouveauStatut, $decision === 'REFUSE' ? $motif : null);
+        }
         $pdo->commit();
 
         return [
@@ -717,71 +933,6 @@ function changerStatut(
 }
 
 /**
- * Enregistre le dépôt du document papier par le représentant du club (association Deposer).
- */
-function enregistrerDepotPapier(int $idActivite, array|int $acteur): array
-{
-    try {
-        $acteur = resolve_actor($acteur);
-    } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
-    }
-
-    if (empty($acteur['id_etudiant'])) {
-        return ['ok' => false, 'error' => 'Le dépôt doit être enregistré pour un étudiant représentant.'];
-    }
-
-    $pdo = db();
-    $st = $pdo->prepare(
-        "UPDATE Document
-            SET id_etudiant_deposant = :ide, date_depot = NOW()
-          WHERE id_activite = :a AND type = 'FICHE_ACTIVITE'"
-    );
-    $st->execute([':ide' => $acteur['id_etudiant'], ':a' => $idActivite]);
-    if ($st->rowCount() === 0) {
-        return ['ok' => false, 'error' => 'Aucun document généré pour cette activité.'];
-    }
-    return ['ok' => true];
-}
-
-/**
- * Enregistre la réception physique du document papier (association Receptionner).
- */
-function enregistrerReceptionPapier(int $idActivite, array|int $acteur, bool $recu = true): array
-{
-    try {
-        $acteur = resolve_actor($acteur);
-    } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
-    }
-
-    if (!in_array($acteur['role_workflow'] ?? null, ['ADMINISTRATION', 'RVE'], true)) {
-        return ['ok' => false, 'error' => 'Seule l\'Administration ou le RVE peut enregistrer la réception papier.'];
-    }
-
-    $pdo = db();
-    $st = $pdo->prepare(
-        "UPDATE Document
-            SET recu_papier = :recu,
-                date_reception_papier = IF(:recu_flag = 1, NOW(), NULL),
-                id_personnel_recepteur = IF(:recu_flag2 = 1, :idp, NULL)
-          WHERE id_activite = :a AND type = 'FICHE_ACTIVITE'"
-    );
-    $val = $recu ? 1 : 0;
-    $st->execute([
-        ':recu'       => $val,
-        ':recu_flag'  => $val,
-        ':recu_flag2' => $val,
-        ':idp'        => $acteur['id_personnel'],
-        ':a'          => $idActivite,
-    ]);
-    if ($st->rowCount() === 0) {
-        return ['ok' => false, 'error' => 'Document introuvable pour cette activité.'];
-    }
-    return ['ok' => true, 'recu_papier' => $val];
-}
-
-/**
  * Un acteur ne voit que les activités qui le concernent selon son rôle / étape courante.
  */
 function listerActivitesPourActeur(array $acteur): array
@@ -789,45 +940,41 @@ function listerActivitesPourActeur(array $acteur): array
     $pdo = db();
     $roles = $acteur['roles'] ?? [];
 
-    if (in_array('ADE', $roles, true)) {
-        $st = $pdo->query(
-            "SELECT a.*, e.code_etape, e.libelle_etape,
-                    d.id_document, d.fichier
+    $base = "SELECT a.*, e.code_etape, e.libelle_etape, d.id_document, d.fichier, d.recu_papier
                FROM Activite a
                JOIN Etape e ON e.id_etape = a.id_etape_courante
           LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'
-              WHERE (a.statut = 'EN_ATTENTE_ADE' AND e.code_etape = 'VERIF_ADE')
-                 OR a.statut IN ('EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION', 'EN_ATTENTE_RVE', 'ACCEPTEE', 'REFUSEE_RVE')
+                    AND d.version = (SELECT MAX(d2.version) FROM Document d2 WHERE d2.id_activite = a.id_activite AND d2.type = 'FICHE_ACTIVITE')";
+
+    if (in_array('ADE', $roles, true)) {
+        // À traiter : EN_ATTENTE_ADE ; puis suivi de tout ce qui a passé la vérification ADE (et ses propres événements).
+        return $pdo->query(
+            $base . " WHERE a.statut IN ('EN_ATTENTE_ADE', 'REFUSEE_ADE', 'EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION',
+                                         'EN_ATTENTE_SG', 'REFUSEE_SG', 'ACCEPTEE', 'CLOTUREE')
               ORDER BY (a.statut = 'EN_ATTENTE_ADE') DESC, a.date_soumission ASC, a.id_activite DESC"
-        );
-        return $st->fetchAll();
+        )->fetchAll();
     }
 
     if (in_array('ADMINISTRATION', $roles, true)) {
-        $st = $pdo->query(
-            "SELECT a.*, e.code_etape, e.libelle_etape,
-                    d.id_document, d.fichier, d.recu_papier, d.date_reception_papier
-               FROM Activite a
-               JOIN Etape e ON e.id_etape = a.id_etape_courante
-          LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'
-              WHERE (a.statut = 'EN_ATTENTE_ADMINISTRATION' AND e.code_etape = 'VALIDATION_ADMINISTRATION')
-                 OR a.statut IN ('EN_ATTENTE_RVE', 'ACCEPTEE', 'REFUSEE_RVE')
+        return $pdo->query(
+            $base . " WHERE a.statut IN ('EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION', 'EN_ATTENTE_SG', 'REFUSEE_SG', 'ACCEPTEE', 'CLOTUREE')
               ORDER BY (a.statut = 'EN_ATTENTE_ADMINISTRATION') DESC, a.date_soumission ASC, a.id_activite DESC"
-        );
-        return $st->fetchAll();
+        )->fetchAll();
+    }
+
+    if (in_array('SG', $roles, true)) {
+        // À viser : EN_ATTENTE_SG ; puis suivi des activités à logistique déjà traitées.
+        return $pdo->query(
+            $base . " WHERE (a.statut IN ('EN_ATTENTE_SG', 'REFUSEE_SG') OR (a.logistique_requise = 1 AND a.statut IN ('ACCEPTEE', 'CLOTUREE')))
+              ORDER BY (a.statut = 'EN_ATTENTE_SG') DESC, a.date_soumission ASC, a.id_activite DESC"
+        )->fetchAll();
     }
 
     if (in_array('RVE', $roles, true)) {
-        $st = $pdo->query(
-            "SELECT a.*, e.code_etape, e.libelle_etape,
-                    d.id_document, d.fichier
-               FROM Activite a
-               JOIN Etape e ON e.id_etape = a.id_etape_courante
-          LEFT JOIN Document d ON d.id_activite = a.id_activite AND d.type = 'FICHE_ACTIVITE'
-              WHERE a.statut = 'EN_ATTENTE_RVE' AND e.code_etape = 'DECISION_RVE'
-              ORDER BY a.date_soumission ASC, a.id_activite DESC"
-        );
-        return $st->fetchAll();
+        // Le RVE ne décide pas dans le circuit : il consulte le registre de toutes les activités soumises.
+        return $pdo->query(
+            $base . " WHERE a.statut <> 'BROUILLON' ORDER BY a.date_debut DESC, a.id_activite DESC"
+        )->fetchAll();
     }
 
     if (in_array('PARRAIN', $roles, true) && !empty($acteur['id_parrain'])) {

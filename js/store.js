@@ -130,8 +130,8 @@
     club: { label: 'Bureau de club', home: 'club.html' },
     parrain: { label: 'Marraine / Parrain', home: 'parrain.html' },
     ade: { label: 'Bureau ADE', home: 'ade.html' },
-    vd: { label: 'Administration · Vice-Directeur (VEI)', home: 'direction.html' },
-    sg: { label: 'Administration · Secrétaire Générale', home: 'direction.html' },
+    vd: { label: 'Administration', home: 'direction.html' },
+    sg: { label: 'Secrétaire Général (SG)', home: 'direction.html' },
     ve: { label: 'RVE · Responsable N7SL', home: 'vie-etudiante.html' },
   };
   const ROOMS = [
@@ -147,8 +147,9 @@
     pending_parrain: { label: 'Chez la marraine / le parrain', short: 'Marraine / Parrain', tone: 'warning', step: 1, stage: 'parrain' },
     pending_ade: { label: 'Chez le Bureau ADE', short: 'Bureau ADE', tone: 'warning', step: 2, stage: 'ade' },
     pending_direction: { label: 'Chez l’Administration', short: 'Administration', tone: 'warning', step: 3, stage: 'direction' },
+    pending_logistics: { label: 'Chez le Secrétariat général', short: 'SG', tone: 'warning', step: 4, stage: 'logistics' },
     pending_ve: { label: 'Chez le RVE', short: 'RVE', tone: 'warning', step: 4, stage: 've' },
-    validated: { label: 'Confirmée (RVE)', tone: 'success', step: 5 },
+    validated: { label: 'Acceptée', tone: 'success', step: 5 },
     revision: { label: 'À corriger par le club', tone: 'error', step: 0 },
     refused: { label: 'Refusée', tone: 'error', step: 0 },
     archived: { label: 'Archivée (bilan déposé)', tone: 'neutral', step: 6 },
@@ -161,7 +162,7 @@
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };
   const UNIQUE_POSTS = ['Président(e)', 'Vice-président(e)', 'Secrétaire général(e)', 'Trésorier(ère)'];
-  const ACTIVE_STATUSES = ['pending_parrain', 'pending_ade', 'pending_direction', 'pending_ve', 'validated'];
+  const ACTIVE_STATUSES = ['pending_parrain', 'pending_ade', 'pending_direction', 'pending_logistics', 'pending_ve', 'validated'];
 
   const splitName = (n) => {
     const t = String(n || '').trim();
@@ -401,6 +402,7 @@
   const subs = [];
   function load() {
     if (cache) return cache;
+    if (global.n7Snapshot && N7SL.api) { cache = N7SL.api.adapt(global.n7Snapshot); return cache; }
     const raw = storage.get(DATA_KEY);
     if (raw) { try { const d = JSON.parse(raw); if (d && d.schema === SCHEMA) { cache = d; return cache; } } catch (e) { /* reseed */ } }
     cache = seedData(clock.todayISO());
@@ -411,13 +413,16 @@
   function commit(fn) {
     const d = load();
     const out = fn(d);
-    storage.set(DATA_KEY, JSON.stringify(d));
+    if (!d.server) storage.set(DATA_KEY, JSON.stringify(d));
     emit('local');
     return out;
   }
   const store = {
     get: () => load(),
     commit,
+    /** server mode: replaces the whole dataset with a fresh server snapshot (never persisted locally). */
+    replace(d) { cache = d; emit('remote'); },
+    get serverMode() { return !!(global.n7Snapshot && N7SL.api); },
     subscribe(fn) { subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; },
     reset() { cache = null; storage.del(DATA_KEY); storage.del(SESSION_KEY); load(); emit('reset'); },
     clear() { cache = null; storage.del(DATA_KEY); storage.del(SESSION_KEY); },
@@ -493,6 +498,13 @@
   function audit(d, by, action, target, detail) { d.audit.push({ at: clock.now().getTime(), by: by ? by.id || by : null, action, target, detail: detail || '' }); if (d.audit.length > 1000) d.audit.splice(0, d.audit.length - 1000); }
 
   /* ------------------------------------------------------------------ auth */
+  const csrfToken = () => (N7SL.api && N7SL.api.csrf && N7SL.api.csrf()) || (global.n7Snapshot && global.n7Snapshot.csrf) || '';
+  async function postJson(path, body, withCsrf) {
+    try {
+      const res = await fetch('./api/public/' + path, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, withCsrf ? { 'X-CSRF-Token': csrfToken() } : {}), body: JSON.stringify(body) });
+      return await res.json();
+    } catch (e) { return { ok: false, error: 'Connexion au serveur impossible.' }; }
+  }
   const auth = {
     ROLES,
     DEMO_PASSWORD,
@@ -511,16 +523,20 @@
       }
     },
     async logout() {
-      const res = await fetch('./api/public/logout.php', {method:'POST'});
+      const res = await fetch('./api/public/logout.php', {method:'POST', credentials:'same-origin', headers:{'X-CSRF-Token': csrfToken()}});
       if (!res.ok || !(await res.json()).ok) throw new Error('Déconnexion impossible');
     },
     current() {
       const a = global.n7Actor;
       if (!a) return null;
-      return {id:'db-'+a.id_personne, role:a.portal, name:a.prenom+' '+a.nom,
+      const base = {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
         initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
-        firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active',
-        clubId:a.clubs_diriges[0]?.id_club, studentId:a.id_etudiant};
+        firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active', mustChange: !!a.doit_changer_mdp,
+        clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
+      // Profil à jour (nom, téléphone, préférences, photo…) tel que le serveur l'a enregistré
+      const rec = store.serverMode && N7SL.users && N7SL.users.get ? N7SL.users.get(base.id) : null;
+      if (rec) ['name', 'firstName', 'lastName', 'initials', 'phone', 'sexe', 'birthDate', 'cin', 'prefs', 'photo', 'grade', 'dept', 'office', 'fonction', 'service', 'phoneInternal'].forEach((k) => { if (rec[k] !== undefined) base[k] = rec[k]; });
+      return base;
     },
     homeFor(user) { return (ROLES[user.role] || ROLES.club).home; },
     /** Redirects when there is no session or the role is not allowed. Returns true when the page may render. */
@@ -535,36 +551,28 @@
       N7SL.currentUser = u;
       return true;
     },
-    changePassword(userId, current, next) {
-      const d = load();
-      const u = d.users.find((x) => x.id === userId);
-      if (!u) return fail('Compte introuvable.');
-      if (hashPassword(String(current || ''), u.salt) !== u.hash) return fail('Le mot de passe actuel est incorrect.', { field: 'actuel' });
+    /** Changement de mot de passe (compte connecté) : vérifié et enregistré par le serveur. */
+    async changePassword(userId, current, next) {
       const bad = auth.passwordProblem(next);
       if (bad) return fail(bad, { field: 'nouveau' });
       if (next === current) return fail('Le nouveau mot de passe doit être différent de l’actuel.', { field: 'nouveau' });
-      commit((dd) => { const x = dd.users.find((y) => y.id === userId); x.salt = randomToken(12); x.hash = hashPassword(next, x.salt); x.mustChange = false; audit(dd, userId, 'password.change', userId); });
+      const r = await postJson('mot_de_passe.php', { action: 'changer', actuel: current, nouveau: next }, true);
+      if (!r.ok) return fail(r.error, r.field ? { field: r.field } : undefined);
+      if (global.n7Actor) global.n7Actor.doit_changer_mdp = false;
       return ok();
     },
     passwordProblem(pw) { pw = String(pw || ''); return pw.length < 8 || !/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw) ? '8 caractères minimum, avec une majuscule, une minuscule et un chiffre.' : ''; },
-    /** Always ok (no account enumeration). Returns {token} only in demo mode so the UI can show the "link". */
-    requestReset(email) {
-      email = String(email || '').trim().toLowerCase();
-      const d = load();
-      const u = d.users.find((x) => x.email.toLowerCase() === email && x.status === 'active');
-      if (!u) return ok({ token: null });
-      const token = randomToken(32);
-      commit((dd) => { dd.resets = dd.resets.filter((r) => r.userId !== u.id && r.exp > Date.now()); dd.resets.push({ token: sha(token), userId: u.id, exp: clock.now().getTime() + 30 * 60000 }); });
-      return ok({ token });
+    /** Toujours ok (pas d'énumération de comptes) : le lien est envoyé par le serveur, jamais renvoyé au navigateur. */
+    async requestReset(email) {
+      const r = await postJson('mot_de_passe.php', { action: 'demander', email: String(email || '').trim() }, false);
+      if (!r.ok) return fail(r.error);
+      return ok();
     },
-    resetPassword(token, next) {
+    async resetPassword(token, next) {
       const bad = auth.passwordProblem(next);
       if (bad) return fail(bad, { field: 'nouveau' });
-      const h = sha(String(token || ''));
-      const d = load();
-      const r = d.resets.find((x) => x.token === h);
-      if (!r || r.exp < clock.now().getTime()) return fail('Ce lien est invalide ou a expiré. Demandez un nouveau lien.', { field: 'token' });
-      commit((dd) => { const u = dd.users.find((x) => x.id === r.userId); u.salt = randomToken(12); u.hash = hashPassword(next, u.salt); u.mustChange = false; u.failed = 0; u.lockedUntil = 0; dd.resets = dd.resets.filter((x) => x.token !== h); audit(dd, u.id, 'password.reset', u.id); });
+      const r = await postJson('mot_de_passe.php', { action: 'confirmer', token: String(token || ''), nouveau: next }, false);
+      if (!r.ok) return fail(r.error, r.field ? { field: r.field } : undefined);
       return ok();
     },
   };
@@ -585,6 +593,7 @@
     byEmail(email) { return publicUser(load().users.find((u) => u.email.toLowerCase() === String(email).toLowerCase())); },
     /** creates an account with a temporary password (returned once). */
     create(data, by) {
+      if (store.serverMode) return N7SL.api.users.create(data, by);
       const name = String(data.name || '').trim();
       const email = String(data.email || '').trim().toLowerCase();
       if (name.length < 3) return fail('Nom trop court.');
@@ -604,6 +613,7 @@
       return ok({ user: publicUser(user), temporaryPassword: pw });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.users.update(id, patch, by);
       const d = load();
       const u = d.users.find((x) => x.id === id);
       if (!u) return fail('Compte introuvable.');
@@ -634,6 +644,7 @@
       return ok({ user: users.get(id) });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.users.remove(id, by);
       const d = load();
       const u = d.users.find((x) => x.id === id);
       if (!u) return fail('Compte introuvable.');
@@ -643,6 +654,7 @@
       return ok();
     },
     resetPassword(id, by) {
+      if (store.serverMode) return N7SL.api.users.resetPassword(id, by);
       const d = load();
       if (!d.users.find((x) => x.id === id)) return fail('Compte introuvable.');
       const pw = tempPassword();
@@ -663,6 +675,7 @@
     get(id) { const d = load(); const c = d.clubs.find((x) => x.id === id); return c ? clubView(d, c) : undefined; },
     /** data: name, short, category, description, email, logo, parrainId, president{Name,Email,Cne,Filiere,Niveau} */
     create(data, by) {
+      if (store.serverMode) return N7SL.api.clubs.create(data, by);
       const name = String(data.name || '').trim();
       if (name.length < 3) return fail('Nom du club trop court.', { field: 'name' });
       const d = load();
@@ -694,6 +707,7 @@
       return ok({ club: clubs.get(id), temporaryPassword: temp });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.clubs.update(id, patch, by);
       const d = load();
       if (!d.clubs.find((c) => c.id === id)) return fail('Club introuvable.');
       if (by && by.role === 'club') {
@@ -711,6 +725,7 @@
     },
     /** m: {studentId | cne(+name,email,filiere,niveau for a new student), poste, year?} — becomes a Mandat_club. */
     addBureauMember(clubId, m, by) {
+      if (store.serverMode) return N7SL.api.bureau.add(clubId, m, by);
       const d = load();
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
@@ -736,6 +751,7 @@
     },
     /** ends the mandate (kept in bureauHistory). */
     removeBureauMember(clubId, memberId, by) {
+      if (store.serverMode) return N7SL.api.bureau.remove(clubId, memberId, by);
       const c = load().clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
       if (!canManageClub(by, clubId)) return fail('Action non autorisée.');
@@ -754,6 +770,7 @@
     bureauHistory(clubId) { const d = load(); const c = d.clubs.find((x) => x.id === clubId); return c ? (c.bureauHistory || []).map((b) => enrichMandate(d, b)) : []; },
     members(clubId, opts) { return adhesions.list({ clubId, status: (opts && opts.status) || 'active' }); },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.clubs.remove(id, by);
       const d = load();
       if (d.requests.some((r) => r.clubId === id && ACTIVE_STATUSES.includes(r.status))) return fail('Ce club a des dossiers en cours : suspendez-le plutôt que de le supprimer.');
       commit((dd) => { dd.clubs = dd.clubs.filter((c) => c.id !== id); dd.adhesions = dd.adhesions.filter((a) => a.clubId !== id); audit(dd, by, 'club.remove', id); });
@@ -771,6 +788,7 @@
     history() { const d = load(); return d.adeHistory.map((m) => enrichMandate(d, m)); },
     /** m: {studentId | cne(+name,email,filiere,niveau), poste, year?, mandateStart?, invite?} — becomes a Mandat_ADE. */
     add(m, by) {
+      if (store.serverMode) return N7SL.api.ade.add(m, by);
       const d = load();
       if (by && by.role && !['ve', 'ade'].includes(by.role)) return fail('Action non autorisée.');
       if (!String(m.poste || '').trim()) return fail('Le poste est obligatoire.', { field: 'poste' });
@@ -791,6 +809,7 @@
       return ok({ member: enrichMandate(load(), member), temporaryPassword: temp });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.ade.update(id, patch, by);
       const d = load();
       const cur = d.adeMembers.find((x) => x.id === id);
       if (!cur) return fail('Membre introuvable.');
@@ -801,6 +820,7 @@
     },
     /** ends the mandate (kept in adeHistory). */
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.ade.remove(id, by);
       const m = load().adeMembers.find((x) => x.id === id);
       if (!m) return fail('Membre introuvable.');
       commit((d) => { d.adeMembers = d.adeMembers.filter((x) => x.id !== id); d.adeHistory.push(Object.assign({}, m, { end: clock.todayISO() })); audit(d, by, 'ade.remove', id); });
@@ -808,6 +828,7 @@
     },
     profile() { return clone(load().adeProfile); },
     updateProfile(patch, by) {
+      if (store.serverMode) return N7SL.api.ade.updateProfile(patch, by);
       if (by && by.role && !['ve', 'ade'].includes(by.role)) return fail('Action non autorisée.');
       if (patch.name != null && String(patch.name).trim().length < 3) return fail('Nom trop court.', { field: 'name' });
       if (patch.email && !EMAIL_RE.test(String(patch.email).trim())) return fail('Adresse e-mail invalide.', { field: 'email' });
@@ -825,6 +846,7 @@
     get(id) { return clone(roomList().find((r) => r.id === id)); },
     byLabel(label) { return clone(roomList().find((r) => r.label === label || r.name === label)); },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.rooms.create(data, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
       const name = String(data.name || '').trim();
       const code = slugCode(data.code || name);
@@ -839,6 +861,7 @@
       return ok({ room: clone(r) });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.rooms.update(id, patch, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
       const d = load();
       const cur = d.rooms.find((r) => r.id === id);
@@ -878,6 +901,7 @@
       return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
     },
     block(data, by) {
+      if (store.serverMode) return N7SL.api.roomBlocks.block(data, by);
       if (!roomList().some((r) => r.id === data.roomId)) return fail('Salle inconnue.');
       if (!data.date || data.date < clock.todayISO()) return fail('La date ne peut pas être dans le passé.');
       if (!data.start || !data.end || data.end <= data.start) return fail('La fin doit être après le début.');
@@ -889,6 +913,7 @@
       return ok({ booking: b });
     },
     unblock(id, by) {
+      if (store.serverMode) return N7SL.api.roomBlocks.unblock(id, by);
       const b = load().bookings.find((x) => x.id === id);
       if (!b || b.status !== 'blocked') return fail('Blocage introuvable.');
       commit((d) => { d.bookings = d.bookings.filter((x) => x.id !== id); audit(d, by, 'booking.unblock', id); });
@@ -925,7 +950,7 @@
       return clone(l).sort((a, b) => b.at - a.at).slice(0, opts.limit || 50);
     },
     unreadCount(user) { return load().notifications.filter((n) => n.to.includes(user.id) && !n.read[user.id]).length; },
-    markRead(user, id) { commit((d) => { d.notifications.forEach((n) => { if (n.to.includes(user.id) && (!id || n.id === id)) n.read[user.id] = true; }); }); return ok(); },
+    markRead(user, id) { if (store.serverMode) return N7SL.api.notifications.markRead(user, id); commit((d) => { d.notifications.forEach((n) => { if (n.to.includes(user.id) && (!id || n.id === id)) n.read[user.id] = true; }); }); return ok(); },
   };
 
   /* -------------------------------------------------------------- requests */
@@ -971,6 +996,7 @@
     },
     /** club creates a request. opts.draft saves without validation of description/date. */
     create(clubId, data, user, opts) {
+      if (store.serverMode) return N7SL.api.requests.create(clubId, data, user, opts);
       opts = opts || {};
       const d = load();
       const club = d.clubs.find((c) => c.id === clubId);
@@ -1001,6 +1027,7 @@
       return ok({ request: clone(r) });
     },
     update(id, patch, user) {
+      if (store.serverMode) return N7SL.api.requests.update(id, patch, user);
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
@@ -1013,6 +1040,7 @@
       return ok({ request: requests.get(id), errors });
     },
     remove(id, user) {
+      if (store.serverMode) return N7SL.api.requests.remove(id, user);
       const r = load().requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
       if (!user || user.role !== 'club' || user.clubId !== r.clubId) return fail('Action réservée au bureau du club.');
@@ -1048,7 +1076,8 @@
     switch (r.status) {
       case 'pending_parrain': return !!parrainPendingClubId(d, r, user);
       case 'pending_ade': return user.role === 'ade';
-      case 'pending_direction': return ['vd', 'sg'].includes(user.role);
+      case 'pending_direction': return store.serverMode ? user.wf === 'ADMINISTRATION' : ['vd', 'sg'].includes(user.role);
+      case 'pending_logistics': return store.serverMode ? user.wf === 'SG' : user.role === 'sg';
       case 'pending_ve': return user.role === 've';
       case 'revision': case 'draft': return user.role === 'club' && user.clubId === r.clubId;
       default: return false;
@@ -1071,7 +1100,7 @@
     inbox(user) {
       const d = load();
       let l = d.requests.filter((r) => actorFor(d, r, user) && !['draft'].includes(r.status));
-      if (user.role === 'vd' || user.role === 'sg') {
+      if (!store.serverMode && (user.role === 'vd' || user.role === 'sg')) {
         l = l.filter((r) => { if (r.status === 'pending_direction') return !(r.signatures && r.signatures[user.role]); return r.status === 'pending_logistics'; });
       }
       return clone(l).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -1079,6 +1108,7 @@
     inboxCount(user) { return workflow.inbox(user).length; },
     /** club (re)submits a draft or a revised request. Goes back to the stage that asked for the changes. */
     submit(id, user) {
+      if (store.serverMode) return N7SL.api.workflow.submit(id, user);
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
@@ -1108,6 +1138,11 @@
      * Direction visas use sign() for approval; decide() is used there only for revise/refuse.
      */
     decide(id, user, opts) {
+      if (store.serverMode) {
+        const dd = load(); const rq = dd.requests.find((x) => x.id === id);
+        if (!rq || !actorFor(dd, rq, user)) return Promise.resolve(fail('Vous ne pouvez pas agir sur ce dossier à cette étape.'));
+        return N7SL.api.workflow.decide(id, user, Object.assign({}, opts, { clubId: parrainPendingClubId(dd, rq, user) }));
+      }
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
@@ -1188,17 +1223,7 @@
       });
       return ok({ request: result });
     },
-    /** Vie Étudiante: paper dossier + posters checklist */
-    setPaper(id, user, data) {
-      const d = load();
-      const r = d.requests.find((x) => x.id === id);
-      if (!r) return fail('Dossier introuvable.');
-      if (user.role !== 've') return fail('Action réservée à la Vie Étudiante.');
-      if (!['pending_ve', 'pending_direction'].includes(r.status)) return fail('Le contrôle papier se fait à l’étape Vie Étudiante.');
-      const posters = Math.max(0, Number(data.posters) || 0);
-      commit((dd) => { const x = dd.requests.find((y) => y.id === id); x.paper = { received: !!data.received, posters, note: String(data.note || '') }; pushLog(x, user, data.received ? 'paper.received' : 'paper.pending', 've', ''); });
-      return ok({ request: requests.get(id) });
-    },
+
     /** book (or move) the room for a request. Allowed for ve (stage 3), vd/sg (stage 4). Detects conflicts. */
     setRoom(id, user, roomId, note) {
       const d = load();
@@ -1254,6 +1279,7 @@
     },
     /** club deposits the post-event bilan. Allowed once the activity date has been reached. */
     submitBilan(id, user, bilan) {
+      if (store.serverMode) return N7SL.api.workflow.submitBilan(id, user, bilan);
       const d = load();
       const r = d.requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
@@ -1278,6 +1304,7 @@
     },
     /** Saves a partial bilan (attendance import, photos) without archiving. */
     saveAttendance(id, user, attendance) {
+      if (store.serverMode) return Promise.resolve(ok());
       const r = load().requests.find((x) => x.id === id);
       if (!r) return fail('Dossier introuvable.');
       if (user.role !== 'club' || user.clubId !== r.clubId) return fail('Action réservée au bureau du club.');
@@ -1439,7 +1466,7 @@
         return meta;
       },
       async blob(id) { if (mem[id]) return mem[id].blob; const r = await tx('readonly', (s) => s.get(id)); return r ? r.blob : null; },
-      async url(id) { const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
+      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; if (/^srv-clublogo-/.test(String(id))) return `./api/public/profil.php?logo_club=${String(id).slice(12)}&t=${Date.now()}`; if (/^srv-avatar-/.test(String(id))) return `./api/public/profil.php?photo=${String(id).slice(11)}&t=${Date.now()}`; if (id === 'srv-logo') return `./api/public/profil.php?logo=1&t=${Date.now()}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
       async remove(id) { delete mem[id]; await tx('readwrite', (s) => s.delete(id)); return ok(); },
     };
   }());
@@ -1480,6 +1507,7 @@
       };
     },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.students.create(data, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const rs = resolveStudent(d, { cne: data.cne, name: data.name, email: data.email, filiere: data.filiere, niveau: data.niveau, phone: data.phone, sexe: data.sexe, cin: data.cin, birthDate: data.birthDate });
@@ -1489,6 +1517,7 @@
       return ok({ student: students.get(rs.st.id) });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.students.update(id, patch, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const cur = d.students.find((x) => x.id === id);
@@ -1517,6 +1546,7 @@
       return ok({ student: students.get(id) });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.students.remove(id, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const st = d.students.find((x) => x.id === id);
@@ -1550,6 +1580,7 @@
     },
     /** data: {studentId | cne(+name,email,filiere,niveau), fonction} */
     join(clubId, data, by) {
+      if (store.serverMode) return N7SL.api.adhesions.join(clubId, data, by);
       const d = load();
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
@@ -1564,6 +1595,7 @@
       return ok({ adhesion: adhRow(load(), a), created: !!rs.isNew });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.adhesions.update(id, patch, by);
       const a = load().adhesions.find((x) => x.id === id);
       if (!a) return fail('Adhésion introuvable.');
       if (!canManageClub(by, a.clubId)) return fail('Action non autorisée.');
@@ -1571,6 +1603,7 @@
       return ok();
     },
     leave(id, by) {
+      if (store.serverMode) return N7SL.api.adhesions.leave(id, by);
       const a = load().adhesions.find((x) => x.id === id);
       if (!a) return fail('Adhésion introuvable.');
       if (!canManageClub(by, a.clubId)) return fail('Action non autorisée.');
@@ -1581,12 +1614,14 @@
       return ok();
     },
     /** rows: [{cne, name?, email?, filiere?, niveau?, fonction?}] → {added, errors:[{line, cne, error}]} */
-    importRows(clubId, rows, by) {
+    async importRows(clubId, rows, by) {
       let added = 0; let created = 0; const errors = [];
-      (rows || []).forEach((r, i) => {
-        const res = adhesions.join(clubId, r, by);
+      const list = rows || [];
+      for (let i = 0; i < list.length; i += 1) {
+        const r = list[i];
+        const res = await adhesions.join(clubId, r, by);
         if (res.ok) { added += 1; if (res.created) created += 1; } else errors.push({ line: i + 1, cne: r.cne || '', error: res.error });
-      });
+      }
       return ok({ added, created, errors });
     },
   };
@@ -1597,6 +1632,7 @@
     list(requestId) { const d = load(); return d.participations.filter((p) => p.requestId === requestId).map((p) => attRow(d, p)).sort((a, b) => a.name.localeCompare(b.name, 'fr')); },
     forStudent(studentId) { const d = load(); return d.participations.filter((p) => p.studentId === studentId).map((p) => Object.assign(clone(p), { title: (d.requests.find((r) => r.id === p.requestId) || {}).title || p.requestId })); },
     set(requestId, studentId, present, by) {
+      if (store.serverMode) return N7SL.api.participation.set(requestId, studentId, present, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1608,6 +1644,7 @@
       return ok();
     },
     remove(requestId, studentId, by) {
+      if (store.serverMode) return N7SL.api.participation.remove(requestId, studentId, by);
       const r = load().requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
       if (!by || by.role !== 'club' || by.clubId !== r.clubId) return fail('Action réservée au bureau du club.');
@@ -1616,6 +1653,7 @@
     },
     /** rows: [{cne | email, present?}] matched against the student register. Unknown rows are returned, never created. */
     importRows(requestId, rows, by) {
+      if (store.serverMode) return N7SL.api.participation.importRows(requestId, rows, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1651,6 +1689,7 @@
       return l.map((p) => { const st = d.students.find((x) => x.id === p.studentId); const r = d.requests.find((x) => x.id === p.requestId) || {}; return Object.assign(clone(p), { winner: st ? st.name : '', activity: r.title || p.requestId }); }).sort((a, b) => (a.rank || 99) - (b.rank || 99));
     },
     add(requestId, data, by) {
+      if (store.serverMode) return N7SL.api.prizes.add(requestId, data, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1669,6 +1708,7 @@
       return ok({ prize: p });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.prizes.remove(id, by);
       const d = load();
       const p = d.prizes.find((x) => x.id === id);
       if (!p) return fail('Prix introuvable.');
@@ -1693,6 +1733,7 @@
     },
     /** meta: {type, name, fileId, mime, size} (the blob is stored with N7SL.files first). New version per (activity, type). */
     add(requestId, meta, by) {
+      if (store.serverMode) return N7SL.api.documents.add(requestId, meta, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1707,6 +1748,7 @@
     },
     /** generated by the administration (no uploaded blob; rendered on demand). */
     generate(requestId, type, by) {
+      if (store.serverMode) return N7SL.api.documents.generate(requestId, type, by);
       const d = load();
       const r = d.requests.find((x) => x.id === requestId);
       if (!r) return fail('Dossier introuvable.');
@@ -1719,6 +1761,7 @@
       return ok({ document: clone(doc) });
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.documents.remove(id, by);
       const d = load();
       const x = d.documents.find((y) => y.id === id);
       if (!x) return fail('Document introuvable.');
@@ -1756,6 +1799,7 @@
       return '';
     },
     create(data, by) {
+      if (store.serverMode) return N7SL.api.budget.create(data, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const bad = budget._check(load(), data);
       if (bad) return fail(bad);
@@ -1764,6 +1808,7 @@
       return ok({ budget: b });
     },
     update(id, patch, by) {
+      if (store.serverMode) return N7SL.api.budget.update(id, patch, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       const cur = d.budgets.find((x) => x.id === id);
@@ -1777,6 +1822,7 @@
       return ok();
     },
     remove(id, by) {
+      if (store.serverMode) return N7SL.api.budget.remove(id, by);
       if (by && by.role && by.role !== 've') return fail('Action réservée à la Vie Étudiante.');
       const d = load();
       if (!d.budgets.find((x) => x.id === id)) return fail('Enveloppe introuvable.');

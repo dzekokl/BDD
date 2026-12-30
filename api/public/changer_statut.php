@@ -24,7 +24,10 @@ if ($idActivite <= 0) {
     json_error('Identifiant d\'activité invalide.', 400);
 }
 
-$res = changerStatut($idActivite, $actor, $decision, $motif, $idClub);
+$res = changerStatut($idActivite, $actor, $decision, $motif, $idClub, [
+    'subvention' => $body['subvention'] ?? 0,
+    'materiel'   => $body['materiel'] ?? '',
+]);
 if (!$res['ok']) {
     json_error($res['error'], 400);
 }

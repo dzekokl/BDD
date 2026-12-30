@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>N7SL — Historique de l'activité</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script src="./js/tailwind.config.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@600&amp;family=Wix+Madefor+Display:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/tailwind.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/components.css">
@@ -15,8 +14,8 @@
   <div class="min-h-screen max-w-4xl mx-auto p-4 sm:p-8 flex flex-col gap-6">
     <div class="flex items-center justify-between gap-4">
       <h1 class="font-display text-headline-md">Historique du workflow</h1>
-      <a href="./workflow.html" class="px-4 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest shadow-brutal-sm font-label text-label-md">
-        ← Retour au portail
+      <a href="#" id="retour" class="px-4 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest shadow-brutal-sm font-label text-label-md">
+        ← Retour
       </a>
     </div>
 
@@ -26,6 +25,7 @@
 
   <script>
     (async function () {
+      document.getElementById('retour').addEventListener('click', (ev) => { ev.preventDefault(); if (history.length > 1) history.back(); else window.close(); });
       const params = new URLSearchParams(window.location.search);
       const id = params.get('id');
       const headerEl = document.getElementById('activite-header');

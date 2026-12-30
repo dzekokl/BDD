@@ -110,7 +110,7 @@
       N.openDialog({
         title: cfg.title, text: cfg.text, icon: cfg.icon, danger: cfg.danger, submitLabel: cfg.submit || 'Confirmer',
         fields: cfg.fields || (cfg.field ? [Object.assign({ name: 'note', type: 'textarea', rows: 3 }, cfg.field)] : []),
-        onSubmit(v) { const r = cb(v); if (r && r.ok === false) return { error: r.error || 'Action impossible.' }; if (cfg.success) N.toast(cfg.success, 'success'); },
+        async onSubmit(v) { const r = await cb(v); if (r && r.ok === false) return { error: r.error || 'Action impossible.' }; if (cfg.success) N.toast(cfg.success, 'success'); },
       });
     },
     /** Shows result of a store call: toast on error; returns r.ok */
@@ -130,9 +130,9 @@
         { name: 'again', label: 'Confirmation', type: 'password', required: true },
       ],
       submitLabel: 'Enregistrer',
-      onSubmit(v) {
+      async onSubmit(v) {
         if (v.next !== v.again) return { error: 'Les deux mots de passe diffèrent.' };
-        const r = N.auth.changePassword(user.id, v.cur, v.next);
+        const r = await N.auth.changePassword(user.id, v.cur, v.next);
         if (!r.ok) return { error: r.error };
         N.toast('Mot de passe mis à jour.', 'success');
         user = N.auth.current();

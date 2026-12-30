@@ -57,9 +57,9 @@
       new: () => ctx.go('nouvelle-demande', {}),
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
-      read: () => { N.notifications.markRead(u); ctx.refresh(); },
-      submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, () => { const r = N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
-      del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, () => { const r = N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
+      read: async () => { await N.notifications.markRead(u); ctx.refresh(); },
+      submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, async () => { const r = await N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
+      del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, async () => { const r = await N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
     });
   });
 
@@ -90,16 +90,18 @@
         <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
         <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
+        <div class="md:col-span-2 flex flex-col gap-2 p-3 border-2 border-light-outline rounded bg-white"><label class="inline-flex items-center gap-2 font-label text-label-md"><input type="checkbox" name="logiNeeded" ${v.logistics && v.logistics.needed ? 'checked' : ''}> Cette activité nécessite de la logistique (sonorisation, traiteur, sécurité, matériel…)</label><span class="font-body text-label-sm text-light-on-surface-variant">Si coché, le dossier recevra aussi le visa du Secrétariat général.</span>${field('Besoins logistiques', 'logiDetail', I('logiDetail', 'text', v.logistics && v.logistics.detail, 'maxlength="300" placeholder="Ex. sonorisation, 100 repas, agents de sécurité"'))}</div>
         <div class="md:col-span-2">${field('Intervenants / invités', 'speakers', `<textarea name="speakers" rows="2" maxlength="600" class="${cls.input}" placeholder="Noms, fonctions, organismes">${e(v.speakers || '')}</textarea>`)}</div>
         <div class="md:col-span-2 flex flex-wrap justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}${!ex || ex.status === 'draft' ? K.btn('Enregistrer en brouillon', 'data-act="draft"', 's', 'save') : ''}<button type="submit" class="${cls.p}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span><span>${ex && ex.status === 'revision' ? 'Corriger et renvoyer' : 'Soumettre la demande'}</span></button></div>
       </form>`));
     const f = root.querySelector('form');
-    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: false, detail: '' } }; };
+    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: fd.logiNeeded === 'on', detail: fd.logiDetail || '' } }; };
     const isRoomBusy = (roomId, d) => {
       if (!d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) return false;
       const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
       return days.some((day) => N.bookings.conflicts(roomId, day, d.start, d.end, ex && ex.id).length > 0);
     };
+    let lastRoomsHtml = '';
     const renderRooms = () => {
       const d = data(), box = root.querySelector('[data-rooms]'), el = root.querySelector('[data-avail]');
       const curRoom = f.roomWishId.value;
@@ -113,8 +115,13 @@
           }
           return `<button type="button" data-pick-room="${e(r.id)}" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${selected ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs text-light-on-surface-variant">Disponible</span></button>`;
         }));
-      box.innerHTML = cards.join('');
-      box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
+      const html = cards.join('');
+      // Ne reconstruit les cartes que si leur contenu change : un re-rendu au moment du blur d'un autre champ faisait perdre le clic.
+      if (html !== lastRoomsHtml) {
+        lastRoomsHtml = html;
+        box.innerHTML = html;
+        box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
+      }
       if (!f.roomWishId.value) { el.textContent = ''; return; }
       el.className = 'md:col-span-2 font-body text-body-md text-light-secondary';
       el.textContent = '✓ Salle disponible sur ce créneau.';
@@ -123,14 +130,14 @@
     const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
     f.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, () => {
-        if (ex) { const r = N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
-        else finish(N.requests.create(u.clubId, data(), u), 'Demande soumise à votre parrain.');
+      N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, async () => {
+        if (ex) { const r = await N.requests.update(ex.id, data(), u); if (!r.ok || (r.errors && Object.keys(r.errors).length)) { showErrors(root, (r.errors)); N.toast(r.error || 'Corrigez les champs signalés.', 'error'); return; } finish(await N.workflow.submit(ex.id, u), 'Dossier renvoyé.'); }
+        else finish(await N.requests.create(u.clubId, data(), u), 'Demande soumise à votre parrain.');
       });
     });
     K.on(root, {
       cancel: () => ctx.go('mon-club', {}),
-      draft: () => { const r = ex ? N.requests.update(ex.id, data(), u) : N.requests.create(u.clubId, data(), u, { draft: true }); finish(r, 'Brouillon enregistré.'); },
+      draft: async () => { const r = await (ex ? N.requests.update(ex.id, data(), u) : N.requests.create(u.clubId, data(), u, { draft: true })); finish(r, 'Brouillon enregistré.'); },
     });
   });
 
@@ -162,16 +169,16 @@
     }
     K.on(root, {
       add: () => N.openDialog({ title: 'Ajouter un membre du bureau', icon: 'person_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'poste', label: 'Poste', type: 'select', required: true, half: true, options: POSTES }]),
-        onSubmit(v) { const r = N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, poste: v.poste }, u); if (!r.ok) return { error: r.error }; N.toast('Membre du bureau ajouté.', 'success'); ctx.refresh(); } }),
-      rm: (el) => N.ui.ask({ title: 'Mettre fin au mandat ?', text: 'Le mandat est conservé dans l’historique ; la personne reste adhérente du club.', submit: 'Mettre fin', danger: true }, () => { const r = N.clubs.removeBureauMember(u.clubId, el.dataset.id, u); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }),
-      pdf: () => N.export.pdf({ title: `Trombinoscope — ${c.name}`, subtitle: `Bureau du club · ${b.length} membre(s)`, filename: 'trombinoscope-' + c.id, columns: ['Nom', 'CNE', 'Poste', 'Filière', 'Email'], rows: b.map((m) => [m.name, m.cne, m.poste, m.filiere, m.email]) }),
+        async onSubmit(v) { const r = await N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, poste: v.poste }, u); if (!r.ok) return { error: r.error }; N.toast('Membre du bureau ajouté.', 'success'); ctx.refresh(); } }),
+      rm: (el) => N.ui.ask({ title: 'Mettre fin au mandat ?', text: 'Le mandat est conservé dans l’historique ; la personne reste adhérente du club.', submit: 'Mettre fin', danger: true }, async () => { const r = await N.clubs.removeBureauMember(u.clubId, el.dataset.id, u); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }),
+      pdf: () => K.trombiClub(c),
       member: () => N.openDialog({ title: 'Ajouter un adhérent', icon: 'group_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'fonction', label: 'Fonction (optionnel)', type: 'text', half: true, maxlength: 60 }]),
-        onSubmit(v) { const r = N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
-      leave: (el) => N.ui.ask({ title: 'Retirer cet adhérent ?', text: 'Son adhésion est terminée (conservée dans l’historique).', submit: 'Retirer', danger: true }, () => { const r = N.adhesions.leave(el.dataset.id, u); if (r.ok) { N.toast('Adhésion terminée.', 'success'); ctx.refresh(); } return r; }),
-      fn: (el) => N.openDialog({ title: 'Fonction de l’adhérent', icon: 'edit', submitLabel: 'Enregistrer', fields: [{ name: 'fonction', label: 'Fonction', type: 'text', value: el.dataset.v, maxlength: 60 }], onSubmit(v) { const r = N.adhesions.update(el.dataset.id, { fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Fonction mise à jour.', 'success'); ctx.refresh(); } }),
+        async onSubmit(v) { const r = await N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
+      leave: (el) => N.ui.ask({ title: 'Retirer cet adhérent ?', text: 'Son adhésion est terminée (conservée dans l’historique).', submit: 'Retirer', danger: true }, async () => { const r = await N.adhesions.leave(el.dataset.id, u); if (r.ok) { N.toast('Adhésion terminée.', 'success'); ctx.refresh(); } return r; }),
+      fn: (el) => N.openDialog({ title: 'Fonction de l’adhérent', icon: 'edit', submitLabel: 'Enregistrer', fields: [{ name: 'fonction', label: 'Fonction', type: 'text', value: el.dataset.v, maxlength: 60 }], async onSubmit(v) { const r = await N.adhesions.update(el.dataset.id, { fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Fonction mise à jour.', 'success'); ctx.refresh(); } }),
       model: () => N.export.csv('modele-adherents', MODEL),
       export: () => N.export.csv(`adherents-${c.id}`, [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Fonction', 'Adhésion']].concat(members.map((a) => [a.cne, a.name, a.email, a.filiere, a.niveau, a.fonction, a.date]))),
-      import: () => pickSheet((rows) => { const r = N.adhesions.importRows(u.clubId, rows, u); reportImport('Import des adhérents', `${r.added} adhérent(s) ajouté(s) dont ${r.created} nouvelle(s) fiche(s) étudiant`, r.errors); ctx.refresh(); }),
+      import: () => pickSheet(async (rows) => { const r = await N.adhesions.importRows(u.clubId, rows, u); reportImport('Import des adhérents', `${r.added} adhérent(s) ajouté(s) dont ${r.created} nouvelle(s) fiche(s) étudiant`, r.errors); ctx.refresh(); }),
     });
   });
 
@@ -224,15 +231,15 @@
       root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
       draw('');
     }
-    const after = (res, msg) => { if (N.ui.report(res, msg)) ctx.refresh(); };
+    const after = async (p, msg) => { const res = await p; if (N.ui.report(res, msg)) ctx.refresh(); };
     K.on(root, {
       back: () => ctx.go('bilans-presences', {}),
       bilan: () => ctx.go('depot-bilan-photos', { id: r.id }),
       tg: (b) => after(N.participation.set(r.id, b.dataset.id, b.dataset.p === '1', u)),
       prm: (b) => after(N.participation.remove(r.id, b.dataset.id, u)),
-      import: () => pickSheet((rows) => { const res = N.participation.importRows(r.id, rows, u); if (!res.ok) { N.toast(res.error, 'error'); return; } reportImport('Import des présences', `${res.matched} étudiant(s) pointé(s)`, res.unmatched.map((x) => ({ line: x.line, cne: x.cne || x.email, error: 'étudiant inconnu du registre' }))); ctx.refresh(); }),
+      import: () => pickSheet(async (rows) => { const res = await N.participation.importRows(r.id, rows, u); if (!res.ok) { N.toast(res.error, 'error'); return; } reportImport('Import des présences', `${res.matched} étudiant(s) pointé(s)`, res.unmatched.map((x) => ({ line: x.line, cne: x.cne || x.email, error: 'étudiant inconnu du registre' }))); ctx.refresh(); }),
       byc: () => N.openDialog({ title: 'Pointer un étudiant', icon: 'badge', submitLabel: 'Pointer', fields: [{ name: 'cne', label: 'CNE', type: 'text', required: true, maxlength: 12 }, { name: 'p', label: 'Présent', type: 'checkbox', checked: true }],
-        onSubmit(v) { const res = N.participation.importRows(r.id, [{ cne: v.cne, present: !!v.p }], u); if (!res.ok) return { error: res.error }; if (!res.matched) return { error: 'CNE inconnu du registre étudiant.' }; N.toast('Étudiant pointé.', 'success'); ctx.refresh(); } }),
+        async onSubmit(v) { const res = await N.participation.importRows(r.id, [{ cne: v.cne, present: !!v.p }], u); if (!res.ok) return { error: res.error }; if (!res.matched) return { error: 'CNE inconnu du registre étudiant.' }; N.toast('Étudiant pointé.', 'success'); ctx.refresh(); } }),
       load: () => { const have = new Set(att.map((a) => a.studentId)); const rows = members.filter((m) => !have.has(m.studentId)).map((m) => ({ cne: m.cne, present: false })); if (!rows.length) { N.toast('Tous les adhérents sont déjà dans la liste.', 'info'); return; } after(N.participation.importRows(r.id, rows, u), `${rows.length} adhérent(s) ajouté(s) (absents par défaut) : pointez les présents.`); },
       export: () => N.export.csv(`presences-${r.id}`, [['CNE', 'Nom', 'Filière', 'Niveau', 'Présent']].concat(att.map((a) => [a.cne, a.name, a.filiere, a.niveau, a.present ? 'Oui' : 'Non']))),
       model: () => N.export.csv('modele-presences', [['CNE', 'Présent'], ['R130012345', 'Oui']]),
@@ -240,8 +247,8 @@
         { name: 'title', label: 'Intitulé', type: 'text', required: true, minlength: 3, maxlength: 100 },
         { name: 'rank', label: 'Rang', type: 'number', half: true, min: 1 }, { name: 'amount', label: 'Montant (MAD)', type: 'number', half: true, min: 0 },
         { name: 'cne', label: 'CNE du lauréat (optionnel)', type: 'text', maxlength: 12 }, { name: 'description', label: 'Description', type: 'textarea', maxlength: 300 }],
-      onSubmit(v) { const res = N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
-      pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, () => { const res = N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
+      async onSubmit(v) { const res = await N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
+      pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, async () => { const res = await N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
       up: () => {
         const type = root.querySelector('[data-doctype]').value;
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
@@ -249,7 +256,8 @@
           const f = inp.files[0]; if (!f) return;
           if (f.size > 10 * 1024 * 1024) { N.toast('Fichier trop volumineux (10 Mo max).', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'document' });
-          const res = N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+          const res = await N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+          if (N7SL.store.serverMode) N.files.remove(meta.id);
           if (!res.ok) { N.files.remove(meta.id); N.toast(res.error, 'error'); return; }
           N.toast(`Document déposé (version ${res.document.version}).`, 'success'); ctx.refresh();
         });
@@ -311,11 +319,12 @@
         inp.click();
       },
     });
-    f.addEventListener('submit', (ev) => {
+    f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      const sb = f.querySelector('button[type=submit]'); sb.disabled = true;
       const fd = Object.fromEntries(new FormData(f).entries());
-      const r = N.workflow.submitBilan(cur.id, u, { summary: fd.summary, strengths: fd.strengths, difficulties: fd.difficulties, participants: fd.participants, guests: fd.guests, budgetReal: fd.budgetReal, photos: photos.slice(), attendance: att || undefined });
-      if (!r.ok) { showErrors(root, r.errors); N.toast(r.error, 'error'); return; }
+      const r = await N.workflow.submitBilan(cur.id, u, { summary: fd.summary, strengths: fd.strengths, difficulties: fd.difficulties, participants: fd.participants, guests: fd.guests, budgetReal: fd.budgetReal, photos: photos.slice(), attendance: att || undefined });
+      if (!r.ok) { sb.disabled = false; showErrors(root, r.errors); N.toast(r.error, 'error'); return; }
       N.toast('Bilan déposé. Activité archivée.', 'success'); ctx.go('bilans-presences', {});
     });
   });
@@ -343,12 +352,12 @@
           const f = inp.files[0]; if (!f) return;
           if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'logo', maxDim: 400 });
-          if (c.logo) N.files.remove(c.logo);
-          if (N.ui.report(N.clubs.update(c.id, { logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
+          if (c.logo && !String(c.logo).startsWith('srv-')) N.files.remove(c.logo);
+          if (N.ui.report(await N.clubs.update(c.id, { logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
         });
         inp.click();
       },
-      'logo-rm': () => { if (c.logo) N.files.remove(c.logo); if (N.ui.report(N.clubs.update(c.id, { logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
+      'logo-rm': async () => { if (c.logo && !String(c.logo).startsWith('srv-')) N.files.remove(c.logo); if (N.ui.report(await N.clubs.update(c.id, { logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
     });
     sec.querySelector('[data-f=club]').addEventListener('submit', (ev) => {
       ev.preventDefault();

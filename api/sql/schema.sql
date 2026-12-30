@@ -1,9 +1,10 @@
 -- ============================================================================
 -- ENSET - Gestion des activités parauniversitaires des clubs
--- Script unique : structure (DDL) + données de démonstration
+-- Structure (DDL) + données de référence (étapes du circuit, fiche ADE)
+-- Les données de démonstration sont dans 02_demo_data.sql ; schema.sql = les deux (voir build_schema.sh)
 -- MySQL 8+ / MariaDB 10.5+ · InnoDB · utf8mb4
 --
--- Import :   mysql -u root -p --default-character-set=utf8mb4 < schema.sql
+-- Import :   mysql -u root -p --default-character-set=utf8mb4 < 01_structure.sql
 -- ATTENTION : le script SUPPRIME les tables existantes de la base n7sl.
 --
 -- Comptes de démonstration (mot de passe commun : Demo@2026)
@@ -39,6 +40,9 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `Journal_audit`;
+DROP TABLE IF EXISTS `Reinit_mdp`;
+DROP TABLE IF EXISTS `Limite_connexion`;
+DROP TABLE IF EXISTS `Profil_ADE`;
 DROP TABLE IF EXISTS `Notification`;
 DROP TABLE IF EXISTS `Photo`;
 DROP TABLE IF EXISTS `Prix`;
@@ -47,6 +51,7 @@ DROP TABLE IF EXISTS `Bilan`;
 DROP TABLE IF EXISTS `Budget_ADE`;
 DROP TABLE IF EXISTS `Mandat_ADE`;
 DROP TABLE IF EXISTS `Adhesion`;
+DROP TABLE IF EXISTS `Creneau_bloque`;
 DROP TABLE IF EXISTS `Reserver`;
 DROP TABLE IF EXISTS `Diriger_club`;
 DROP TABLE IF EXISTS `Parrainer`;
@@ -78,6 +83,7 @@ CREATE TABLE `Personne` (
   `email`              VARCHAR(100) NOT NULL,
   `telephone`          VARCHAR(20)  NULL,
   `photo`              VARCHAR(255) NULL,
+  `preferences`        VARCHAR(500) NULL,
   `mot_de_passe_hash`  VARCHAR(255) NOT NULL,
   `actif`              TINYINT(1)   NOT NULL DEFAULT 1,
   `doit_changer_mdp`   TINYINT(1)   NOT NULL DEFAULT 0,
@@ -89,6 +95,23 @@ CREATE TABLE `Personne` (
   UNIQUE KEY `uq_personne_cin` (`cin`),
   CONSTRAINT `chk_personne_sexe` CHECK (`sexe` IS NULL OR `sexe` IN ('M', 'F'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Fiche de l'association (une seule ligne, id = 1)
+CREATE TABLE `Profil_ADE` (
+  `id`                  TINYINT UNSIGNED NOT NULL,
+  `nom`                 VARCHAR(100) NOT NULL,
+  `sigle`               VARCHAR(12)  NULL,
+  `annee_mandat`        VARCHAR(9)   NULL,
+  `email`               VARCHAR(100) NULL,
+  `description`         VARCHAR(600) NULL,
+  `logo`                VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `chk_profil_ade_id` CHECK (`id` = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `Profil_ADE` (`id`, `nom`, `sigle`, `annee_mandat`, `email`, `description`)
+VALUES (1, 'Association des Étudiants de l’ENSET', 'ADE', '2026-2027', 'ade@enset-media.ac.ma',
+        'Association représentant les étudiants de l’ENSET Mohammedia et coordonnant la vie des clubs.');
 
 CREATE TABLE `Etudiant` (
   `id_etudiant`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -171,7 +194,8 @@ CREATE TABLE `Adhesion` (
   CONSTRAINT `fk_adhesion_club`
     FOREIGN KEY (`id_club`) REFERENCES `Club` (`id_club`)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `chk_adhesion_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= `date_adhesion`)
+  -- date_fin = veille de date_adhesion : adhésion terminée le jour même de son début (conservée dans l'historique)
+  CONSTRAINT `chk_adhesion_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= (`date_adhesion` - INTERVAL 1 DAY))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bureau d'un club (mandat). Un poste n'est occupé que par une personne par année.
@@ -183,7 +207,7 @@ CREATE TABLE `Diriger_club` (
   `date_debut_poste` DATE         NOT NULL,
   `date_fin_poste`   DATE         NULL,
   PRIMARY KEY (`id_etudiant`, `id_club`, `annee_poste_club`),
-  UNIQUE KEY `uq_diriger_poste` (`id_club`, `poste`, `annee_poste_club`),
+  KEY `idx_diriger_poste` (`id_club`, `poste`, `annee_poste_club`),
   CONSTRAINT `fk_diriger_etudiant`
     FOREIGN KEY (`id_etudiant`) REFERENCES `Etudiant` (`id_etudiant`)
     ON DELETE CASCADE ON UPDATE CASCADE,
@@ -205,7 +229,8 @@ CREATE TABLE `Mandat_ADE` (
   CONSTRAINT `fk_mandat_ade_etudiant`
     FOREIGN KEY (`id_etudiant`) REFERENCES `Etudiant` (`id_etudiant`)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `chk_mandat_ade_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= `date_debut`)
+  -- date_fin = veille de date_debut : mandat terminé le jour même de son début (conservé dans l'historique)
+  CONSTRAINT `chk_mandat_ade_dates` CHECK (`date_fin` IS NULL OR `date_fin` >= (`date_debut` - INTERVAL 1 DAY))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `Parrainer` (
@@ -254,6 +279,7 @@ CREATE TABLE `Activite` (
   `budget_prevu`           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `subvention_accordee`    DECIMAL(10,2) NULL,
   `intervenants`           TEXT          NULL,
+  `lieu_autre`             VARCHAR(120)  NULL,
   `materiel_ade`           TEXT          NULL,
   `nb_affiches`            INT UNSIGNED  NULL,
   `logistique_requise`     TINYINT(1)    NOT NULL DEFAULT 0,
@@ -273,7 +299,9 @@ CREATE TABLE `Activite` (
   ) NOT NULL DEFAULT 'BROUILLON',
   `date_creation`          DATE          NOT NULL,
   `date_soumission`        DATE          NULL,
-  `id_etudiant_createur`   INT UNSIGNED  NOT NULL,
+  `organisateur_type`      ENUM('CLUB', 'ADE') NOT NULL DEFAULT 'CLUB',
+  `id_etudiant_createur`   INT UNSIGNED  NULL,
+  `id_personnel_createur`  INT UNSIGNED  NULL,
   `id_etape_courante`      INT UNSIGNED  NOT NULL,
   PRIMARY KEY (`id_activite`),
   UNIQUE KEY `uq_activite_reference` (`reference`),
@@ -282,6 +310,9 @@ CREATE TABLE `Activite` (
   KEY `idx_activite_dates` (`date_debut`, `date_fin`),
   CONSTRAINT `fk_activite_createur`
     FOREIGN KEY (`id_etudiant_createur`) REFERENCES `Etudiant` (`id_etudiant`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_activite_personnel_createur`
+    FOREIGN KEY (`id_personnel_createur`) REFERENCES `Personnel_administratif` (`id_personnel`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_activite_etape_courante`
     FOREIGN KEY (`id_etape_courante`) REFERENCES `Etape` (`id_etape`)
@@ -452,6 +483,7 @@ CREATE TABLE `Prix` (
   `laureat`     VARCHAR(150)  NULL,
   `id_etudiant` INT UNSIGNED  NULL,
   `montant`     DECIMAL(10,2) NULL,
+  `description` VARCHAR(300)  NULL,
   PRIMARY KEY (`id_prix`),
   KEY `idx_prix_activite` (`id_activite`),
   CONSTRAINT `fk_prix_activite`
@@ -512,6 +544,32 @@ CREATE TABLE `Notification` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Anti-force-brute : une ligne par échec (connexion, demande de réinitialisation…), purgée au fil de l'eau
+CREATE TABLE `Limite_connexion` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip`             VARCHAR(45)  NOT NULL,
+  `type`           VARCHAR(20)  NOT NULL,
+  `date_tentative` DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_limite` (`ip`, `type`, `date_tentative`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Jetons de réinitialisation de mot de passe (seul le hash SHA-256 est conservé)
+CREATE TABLE `Reinit_mdp` (
+  `id_reinit`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_personne`     INT UNSIGNED NOT NULL,
+  `token_hash`      CHAR(64)     NOT NULL,
+  `date_creation`   DATETIME     NOT NULL,
+  `date_expiration` DATETIME     NOT NULL,
+  `utilise`         TINYINT(1)   NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_reinit`),
+  UNIQUE KEY `uq_reinit_token` (`token_hash`),
+  KEY `idx_reinit_personne` (`id_personne`),
+  CONSTRAINT `fk_reinit_personne`
+    FOREIGN KEY (`id_personne`) REFERENCES `Personne` (`id_personne`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `Journal_audit` (
   `id_journal`     INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `date_evenement` DATETIME     NOT NULL,
@@ -527,10 +585,41 @@ CREATE TABLE `Journal_audit` (
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Créneaux bloqués par l'Administration (examens, maintenance…) : aucune activité ne peut y être placée
+CREATE TABLE `Creneau_bloque` (
+  `id_blocage`    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_salle`      INT UNSIGNED NOT NULL,
+  `date_blocage`  DATE         NOT NULL,
+  `heure_debut`   TIME         NOT NULL,
+  `heure_fin`     TIME         NOT NULL,
+  `motif`         VARCHAR(120) NOT NULL,
+  `id_personne`   INT UNSIGNED NULL,
+  `date_creation` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_blocage`),
+  KEY `idx_blocage_salle_date` (`id_salle`, `date_blocage`),
+  CONSTRAINT `fk_blocage_salle`
+    FOREIGN KEY (`id_salle`) REFERENCES `Salle` (`id_salle`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_blocage_personne`
+    FOREIGN KEY (`id_personne`) REFERENCES `Personne` (`id_personne`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_blocage_heures` CHECK (`heure_fin` > `heure_debut`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================================
 -- 7. DÉCLENCHEURS (règles d'exclusivité)
 -- ============================================================================
 DELIMITER $$
+
+-- Une activité est soit un événement de club (étudiant créateur), soit un événement ADE (personnel ADE créateur).
+CREATE TRIGGER `trg_activite_organisateur` BEFORE INSERT ON `Activite`
+FOR EACH ROW
+BEGIN
+  IF NEW.organisateur_type = 'CLUB' AND NEW.id_etudiant_createur IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une activité de club doit avoir un étudiant créateur.';
+  END IF;
+  IF NEW.organisateur_type = 'ADE' AND (NEW.id_personnel_createur IS NULL OR NEW.id_etudiant_createur IS NOT NULL) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une activité ADE doit avoir un personnel ADE créateur et aucun étudiant.';
+  END IF;
+END$$
 
 -- Un membre de l'ADE ne peut ni adhérer à un club ni diriger un club.
 CREATE TRIGGER `trg_adhesion_exclusive_ade` BEFORE INSERT ON `Adhesion`
@@ -593,20 +682,61 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- 8. DONNÉES DE DÉMONSTRATION
--- Dates relatives à la date d'import (CURDATE / NOW) : la démo reste « fraîche ».
--- Mot de passe de tous les comptes : Demo@2026 (hachage bcrypt PHP)
+-- 8. DONNÉES DE RÉFÉRENCE (nécessaires au fonctionnement)
 -- ============================================================================
-SET @pwd = '$2y$12$4NgF3P6pwafkAy3haRgG6OKR.ScLgE.i4yY12O6C/EvAk3jhwPlnO';
-SET @annee = '2026-2027';
-
--- ---------- 8.1 Étapes du circuit ----------
+-- Étapes du circuit de validation
 INSERT INTO `Etape` (`id_etape`,`code_etape`,`ordre_etape`,`libelle_etape`,`role_attendu`) VALUES
 (1,'CREATION',1,'Création de l''activité','PRESIDENT_OU_VICE'),
 (2,'AVIS_PARRAIN',2,'Avis des parrains','PARRAIN'),
 (3,'VERIF_ADE',3,'Vérification ADE & ressources','ADE'),
 (4,'VALIDATION_ADMINISTRATION',4,'Validation par l''Administration','ADMINISTRATION'),
 (5,'VISA_SG',5,'Visa du Secrétariat général (si logistique requise)','SG');
+
+
+-- Fin de la structure.
+-- ============================================================================
+-- ENSET - Données de DÉMONSTRATION (à lancer après 01_structure.sql)
+--
+--   mysql -u root -p --default-character-set=utf8mb4 < 02_demo_data.sql
+--
+-- ATTENTION : vide d'abord toutes les données (personnes, clubs, activités, salles, budgets…)
+-- puis recharge le jeu de démonstration : utile pour remettre la démo à zéro.
+-- Ne conserve que les données de référence (étapes du circuit, fiche ADE).
+-- Dates relatives à la date d'exécution (CURDATE / NOW) : la démo reste « fraîche ».
+-- Mot de passe commun de tous les comptes : Demo@2026 (haché en bcrypt, jamais en clair).
+-- ============================================================================
+USE `n7sl`;
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE `Notification`;
+TRUNCATE TABLE `Journal_audit`;
+TRUNCATE TABLE `Photo`;
+TRUNCATE TABLE `Prix`;
+TRUNCATE TABLE `Participer`;
+TRUNCATE TABLE `Bilan`;
+TRUNCATE TABLE `Document`;
+TRUNCATE TABLE `Reserver`;
+TRUNCATE TABLE `Creneau_bloque`;
+TRUNCATE TABLE `Validation`;
+TRUNCATE TABLE `Organiser`;
+TRUNCATE TABLE `Activite`;
+TRUNCATE TABLE `Parrainer`;
+TRUNCATE TABLE `Diriger_club`;
+TRUNCATE TABLE `Adhesion`;
+TRUNCATE TABLE `Mandat_ADE`;
+TRUNCATE TABLE `Budget_ADE`;
+TRUNCATE TABLE `Salle`;
+TRUNCATE TABLE `Club`;
+TRUNCATE TABLE `Personnel_administratif`;
+TRUNCATE TABLE `Parrain`;
+TRUNCATE TABLE `Etudiant`;
+TRUNCATE TABLE `Reinit_mdp`;
+TRUNCATE TABLE `Limite_connexion`;
+TRUNCATE TABLE `Personne`;
+SET FOREIGN_KEY_CHECKS = 1;
+
+SET @pwd = '$2y$12$4NgF3P6pwafkAy3haRgG6OKR.ScLgE.i4yY12O6C/EvAk3jhwPlnO';
+SET @annee = '2026-2027';
 
 -- ---------- 8.2 Personnes ----------
 INSERT INTO `Personne` (`id_personne`,`nom`,`prenom`,`sexe`,`date_naissance`,`cin`,`email`,`telephone`,`mot_de_passe_hash`,`actif`) VALUES
@@ -775,16 +905,16 @@ INSERT INTO `Budget_ADE` (`annee_universitaire`,`semestre`,`montant`,`date_debut
 
 -- ---------- 8.11 Activités (un exemple par état du circuit) ----------
 INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`subvention_accordee`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`id_etudiant_createur`,`id_etape_courante`) VALUES
-(1,'ACT-2026-001','Journée Portes Ouvertes Robotique','Journée portes ouvertes','Démonstrations de robots et ateliers dinitiation pour les étudiants de première année.','Faire découvrir la robotique et recruter de nouveaux membres.','Étudiants 1A-2A',CURDATE() - INTERVAL 45 DAY,CURDATE() - INTERVAL 45 DAY,'14:00:00','18:00:00',120,3500.00,2000,'Équipe du club Robotique',0,NULL,'CLOTUREE',CURDATE() - INTERVAL 62 DAY,CURDATE() - INTERVAL 61 DAY,1,4),
-(2,'ACT-2026-002','Hackathon IA 48h','Hackathon','48 heures pour concevoir un prototype dIA au service du campus.','Encourager le travail en équipe et la culture data.','Tous niveaux',CURDATE() + INTERVAL 20 DAY,CURDATE() + INTERVAL 21 DAY,'09:00:00','18:00:00',80,12000.00,7000,'Ingénieurs partenaires, jury externe',1,'Branchements électriques pour 80 postes, 80 repas par jour, connexion Internet renforcée','ACCEPTEE',CURDATE() - INTERVAL 38 DAY,CURDATE() - INTERVAL 37 DAY,11,5),
-(3,'ACT-2026-003','Atelier Arduino','Atelier','Initiation à la programmation de microcontrôleurs.','Maîtriser les bases dArduino.','1A-2A',CURDATE() + INTERVAL 25 DAY,CURDATE() + INTERVAL 25 DAY,'14:00:00','17:00:00',40,1500.00,NULL,'Membres du club Robotique',0,NULL,'EN_ATTENTE_PARRAINS',CURDATE() - INTERVAL 3 DAY,CURDATE() - INTERVAL 2 DAY,1,2),
+(1,'ACT-2026-001','Journée Portes Ouvertes Robotique','Journée portes ouvertes','Démonstrations de robots et ateliers d’initiation pour les étudiants de première année.','Faire découvrir la robotique et recruter de nouveaux membres.','Étudiants 1A-2A',CURDATE() - INTERVAL 45 DAY,CURDATE() - INTERVAL 45 DAY,'14:00:00','18:00:00',120,3500.00,2000,'Équipe du club Robotique',0,NULL,'CLOTUREE',CURDATE() - INTERVAL 62 DAY,CURDATE() - INTERVAL 61 DAY,1,4),
+(2,'ACT-2026-002','Hackathon IA 48h','Hackathon','48 heures pour concevoir un prototype d’IA au service du campus.','Encourager le travail en équipe et la culture data.','Tous niveaux',CURDATE() + INTERVAL 20 DAY,CURDATE() + INTERVAL 21 DAY,'09:00:00','18:00:00',80,12000.00,7000,'Ingénieurs partenaires, jury externe',1,'Branchements électriques pour 80 postes, 80 repas par jour, connexion Internet renforcée','ACCEPTEE',CURDATE() - INTERVAL 38 DAY,CURDATE() - INTERVAL 37 DAY,11,5),
+(3,'ACT-2026-003','Atelier Arduino','Atelier','Initiation à la programmation de microcontrôleurs.','Maîtriser les bases d’Arduino.','1A-2A',CURDATE() + INTERVAL 25 DAY,CURDATE() + INTERVAL 25 DAY,'14:00:00','17:00:00',40,1500.00,NULL,'Membres du club Robotique',0,NULL,'EN_ATTENTE_PARRAINS',CURDATE() - INTERVAL 3 DAY,CURDATE() - INTERVAL 2 DAY,1,2),
 (4,'ACT-2026-004','Conférence Cybersécurité','Conférence','Conférence sur les menaces actuelles et les bonnes pratiques.','Sensibiliser aux risques numériques.','Tous niveaux',CURDATE() + INTERVAL 14 DAY,CURDATE() + INTERVAL 14 DAY,'10:00:00','12:00:00',150,2000.00,NULL,'M. Karim Tazi, expert sécurité',0,NULL,'EN_ATTENTE_ADE',CURDATE() - INTERVAL 8 DAY,CURDATE() - INTERVAL 7 DAY,11,3),
 (5,'ACT-2026-005','Soirée culturelle de fin de semestre','Soirée','Musique, théâtre et projections organisés par le club Arts & Culture.','Rassembler la communauté étudiante.','Tous niveaux',CURDATE() + INTERVAL 12 DAY,CURDATE() + INTERVAL 12 DAY,'18:00:00','22:00:00',200,6000.00,NULL,'Troupe de théâtre du club',0,NULL,'EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 14 DAY,CURDATE() - INTERVAL 13 DAY,19,4),
 (6,'ACT-2026-006','Tournoi e-sport inter-filières','Compétition','Tournoi amical entre filières (brouillon non encore soumis).','Favoriser la cohésion entre filières.','Tous niveaux',CURDATE() + INTERVAL 18 DAY,CURDATE() + INTERVAL 18 DAY,'13:00:00','19:00:00',60,1800.00,NULL,'Arbitres du club',0,NULL,'BROUILLON',CURDATE() - INTERVAL 1 DAY,NULL,2,1),
-(7,'ACT-2026-007','Gala annuel ENSET','Gala','Soirée de gala avec remise de prix et dîner.','Valoriser les réussites de lannée.','Étudiants et invités',CURDATE() + INTERVAL 30 DAY,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00',250,15000.00,NULL,'Présentateur professionnel, traiteur',1,'Traiteur (250 couverts), sécurité, sonorisation et éclairage de scène','EN_ATTENTE_SG',CURDATE() - INTERVAL 25 DAY,CURDATE() - INTERVAL 24 DAY,20,5),
+(7,'ACT-2026-007','Gala annuel ENSET','Gala','Soirée de gala avec remise de prix et dîner.','Valoriser les réussites de l’année.','Étudiants et invités',CURDATE() + INTERVAL 30 DAY,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00',250,15000.00,NULL,'Présentateur professionnel, traiteur',1,'Traiteur (250 couverts), sécurité, sonorisation et éclairage de scène','EN_ATTENTE_SG',CURDATE() - INTERVAL 25 DAY,CURDATE() - INTERVAL 24 DAY,20,5),
 (8,'ACT-2026-008','Collecte de dons solidaire','Action sociale','Collecte de vêtements et de fournitures scolaires.','Soutenir des associations locales.','Tous niveaux',CURDATE() + INTERVAL 8 DAY,CURDATE() + INTERVAL 8 DAY,'10:00:00','16:00:00',40,300.00,NULL,'Bénévoles du club',0,NULL,'REFUSEE_PARRAIN',CURDATE() - INTERVAL 6 DAY,CURDATE() - INTERVAL 5 DAY,19,2),
-(9,'ACT-2026-009','Sortie au salon de la robotique','Sortie','Visite dun salon professionnel avec ateliers.','Rencontrer des entreprises du secteur.','2A-3A',CURDATE() + INTERVAL 16 DAY,CURDATE() + INTERVAL 16 DAY,'08:00:00','18:00:00',25,4000.00,NULL,'Guide du salon',0,NULL,'REFUSEE_ADE',CURDATE() - INTERVAL 12 DAY,CURDATE() - INTERVAL 11 DAY,1,3),
-(10,'ACT-2026-010','Workshop Python pour la data','Atelier','Atelier pratique sur pandas et la visualisation.','Acquérir les bases de lanalyse de données.','1A-2A',CURDATE() + INTERVAL 6 DAY,CURDATE() + INTERVAL 6 DAY,'14:00:00','17:00:00',35,500.00,500,'Membres du club Informatique & IA',0,NULL,'ACCEPTEE',CURDATE() - INTERVAL 20 DAY,CURDATE() - INTERVAL 19 DAY,11,4),
+(9,'ACT-2026-009','Sortie au salon de la robotique','Sortie','Visite d’un salon professionnel avec ateliers.','Rencontrer des entreprises du secteur.','2A-3A',CURDATE() + INTERVAL 16 DAY,CURDATE() + INTERVAL 16 DAY,'08:00:00','18:00:00',25,4000.00,NULL,'Guide du salon',0,NULL,'REFUSEE_ADE',CURDATE() - INTERVAL 12 DAY,CURDATE() - INTERVAL 11 DAY,1,3),
+(10,'ACT-2026-010','Workshop Python pour la data','Atelier','Atelier pratique sur pandas et la visualisation.','Acquérir les bases de l’analyse de données.','1A-2A',CURDATE() + INTERVAL 6 DAY,CURDATE() + INTERVAL 6 DAY,'14:00:00','17:00:00',35,500.00,500,'Membres du club Informatique & IA',0,NULL,'ACCEPTEE',CURDATE() - INTERVAL 20 DAY,CURDATE() - INTERVAL 19 DAY,11,4),
 (11,'ACT-2026-011','Exposition photo du campus','Exposition','Exposition des meilleurs clichés du concours photo.','Valoriser la création artistique étudiante.','Tous niveaux',CURDATE() + INTERVAL 22 DAY,CURDATE() + INTERVAL 22 DAY,'10:00:00','17:00:00',100,2500.00,NULL,'Photographes du club',0,NULL,'REFUSEE_ADMINISTRATION',CURDATE() - INTERVAL 18 DAY,CURDATE() - INTERVAL 17 DAY,19,4),
 (12,'ACT-2026-012','Soirée jeux de société','Soirée','Soirée conviviale ouverte à tous les étudiants.','Créer du lien entre les étudiants.','Tous niveaux',CURDATE() + INTERVAL 40 DAY,CURDATE() + INTERVAL 40 DAY,'18:00:00','22:00:00',90,3000.00,NULL,'Animateurs du club',1,'Sécurité et sonorisation pour la soirée','REFUSEE_SG',CURDATE() - INTERVAL 16 DAY,CURDATE() - INTERVAL 15 DAY,20,5);
 
@@ -842,7 +972,9 @@ INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statu
 ('ACCEPTE',NULL,NOW() - INTERVAL 14 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',12,2,5,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',12,3,6,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',12,4,8,NULL),
-('REFUSE','Sécurité et sonorisation indisponibles à cette date.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_SG','REFUSEE_SG',12,5,9,NULL);
+('REFUSE','Sécurité et sonorisation indisponibles à cette date.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_SG','REFUSEE_SG',12,5,9,NULL),
+('REFUSE','Budget supérieur à l’enveloppe disponible : réduire la demande ou la répartir sur le semestre suivant.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_ADE','REFUSEE_ADE',9,3,6,NULL),
+('REFUSE','Dossier incomplet : le programme détaillé et la liste des intervenants sont à compléter.',NOW() - INTERVAL 16 DAY,'EN_ATTENTE_ADMINISTRATION','REFUSEE_ADMINISTRATION',11,4,8,NULL);
 
 -- ---------- 8.13 Réservations de salles (confirmées à l'acceptation finale) ----------
 INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
@@ -903,18 +1035,29 @@ INSERT INTO `Photo` (`id_activite`,`fichier`,`legende`,`mime`,`taille`,`date_ajo
 (1,'storage/photos/act1_stand1.jpg','Stand de démonstration du robot suiveur de ligne','image/jpeg',412000,NOW() - INTERVAL 43 DAY),
 (1,'storage/photos/act1_foule.jpg','Affluence en début d''après-midi','image/jpeg',388000,NOW() - INTERVAL 43 DAY);
 
+
+-- ---------- Événement organisé directement par l'ADE (sans club ni parrain) ----------
+INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`organisateur_type`,`id_etudiant_createur`,`id_personnel_createur`,`id_etape_courante`) VALUES
+(13,'ACT-2026-013','Journée d’intégration des nouveaux étudiants','Journée d’intégration','Journée d’accueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter l’intégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de l’ADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,4);
+INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statut`,`nouveau_statut`,`id_activite`,`id_etape`,`id_personne`,`id_club`) VALUES
+('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_ADMINISTRATION',13,1,6,NULL);
+INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
+(13,4,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00','EN_ATTENTE');
+INSERT INTO `Document` (`type`,`fichier`,`mime`,`taille`,`date_generation`,`version`,`recu_papier`,`id_activite`,`id_personnel_emetteur`) VALUES
+('FICHE_ACTIVITE','storage/documents/fiche_activite_13_v1.html','text/html',6200,NOW() - INTERVAL 2 DAY,1,0,13,1);
+
 -- ---------- 8.16 Notifications ----------
 INSERT INTO `Notification` (`id_personne`,`id_activite`,`type`,`message`,`lu`,`date_creation`) VALUES
 (4,3,'workflow','Nouvelle activité à examiner : « Atelier Arduino » (club Robotique).',0,NOW() - INTERVAL 3 DAY),
-(1,3,'workflow','Le parrain du club Robotique a accepté « Atelier Arduino » ; lavis du club Informatique & IA est attendu.',0,NOW() - INTERVAL 2 DAY),
+(1,3,'workflow','Le parrain du club Robotique a accepté « Atelier Arduino » ; l’avis du club Informatique & IA est attendu.',0,NOW() - INTERVAL 2 DAY),
 (6,4,'workflow','Nouvelle activité à vérifier : « Conférence Cybersécurité ».',0,NOW() - INTERVAL 6 DAY),
-(8,5,'workflow','« Soirée culturelle de fin de semestre » attend la validation de lAdministration.',0,NOW() - INTERVAL 12 DAY),
+(8,5,'workflow','« Soirée culturelle de fin de semestre » attend la validation de l’Administration.',0,NOW() - INTERVAL 12 DAY),
 (9,7,'workflow','Visa logistique requis pour « Gala annuel ENSET » (traiteur, sécurité, sonorisation).',0,NOW() - INTERVAL 4 DAY),
 (26,8,'refus','« Collecte de dons solidaire » a été refusée par le parrain : calendrier chargé.',0,NOW() - INTERVAL 5 DAY),
-(1,9,'refus','« Sortie au salon de la robotique » a été refusée par lADE : budget supérieur à lenveloppe.',1,NOW() - INTERVAL 9 DAY),
-(26,11,'refus','« Exposition photo du campus » a été refusée par lAdministration : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
+(1,9,'refus','« Sortie au salon de la robotique » a été refusée par l’ADE : budget supérieur à l’enveloppe.',1,NOW() - INTERVAL 9 DAY),
+(26,11,'refus','« Exposition photo du campus » a été refusée par l’Administration : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
 (27,12,'refus','« Soirée jeux de société » a été refusée par le Secrétariat général.',0,NOW() - INTERVAL 13 DAY),
-(18,2,'validation','« Hackathon IA 48h » est validée. Vous pouvez imprimer lautorisation.',1,NOW() - INTERVAL 26 DAY),
+(18,2,'validation','« Hackathon IA 48h » est validée. Vous pouvez imprimer l’autorisation.',1,NOW() - INTERVAL 26 DAY),
 (1,1,'bilan','Le bilan de « Journée Portes Ouvertes Robotique » a été archivé.',1,NOW() - INTERVAL 43 DAY);
 
 -- ---------- 8.17 Journal d'audit ----------
@@ -927,5 +1070,10 @@ INSERT INTO `Journal_audit` (`date_evenement`,`id_personne`,`action`,`cible`,`de
 (NOW() - INTERVAL 24 DAY,9,'workflow.decision','ACT-2026-002','VISA_SG : ACCEPTE'),
 (NOW() - INTERVAL 5 DAY,3,'workflow.decision','ACT-2026-008','AVIS_PARRAIN : REFUSE'),
 (NOW() - INTERVAL 40 DAY,7,'budget.update','2026-2027 S1','enveloppe 120000');
+
+-- ---------- 8.18 Créneaux bloqués par l'Administration ----------
+INSERT INTO `Creneau_bloque` (`id_salle`,`date_blocage`,`heure_debut`,`heure_fin`,`motif`,`id_personne`) VALUES
+(1, CURDATE() + INTERVAL 10 DAY, '08:00:00', '12:00:00', 'Examens du semestre', 8),
+(4, CURDATE() + INTERVAL 14 DAY, '14:00:00', '18:00:00', 'Maintenance vidéoprojecteur', 8);
 
 -- Fin du script.

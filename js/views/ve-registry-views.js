@@ -40,10 +40,10 @@
       model: () => N.export.csv('modele-etudiants', MODEL),
       export: () => N.export.csv('registre-etudiants', [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Téléphone', 'Statut', 'Clubs']].concat(view().map((s) => [s.cne, s.name, s.email, s.filiere, s.niveau, s.phone, KIND[s.kind], s.clubs.join(' | ')]))),
       new: () => { N.openDialog({ title: 'Nouvel étudiant', icon: 'person_add', submitLabel: 'Enregistrer', fields: studentFields(null),
-        onSubmit(v) { const r = N.students.create(v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Étudiant enregistré.', 'success'); ctx.refresh(); } }); },
-      import: () => K.pickSheet((rows) => {
+        async onSubmit(v) { const r = await N.students.create(v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Étudiant enregistré.', 'success'); ctx.refresh(); } }); },
+      import: () => K.pickSheet(async (rows) => {
         let added = 0; const errors = [];
-        rows.forEach((x, i) => { const r = N.students.create({ cne: x.cne, name: x.name, email: x.email, filiere: x.filiere, niveau: x.niveau }, ctx.user); if (r.ok) added += 1; else errors.push({ line: i + 1, cne: x.cne, error: r.error }); });
+        for (let i = 0; i < rows.length; i += 1) { const x = rows[i]; const r = await N.students.create({ cne: x.cne, name: x.name, email: x.email, filiere: x.filiere, niveau: x.niveau }, ctx.user); if (r.ok) added += 1; else errors.push({ line: i + 1, cne: x.cne, error: r.error }); }
         K.reportImport('Import des étudiants', `${added} étudiant(s) enregistré(s)`, errors); ctx.refresh();
       }),
     });
@@ -63,8 +63,8 @@
     K.on(root, {
       b: () => ctx.go('registre-etudiants', {}),
       edit: () => { N.openDialog({ title: 'Modifier la fiche', icon: 'edit', submitLabel: 'Enregistrer', fields: studentFields(s),
-        onSubmit(v) { const r = N.students.update(s.id, v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Fiche mise à jour.', 'success'); ctx.refresh(); } }); setSel(s); },
-      del: () => N.ui.ask({ title: 'Supprimer cet étudiant ?', text: 'Ses adhésions et ses pointages seront supprimés. Impossible s\'il possède un compte ou un mandat en cours.', submit: 'Supprimer', danger: true }, () => { const r = N.students.remove(s.id, ctx.user); if (r.ok) { N.toast('Fiche supprimée.', 'success'); ctx.go('registre-etudiants', {}); } return r; }),
+        async onSubmit(v) { const r = await N.students.update(s.id, v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Fiche mise à jour.', 'success'); ctx.refresh(); } }); setSel(s); },
+      del: () => N.ui.ask({ title: 'Supprimer cet étudiant ?', text: 'Ses adhésions et ses pointages seront supprimés. Impossible s\'il possède un compte ou un mandat en cours.', submit: 'Supprimer', danger: true }, async () => { const r = await N.students.remove(s.id, ctx.user); if (r.ok) { N.toast('Fiche supprimée.', 'success'); ctx.go('registre-etudiants', {}); } return r; }),
     });
   });
 
@@ -82,9 +82,9 @@
       + K.table(['Année', 'Semestre', 'Période', 'Enveloppe', 'Engagé', 'Restant', ''], list.map((b) => { const u = N.budget.usage(b.id); return [`<strong>${e(b.year)}</strong>${cur && cur.id === b.id ? ' <span class="font-label text-label-sm">(en cours)</span>' : ''}`, e(b.semester || '—'), `${e(N.dates.short(b.from))} → ${e(N.dates.short(b.to))}`, e(N.money(b.amount)), e(N.money(u.used)), e(N.money(u.remaining)), `<div class="flex flex-wrap gap-2">${K.btn('Modifier', `data-act="edit" data-id="${e(b.id)}"`, 'sm', 'edit')}${K.btn('Supprimer', `data-act="del" data-id="${e(b.id)}"`, 'sm', 'delete')}</div>`]; }), 'Aucune enveloppe.')));
     const pick = (b) => { const sel = document.querySelector('[data-n7sl-dialog] [name=semester]'); if (sel) sel.value = (b && b.semester) || N.semesterOf(N.dates.todayISO()); };
     K.on(root, {
-      new: () => { N.openDialog({ title: 'Nouvelle enveloppe', icon: 'savings', submitLabel: 'Créer', fields: fields(null), onSubmit(v) { const r = N.budget.create(v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Enveloppe créée.', 'success'); ctx.refresh(); } }); pick(null); },
-      edit: (x) => { const b = list.find((y) => y.id === x.dataset.id); N.openDialog({ title: 'Modifier l\'enveloppe', icon: 'edit', submitLabel: 'Enregistrer', fields: fields(b), onSubmit(v) { const r = N.budget.update(b.id, v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Enveloppe mise à jour.', 'success'); ctx.refresh(); } }); pick(b); },
-      del: (x) => N.ui.ask({ title: 'Supprimer cette enveloppe ?', text: 'Impossible si des subventions ont déjà été accordées sur la période.', submit: 'Supprimer', danger: true }, () => { const r = N.budget.remove(x.dataset.id, ctx.user); if (r.ok) { N.toast('Enveloppe supprimée.', 'success'); ctx.refresh(); } return r; }),
+      new: () => { N.openDialog({ title: 'Nouvelle enveloppe', icon: 'savings', submitLabel: 'Créer', fields: fields(null), async onSubmit(v) { const r = await N.budget.create(v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Enveloppe créée.', 'success'); ctx.refresh(); } }); pick(null); },
+      edit: (x) => { const b = list.find((y) => y.id === x.dataset.id); N.openDialog({ title: 'Modifier l\'enveloppe', icon: 'edit', submitLabel: 'Enregistrer', fields: fields(b), async onSubmit(v) { const r = await N.budget.update(b.id, v, ctx.user); if (!r.ok) return { error: r.error }; N.toast('Enveloppe mise à jour.', 'success'); ctx.refresh(); } }); pick(b); },
+      del: (x) => N.ui.ask({ title: 'Supprimer cette enveloppe ?', text: 'Impossible si des subventions ont déjà été accordées sur la période.', submit: 'Supprimer', danger: true }, async () => { const r = await N.budget.remove(x.dataset.id, ctx.user); if (r.ok) { N.toast('Enveloppe supprimée.', 'success'); ctx.refresh(); } return r; }),
     });
   });
 

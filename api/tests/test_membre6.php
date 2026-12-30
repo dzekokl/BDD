@@ -53,8 +53,9 @@ assert_true($rx['ok'] === false, 'Pas de rapport de bilan tant qu\'aucun bilan n
 $d = m6_donnees_activite($ATELIER);
 $html = m6_html_affiche($d);
 assert_true(str_contains($html, 'Workshop Python') && str_contains($html, '@media print') && str_contains($html, 'display: none'), 'L\'affiche reprend le titre et masque les boutons à l\'impression');
-$evil = m6_page_html('<script>x</script>', '<p>' . m6_esc('<script>alert(1)</script>') . '</p>');
-assert_true(!str_contains($evil, '<script>alert(1)</script>'), 'Les contenus sont échappés (pas d\'injection HTML)');
+$evil = doc_page('<script>x</script>', '<p>' . m6_esc('<script>alert(1)</script>') . '</p>', ['titre_page' => '<script>x</script>', 'reference' => '<b>r</b>']);
+assert_true(!str_contains($evil, '<script>alert(1)</script>') && !str_contains($evil, '<title><script>') && !str_contains($evil, '<strong><b>r'), 'Les contenus sont échappés (pas d\'injection HTML)');
+assert_true(substr_count($html, 'data:image/png;base64,') >= 2 && str_contains($html, 'logo-ade') === false && str_contains($html, 'lg-enset') && str_contains($html, 'lg-ade'), 'Les documents portent les logos ENSET et ADE (intégrés)');
 
 echo "=== Scénario 2 : bilan, correction et clôture ===\n";
 $base = [
