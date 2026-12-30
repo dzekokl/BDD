@@ -162,11 +162,16 @@ function doc_page(string $titreDoc, string $corps, array $opts = [], string $css
   small, .note { color: var(--gris); }
   .pied { margin-top: 22px; padding-top: 6px; border-top: 1px solid var(--trait); font-size: 10.5px; color: var(--gris); display: flex; justify-content: space-between; gap: 12px; }
   {$cssSupp}
-  @page { size: A4; margin: 12mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 9pt; color: #5b6472; } }
+  @page { size: A4; margin: 9mm 12mm 14mm; @bottom-right { font-family: Arial, Helvetica, sans-serif; content: "Page " counter(page) " / " counter(pages); font-size: 9pt; color: #5b6472; } }
   @media print {
-    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 12pt; }
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 9.5pt; line-height: 1.4; }
     .barre, .no-print { display: none !important; }
     .page { box-shadow: none; margin: 0; width: auto; padding: 0; }
+    .sec { margin-top: 11px; } .sec h2 { font-size: 10.5pt; margin-bottom: 5px; }
+    table.kv th, table.kv td { padding: 3px 9px; } table.liste td, table.liste th { padding: 3px 8px; }
+    .sujet { margin-top: 10px; font-size: 15pt; } .filet { margin-bottom: 12px; }
+    .box { min-height: 78px; } .signatures { margin-top: 10px; } .pied { margin-top: 8px; } .chiffres .c { padding: 5px 8px; } .chiffres .c b { font-size: 16pt; }
+    .lg-enset { height: 54px; } .lg-ade { height: 60px; } .lg-club, .mono { height: 54px; }
   }
 </style>
 </head>
@@ -327,7 +332,7 @@ function m6_html_affiche(array $d): string
     $a = $d['activite'];
     $clubs = implode(' · ', array_map(static fn($c) => m6_esc($c['nom_club']), $d['clubs'])) ?: 'Association des Étudiants (ADE)';
     $lieu = doc_lieu($d, true);
-    $css = '.page { min-height: 1040px; display: flex; flex-direction: column; }
+    $css = '.page { min-height: 1040px; display: flex; flex-direction: column; } @media print { .page { min-height: 245mm; } }
             .affiche { text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 20px 0; }
             .affiche .org { color: var(--gris); letter-spacing: 3px; text-transform: uppercase; font-size: 13px; }
             .affiche .type { display: inline-block; align-self: center; background: var(--or); color: #1c2430; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 4px 16px; border-radius: 20px; font-size: 13px; }
