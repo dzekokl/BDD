@@ -65,6 +65,16 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 - **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
 - **CI** : `.github/workflows/ci.yml` (lint PHP, cohérence de `schema.sql`, 4 suites PHP, scénarios Playwright, build CSS reproductible).
 
+## Jeu de test complémentaire : clubs de l'ENSET Mohammedia
+
+`api/sql/04_clubs_enset.sql` s'exécute après `schema.sql` (ou après 01 + 02) et **ajoute** des données sans rien effacer : 7 clubs (GDG on Campus, ENSPEC, Mechatronics Club, Enactus, Rotaract, ENSET Podcast, Club Sportif), 7 parrains, 7 bureaux de 5 membres, 50 étudiants aux noms marocains (fictifs), les adhésions et 12 activités couvrant tous les états du circuit. Il est relançable (il retire d'abord ses propres lignes : identifiants ≥ 101 / ≥ 201). Comptes : `prenom.nom@enset-media.ac.ma`, mot de passe `Demo@2026` (ex. `abdelilah.benhaddou@…` parrain, `youssef.belhou@…` président du GDG).
+
+```
+mysql -u root -p --default-character-set=utf8mb4 < api/sql/04_clubs_enset.sql
+```
+
+Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est générique, à renommer. Les suites de tests supposent le jeu de démo seul (un test compte les activités clôturées) : les lancer sur `schema.sql` sans ce script.
+
 ## Documents officiels (gabarit commun)
 
 - **Documents générés par le serveur** (demande, autorisation, affiche, bilan) : `api/src/doc_layout.php`. Gabarit A4 avec en-tête à trois logos (ENSET à gauche, club(s) organisateur(s) au centre, ADE à droite), bandeau de titre avec référence et date d'émission, sections numérotées, cadres de visa/signature et pied de page. Les logos sont intégrés au fichier (data: URI) : le document conservé reste identique avec le temps. Le logo ADE téléversé dans le profil de l'ADE remplace le logo par défaut ; un club sans logo reçoit un monogramme (son sigle).
