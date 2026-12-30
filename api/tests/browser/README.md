@@ -11,3 +11,5 @@ Réimporter le schéma avant chaque script (ils modifient les données). mgmt4.p
 - public.py : public calendar endpoint (no private fields) and search on public.html
 - cssaudit.py : crawls every portal view and reports Tailwind classes missing from css/tailwind.css
 - run_all.sh : runs everything (set RESET_CMD to a command that re-imports schema.sql between scenarios; used by CI)
+- clublogo.py : club logo upload (own club only), served, embedded in generated documents
+- trombi.py : PDF trombinoscopes (club with parrain row + members 3 per row, ADE), PDF letterhead exports, photo access rules (needs Pillow and poppler-utils)

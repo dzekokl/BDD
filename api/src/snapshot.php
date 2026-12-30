@@ -14,20 +14,20 @@ function build_snapshot(array $actor): array
 
     // Clubs avec bureau actif et parrains actifs
     $clubs = $pdo->query(
-        "SELECT c.id_club, c.nom_club, c.sigle, c.domaine, c.description, c.email, c.statut, c.date_creation,
+        "SELECT c.id_club, c.nom_club, c.sigle, c.domaine, c.description, c.email, c.statut, c.date_creation, (c.logo IS NOT NULL) AS a_logo,
                 (SELECT COUNT(*) FROM Adhesion a WHERE a.id_club = c.id_club AND (a.date_fin IS NULL OR a.date_fin >= CURDATE())) AS nb_membres
            FROM Club c ORDER BY c.nom_club"
     )->fetchAll();
     $bureau = $pdo->query(
         "SELECT dc.id_club, dc.poste, dc.annee_poste_club, dc.date_debut_poste,
-                e.id_etudiant, e.cne, e.filiere, e.niveau, p.id_personne, p.nom, p.prenom, p.email
+                e.id_etudiant, e.cne, e.filiere, e.niveau, p.id_personne, p.nom, p.prenom, p.email, (p.photo IS NOT NULL) AS a_photo
            FROM Diriger_club dc
            JOIN Etudiant e ON e.id_etudiant = dc.id_etudiant
            JOIN Personne p ON p.id_personne = e.id_personne
           WHERE dc.date_debut_poste <= CURDATE() AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())"
     )->fetchAll();
     $parrains = $pdo->query(
-        "SELECT pr.id_club, pa.id_parrain, pa.grade, pa.departement, pa.bureau, p.id_personne, p.nom, p.prenom, p.email
+        "SELECT pr.id_club, pa.id_parrain, pa.grade, pa.departement, pa.bureau, p.id_personne, p.nom, p.prenom, p.email, (p.photo IS NOT NULL) AS a_photo
            FROM Parrainer pr
            JOIN Parrain pa ON pa.id_parrain = pr.id_parrain
            JOIN Personne p ON p.id_personne = pa.id_personne
@@ -118,7 +118,7 @@ function build_snapshot(array $actor): array
         $bureauHist = $pdo->query("SELECT id_club, id_etudiant, poste, annee_poste_club, date_debut_poste, date_fin_poste FROM Diriger_club WHERE $cl AND date_fin_poste IS NOT NULL AND date_fin_poste < CURDATE()")->fetchAll();
     }
     if ($isRve || $isAde) {
-        $mandats = $pdo->query("SELECT id_mandat_ade, id_etudiant, poste, annee_universitaire, date_debut, date_fin FROM Mandat_ADE")->fetchAll();
+        $mandats = $pdo->query("SELECT m.id_mandat_ade, m.id_etudiant, m.poste, m.annee_universitaire, m.date_debut, m.date_fin, e.id_personne, (p.photo IS NOT NULL) AS a_photo FROM Mandat_ADE m JOIN Etudiant e ON e.id_etudiant = m.id_etudiant JOIN Personne p ON p.id_personne = e.id_personne")->fetchAll();
     }
     // Bilans, prix, photos (visibles avec l'activité) ; présences nominatives : RVE et bureau du club organisateur
     $bilans = []; $prix = []; $photos = []; $presences = [];

@@ -1466,7 +1466,7 @@
         return meta;
       },
       async blob(id) { if (mem[id]) return mem[id].blob; const r = await tx('readonly', (s) => s.get(id)); return r ? r.blob : null; },
-      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; if (/^srv-avatar-/.test(String(id))) return `./api/public/profil.php?photo=${String(id).slice(11)}&t=${Date.now()}`; if (id === 'srv-logo') return `./api/public/profil.php?logo=1&t=${Date.now()}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
+      async url(id) { if (/^srv-photo-/.test(String(id))) return `./api/public/photo.php?id_photo=${String(id).slice(10)}`; if (/^srv-clublogo-/.test(String(id))) return `./api/public/profil.php?logo_club=${String(id).slice(12)}&t=${Date.now()}`; if (/^srv-avatar-/.test(String(id))) return `./api/public/profil.php?photo=${String(id).slice(11)}&t=${Date.now()}`; if (id === 'srv-logo') return `./api/public/profil.php?logo=1&t=${Date.now()}`; const b = await files.blob(id); return b ? URL.createObjectURL(b) : null; },
       async remove(id) { delete mem[id]; await tx('readwrite', (s) => s.delete(id)); return ok(); },
     };
   }());

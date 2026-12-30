@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 // Profil personnel, préférences, photo de profil, fiche de l'ADE.
-//  GET  ?photo=<id_personne>   -> photo de profil          GET ?logo=1 -> logo de l'ADE
-//  POST JSON : {action: profil|preferences|photo_retirer|ade|logo_retirer, ...}
-//  POST multipart : action=photo (fichier « image ») ou action=logo (RVE ou personnel ADE)
+//  GET  ?photo=<id_personne>   -> photo de profil          GET ?logo=1 -> logo de l'ADE      GET ?logo_club=<id_club> -> logo d'un club
+//  POST JSON : {action: profil|preferences|photo_retirer|ade|logo_retirer|logo_club_retirer, ...}
+//  POST multipart : action=photo (fichier « image »), action=logo (RVE ou personnel ADE) ou action=logo_club + id_club (RVE ou président / vice-président du club)
 //   profil      : prenom, nom, telephone, sexe (M|F|''), date_naissance, cin  [+ grade, departement, bureau | fonction, service, bureau, telephone_interne selon le compte]
 //   preferences : emailNotif, digest (booléens)
 //   ade         : nom, sigle, annee_mandat, email, description (RVE ou personnel ADE)
@@ -16,6 +16,20 @@ $moi = (int)$u['id_personne'];
 const IMG_MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
 function peut_gerer_ade(array $u): bool { return est_rve($u) || in_array('ADE', $u['roles'] ?? [], true); }
+
+function peut_voir_photo(PDO $pdo, array $u, int $idCible): bool {
+    if (est_rve($u) || array_intersect(['ADE', 'ADMINISTRATION', 'SG'], $u['roles'] ?? [])) return true;
+    $mesClubs = array_map('intval', array_merge(array_column($u['clubs_diriges'] ?? [], 'id_club'), array_column($u['clubs_parraines'] ?? [], 'id_club')));
+    if (!$mesClubs) return false;
+    $in = implode(',', $mesClubs);
+    $st = $pdo->prepare("SELECT 1 FROM Etudiant e JOIN Diriger_club dc ON dc.id_etudiant = e.id_etudiant
+                          WHERE e.id_personne = :p AND dc.id_club IN ($in) AND " . SQL_DIRIGER_ACTIF . "
+                         UNION SELECT 1 FROM Parrain pa JOIN Parrainer pr ON pr.id_parrain = pa.id_parrain
+                          WHERE pa.id_personne = :p2 AND pr.id_club IN ($in)
+                            AND pr.date_debut_parrainage <= CURDATE() AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE()) LIMIT 1");
+    $st->execute([':p' => $idCible, ':p2' => $idCible]);
+    return (bool)$st->fetchColumn();
+}
 
 function envoyer_image(?string $fichier): never {
     $dir = realpath(m6_photos_dir());
@@ -30,9 +44,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['logo'])) {
         envoyer_image($pdo->query('SELECT logo FROM Profil_ADE WHERE id = 1')->fetchColumn() ?: null);
     }
+    if (isset($_GET['logo_club'])) {
+        $s = $pdo->prepare('SELECT logo FROM Club WHERE id_club = ?'); $s->execute([(int)$_GET['logo_club']]);
+        envoyer_image($s->fetchColumn() ?: null);
+    }
     $id = (int)($_GET['photo'] ?? 0);
-    // Une photo n'est montrée qu'à son propriétaire ou au RVE
-    if ($id <= 0 || ($id !== $moi && !est_rve($u))) repondre(['ok' => false, 'error' => 'Accès refusé.'], 403);
+    // Une photo n'est montrée qu'à son propriétaire, au RVE / ADE / Administration, ou aux responsables d'un club dont la personne fait partie (bureau ou parrain)
+    if ($id <= 0 || ($id !== $moi && !peut_voir_photo($pdo, $u, $id))) repondre(['ok' => false, 'error' => 'Accès refusé.'], 403);
     $s = $pdo->prepare('SELECT photo FROM Personne WHERE id_personne = ?'); $s->execute([$id]);
     envoyer_image($s->fetchColumn() ?: null);
 }
@@ -130,6 +148,20 @@ switch ($action) {
             supprimer_image($ancien ?: null);
             journaliser($u, $action === 'logo' ? 'ade.logo' : 'ade.logo.retire', 'ADE');
         }
+        repondre(['ok' => true]);
+
+    case 'logo_club':
+    case 'logo_club_retirer':
+        $idClub = (int)($d['id_club'] ?? 0);
+        if ($idClub <= 0 || !peut_gerer_club($u, $idClub)) repondre(['ok' => false, 'error' => 'Action non autorisée pour votre rôle.'], 403);
+        $st = $pdo->prepare('SELECT logo FROM Club WHERE id_club = ?'); $st->execute([$idClub]);
+        $ligne = $st->fetch(PDO::FETCH_NUM);
+        if ($ligne === false) repondre(['ok' => false, 'error' => 'Club introuvable.'], 404);
+        $ancien = $ligne[0];
+        $chemin = $action === 'logo_club' ? enregistrer_image('logo_club') : null;
+        $pdo->prepare('UPDATE Club SET logo = ? WHERE id_club = ?')->execute([$chemin, $idClub]);
+        supprimer_image($ancien ?: null);
+        journaliser($u, $action === 'logo_club' ? 'club.logo' : 'club.logo.retire', 'CLUB', (string)$idClub);
         repondre(['ok' => true]);
 
     default:

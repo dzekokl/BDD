@@ -64,3 +64,10 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 - **CSS et polices en local** : plus aucun CDN. `css/tailwind.css` est versionné ; pour le régénérer : `npm ci && npm run build:css`. Polices et icônes dans `assets/fonts/` (licence OFL).
 - **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
 - **CI** : `.github/workflows/ci.yml` (lint PHP, cohérence de `schema.sql`, 4 suites PHP, scénarios Playwright, build CSS reproductible).
+
+## Documents officiels (gabarit commun)
+
+- **Documents générés par le serveur** (demande, autorisation, affiche, bilan) : `api/src/doc_layout.php`. Gabarit A4 avec en-tête à trois logos (ENSET à gauche, club(s) organisateur(s) au centre, ADE à droite), bandeau de titre avec référence et date d'émission, sections numérotées, cadres de visa/signature et pied de page. Les logos sont intégrés au fichier (data: URI) : le document conservé reste identique avec le temps. Le logo ADE téléversé dans le profil de l'ADE remplace le logo par défaut ; un club sans logo reçoit un monogramme (son sigle).
+- **PDF générés dans le navigateur** (`js/export.js`) : tous les exports PDF (activités validées, bilans, présences, documents) reprennent le même en-tête. `N.export.trombinoscope()` produit les trombinoscopes : marraine(s)/parrain(s) centrés sur une ligne, puis le bureau en grille de 3 avec photo, nom, poste, filière, CNE et e-mail (monogramme si pas de photo). Boutons : bureau du club (portail club), fiche club et bureau ADE (portail RVE).
+- **Logos** : `assets/img/logo-enset.png` et `assets/img/logo-ade.png` (défauts). Logo du club : téléversé dans « Profil du club » (`profil.php`, action `logo_club`, réservé au RVE et au président / vice-président du club).
+- **Photos de profil** : visibles par la personne, le RVE, l'ADE, l'Administration et les responsables (président, vice-président, parrain) d'un club dont la personne fait partie.

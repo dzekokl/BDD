@@ -171,7 +171,7 @@
       add: () => N.openDialog({ title: 'Ajouter un membre du bureau', icon: 'person_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'poste', label: 'Poste', type: 'select', required: true, half: true, options: POSTES }]),
         async onSubmit(v) { const r = await N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, poste: v.poste }, u); if (!r.ok) return { error: r.error }; N.toast('Membre du bureau ajouté.', 'success'); ctx.refresh(); } }),
       rm: (el) => N.ui.ask({ title: 'Mettre fin au mandat ?', text: 'Le mandat est conservé dans l’historique ; la personne reste adhérente du club.', submit: 'Mettre fin', danger: true }, async () => { const r = await N.clubs.removeBureauMember(u.clubId, el.dataset.id, u); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }),
-      pdf: () => N.export.pdf({ title: `Trombinoscope — ${c.name}`, subtitle: `Bureau du club · ${b.length} membre(s)`, filename: 'trombinoscope-' + c.id, columns: ['Nom', 'CNE', 'Poste', 'Filière', 'Email'], rows: b.map((m) => [m.name, m.cne, m.poste, m.filiere, m.email]) }),
+      pdf: () => K.trombiClub(c),
       member: () => N.openDialog({ title: 'Ajouter un adhérent', icon: 'group_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'fonction', label: 'Fonction (optionnel)', type: 'text', half: true, maxlength: 60 }]),
         async onSubmit(v) { const r = await N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
       leave: (el) => N.ui.ask({ title: 'Retirer cet adhérent ?', text: 'Son adhésion est terminée (conservée dans l’historique).', submit: 'Retirer', danger: true }, async () => { const r = await N.adhesions.leave(el.dataset.id, u); if (r.ok) { N.toast('Adhésion terminée.', 'success'); ctx.refresh(); } return r; }),
@@ -352,12 +352,12 @@
           const f = inp.files[0]; if (!f) return;
           if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) { N.toast('Image JPEG/PNG/WebP de 5 Mo maximum.', 'error'); return; }
           const meta = await N.files.put(f, { kind: 'logo', maxDim: 400 });
-          if (c.logo) N.files.remove(c.logo);
-          if (N.ui.report(N.clubs.update(c.id, { logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
+          if (c.logo && !String(c.logo).startsWith('srv-')) N.files.remove(c.logo);
+          if (N.ui.report(await N.clubs.update(c.id, { logo: meta.id }, u), 'Logo mis à jour.')) ctx.refresh();
         });
         inp.click();
       },
-      'logo-rm': () => { if (c.logo) N.files.remove(c.logo); if (N.ui.report(N.clubs.update(c.id, { logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
+      'logo-rm': async () => { if (c.logo && !String(c.logo).startsWith('srv-')) N.files.remove(c.logo); if (N.ui.report(await N.clubs.update(c.id, { logo: null }, u), 'Logo retiré.')) ctx.refresh(); },
     });
     sec.querySelector('[data-f=club]').addEventListener('submit', (ev) => {
       ev.preventDefault();

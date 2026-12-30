@@ -88,7 +88,7 @@
       const fields = [['Référence', r.id], ['Activité', r.title], ['Club', club ? club.name : ''], ['Type', r.type], ['Date', kit.when(r)], ['Lieu', kit.where(r)], ['Participants attendus', String(r.attendance)], ['Public cible', r.audience || '—'], ['Budget estimé', N.money(r.budget)], ['Subvention ADE', N.money(r.ade && r.ade.subvention)]];
       const sections = [{ heading: 'Activité', columns: ['Champ', 'Valeur'], rows: fields }, { heading: 'Visas', columns: ['Étape', 'Par', 'Date', 'Note'], rows: sigs }];
       if (d.type === 'bilan' && r.bilan) sections.push({ heading: 'Bilan', columns: ['Champ', 'Valeur'], rows: [['Résumé', r.bilan.summary], ['Points forts', r.bilan.strengths || '—'], ['Difficultés', r.bilan.difficulties || '—'], ['Participants réels', String(r.bilan.participants)], ['Budget réel', N.money(r.bilan.budgetReal)]] });
-      N.export.pdf({ title: d.name.replace(/\.pdf$/, ''), subtitle: `${N.DOC_TYPES[d.type] || d.type} · version ${d.version}`, filename: `${d.type}-${r.id}-v${d.version}`, sections });
+      N.export.pdf({ title: d.name.replace(/\.pdf$/, ''), ref: r.id, club: club ? { short: club.short, name: club.name, logo: club.logo } : null, subtitle: `${N.DOC_TYPES[d.type] || d.type} · version ${d.version}`, filename: `${d.type}-${r.id}-v${d.version}`, sections });
     },
     /** Compact selectable list item */
     item(r, active, sub) {
@@ -234,5 +234,20 @@
   };
   kit.reportImport = (title, summary, errors) => N.openDialog({ title, icon: errors.length ? 'warning' : 'task_alt', text: `${summary}${errors.length ? ` — ${errors.length} ligne(s) ignorée(s) : ${errors.slice(0, 8).map((x) => `ligne ${x.line}${x.cne ? ` (${x.cne})` : ''} : ${x.error || 'étudiant inconnu'}`).join(' · ')}${errors.length > 8 ? ' …' : ''}` : ''}`, submitLabel: 'Fermer', fields: [] });
 
+  /* ---------- Trombinoscopes PDF (en-tête ENSET · club · ADE) ---------- */
+  const level = (m) => [m.filiere, m.niveau].filter(Boolean).join(' · ');
+  const person = (m, role) => ({ name: m.name, role, line2: [level(m), m.cne ? 'CNE ' + m.cne : ''].filter(Boolean).join(' · '), email: m.email, photo: m.photo });
+  kit.trombiClub = (c) => {
+    const parrains = N.clubs.parrains(c.id).map((p) => ({ name: p.name, role: /\bmarraine\b/i.test(p.title || '') ? 'Marraine' : 'Marraine / Parrain', line2: (p.title || '').replace(/^ · | · $/g, ''), email: p.email, photo: p.photo }));
+    const bureau = c.bureau || [];
+    return N.export.trombinoscope({ title: 'Trombinoscope du bureau', subtitle: `${c.name} · mandat ${(bureau[0] && bureau[0].year) || ''}`.trim(), club: { short: c.short, name: c.name, logo: c.logo },
+      leadersLabel: parrains.length > 1 ? 'Marraines & parrains' : 'Marraine / Parrain', leaders: parrains, membersLabel: `Bureau du club (${bureau.length})`, members: bureau.map((m) => person(m, m.poste)), filename: 'trombinoscope-' + (c.short || c.id) });
+  };
+  kit.trombiAde = () => {
+    const l = N.ade.list(), p = N.ade.profile();
+    const isPres = (m) => /^pr[ée]sident/i.test(m.poste || '') && !/vice/i.test(m.poste || '');
+    return N.export.trombinoscope({ title: 'Trombinoscope du bureau de l’ADE', subtitle: `${p.name || 'ADE'} · mandat ${p.year || ''}`.trim(), leadersLabel: 'Présidence', leaders: l.filter(isPres).map((m) => person(m, m.poste)),
+      membersLabel: `Bureau (${l.filter((m) => !isPres(m)).length})`, members: l.filter((m) => !isPres(m)).map((m) => person(m, m.poste)), filename: 'trombinoscope-ade' });
+  };
   N.kit = kit;
 })();

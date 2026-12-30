@@ -42,7 +42,7 @@
     const c = N.clubs.get(ctx.params.id);
     if (!c) { K.mount(main, K.page('Club introuvable', '', K.btn('Retour', 'data-act="b"', 's'), N.ui.emptyState('Ce club n\'existe pas ou a été supprimé.'))); K.on(main, { b: () => ctx.go('clubs-ade-parrains', {}) }); return; }
     const rs = N.requests.list({ clubId: c.id, sort: 'date-desc' });
-    const root = K.mount(main, K.page(c.name, `${c.category}${c.email ? ' · ' + c.email : ''}${c.status === 'suspended' ? ' · SUSPENDU' : ''}`, `<div class="flex flex-wrap gap-2">${K.btn('Retour', 'data-act="b"', 's', 'arrow_back')}${K.btn('Modifier', 'data-act="edit"', 's', 'edit')}${K.btn(c.status === 'suspended' ? 'Réactiver' : 'Suspendre', 'data-act="susp"', 's', 'pause_circle')}${K.btn('Supprimer', 'data-act="del"', 'd', 'delete')}</div>`,
+    const root = K.mount(main, K.page(c.name, `${c.category}${c.email ? ' · ' + c.email : ''}${c.status === 'suspended' ? ' · SUSPENDU' : ''}`, `<div class="flex flex-wrap gap-2">${K.btn('Retour', 'data-act="b"', 's', 'arrow_back')}${K.btn('Trombinoscope PDF', 'data-act="trombi"', 's', 'picture_as_pdf')}${K.btn('Modifier', 'data-act="edit"', 's', 'edit')}${K.btn(c.status === 'suspended' ? 'Réactiver' : 'Suspendre', 'data-act="susp"', 's', 'pause_circle')}${K.btn('Supprimer', 'data-act="del"', 'd', 'delete')}</div>`,
       `<section class="${cls.card}"><p class="font-body text-body-md">${e(c.description || '')}</p><p class="font-body text-body-md mt-2"><strong>Marraine / Parrain :</strong> ${e(N.clubs.parrains(c.id).map((p) => p.name).join(', ') || '—')} · <strong>Adhérents :</strong> ${c.memberCount || 0} · <strong>Créé le :</strong> ${e(N.dates.short(String(c.createdAt).slice(0, 10)))}</p></section>`
       + `<section><h2 class="font-headline text-headline-sm mb-2">Bureau (${(c.bureau || []).length}/7)</h2>${K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat'], (c.bureau || []).map((b) => [e(b.name), e(b.cne), e(b.poste), e([b.filiere, b.niveau].filter(Boolean).join(' · ') || '—'), e(b.email), e(`${b.year || ''} · depuis ${N.dates.short(b.start)}`)]), 'Bureau vide.')}</section>`
       + `<section><div class="flex flex-wrap items-center justify-between gap-3 mb-2"><h2 class="font-headline text-headline-sm">Adhérents (${c.memberCount})</h2>${K.btn('Exporter', 'data-act="members-csv"', 'sm', 'download')}</div>${K.table(['Nom', 'CNE', 'Filière · niveau', 'Fonction', 'Adhésion'], N.adhesions.list({ clubId: c.id, status: 'active' }).map((a) => [e(a.name), e(a.cne), e([a.filiere, a.niveau].filter(Boolean).join(' · ') || '—'), e(a.fonction || 'Membre'), e(N.dates.short(a.date))]), 'Aucun adhérent enregistré.')}</section>`
@@ -51,6 +51,7 @@
     const me = ctx.user;
     K.on(root, {
       b: () => ctx.go('clubs-ade-parrains', {}),
+      trombi: () => K.trombiClub(c),
       'members-csv': () => N.export.csv(`adherents-${c.id}`, [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Fonction', 'Adhésion']].concat(N.adhesions.list({ clubId: c.id, status: 'active' }).map((a) => [a.cne, a.name, a.email, a.filiere, a.niveau, a.fonction, a.date]))),
       edit: () => N.openDialog({ title: 'Modifier le club', icon: 'edit', submitLabel: 'Enregistrer', fields: [
         { name: 'name', label: 'Nom', type: 'text', required: true, minlength: 3, maxlength: 80, value: c.name },
@@ -92,10 +93,10 @@
   /* ---------- bureau-ade ---------- */
   N.views.register('bureau-ade', (main, ctx) => {
     const l = N.ade.list(), hist = N.ade.history();
-    const root = K.mount(main, K.page('Bureau ADE', `${l.length} membres · mandat ${N.ade.profile().year || ''}`, K.btn('Ajouter un membre', 'data-act="add"', 'p', 'person_add'),
+    const root = K.mount(main, K.page('Bureau ADE', `${l.length} membres · mandat ${N.ade.profile().year || ''}`, `<div class="flex flex-wrap gap-2">${K.btn('Trombinoscope PDF', 'data-act="trombi"', 's', 'picture_as_pdf')}${K.btn('Ajouter un membre', 'data-act="add"', 'p', 'person_add')}</div>`,
       K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat', 'Compte', ''], l.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—'), e(m.email), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`), m.userId ? 'Oui' : 'Non', K.btn('Mettre fin', `data-act="rm" data-id="${e(m.id)}"`, 'sm', 'person_remove')]), 'Aucun membre.')
       + (hist.length ? `<section><h2 class="font-headline text-headline-sm mb-2">Historique des mandats</h2>${K.table(['Nom', 'CNE', 'Poste', 'Année', 'Début', 'Fin'], hist.map((m) => [e(m.name), e(m.cne), e(m.poste), e(m.year || '—'), e(N.dates.short(m.start)), e(m.end ? N.dates.short(m.end) : '—')]), '')}</section>` : '')));
-    K.on(root, { add: () => ctx.go('ajouter-membre-ade', {}),
+    K.on(root, { trombi: () => K.trombiAde(), add: () => ctx.go('ajouter-membre-ade', {}),
       rm: (b) => N.ui.ask({ title: 'Mettre fin à ce mandat ADE ?', text: 'Le mandat est conservé dans l\'historique.', submit: 'Mettre fin', danger: true }, async () => { const r = await N.ade.remove(b.dataset.id, ctx.user); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }) });
   });
 

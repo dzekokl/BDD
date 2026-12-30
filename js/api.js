@@ -105,10 +105,10 @@
         const sid = `st-${b.id_etudiant}`;
         const u = addUser(b.id_personne, b.nom, b.prenom, b.email, { role: 'club', clubId: cid, studentId: sid });
         if (!students.has(sid)) students.set(sid, { id: sid, cne: b.cne, name: `${b.prenom} ${b.nom}`, firstName: b.prenom, lastName: b.nom, email: b.email, filiere: b.filiere || '', niveau: b.niveau || '', annee: b.annee_poste_club || '', phone: '', userId: u.id, createdAt: 0 });
-        return { id: `${cid}-b${b.id_etudiant}`, studentId: sid, poste: POSTE[b.poste] || b.poste, year: b.annee_poste_club, start: b.date_debut_poste, end: null, userId: u.id };
+        return { id: `${cid}-b${b.id_etudiant}`, studentId: sid, poste: POSTE[b.poste] || b.poste, year: b.annee_poste_club, start: b.date_debut_poste, end: null, userId: u.id, photo: Number(b.a_photo) === 1 ? `srv-avatar-${b.id_personne}` : null };
       });
-      const parrainIds = (c.parrains || []).map((p) => { const u = addUser(p.id_personne, p.nom, p.prenom, p.email, { role: 'parrain', title: `${p.grade || ''} · ${p.departement || ''}`.trim() }); u.clubIds.push(cid); return u.id; });
-      return { id: cid, name: c.nom_club, short: c.sigle, category: c.domaine || '', description: c.description || '', email: c.email || '', logo: null, createdAt: c.date_creation || '', parrainIds, bureau, bureauHistory: (snap.bureau_historique || []).filter((h) => String(h.id_club) === cid).map((h) => ({ id: `${cid}-h${h.id_etudiant}-${h.annee_poste_club}`, studentId: `st-${h.id_etudiant}`, poste: POSTE[h.poste] || h.poste, year: h.annee_poste_club, start: h.date_debut_poste, end: h.date_fin_poste, userId: null })), status: c.statut === 'ACTIF' ? 'active' : 'suspended', memberCount: Number(c.nb_membres) || 0 };
+      const parrainIds = (c.parrains || []).map((p) => { const u = addUser(p.id_personne, p.nom, p.prenom, p.email, { role: 'parrain', title: `${p.grade || ''} · ${p.departement || ''}`.trim(), photo: Number(p.a_photo) === 1 ? `srv-avatar-${p.id_personne}` : null }); u.clubIds.push(cid); return u.id; });
+      return { id: cid, name: c.nom_club, short: c.sigle, category: c.domaine || '', description: c.description || '', email: c.email || '', logo: Number(c.a_logo) === 1 ? `srv-clublogo-${cid}` : null, createdAt: c.date_creation || '', parrainIds, bureau, bureauHistory: (snap.bureau_historique || []).filter((h) => String(h.id_club) === cid).map((h) => ({ id: `${cid}-h${h.id_etudiant}-${h.annee_poste_club}`, studentId: `st-${h.id_etudiant}`, poste: POSTE[h.poste] || h.poste, year: h.annee_poste_club, start: h.date_debut_poste, end: h.date_fin_poste, userId: null })), status: c.statut === 'ACTIF' ? 'active' : 'suspended', memberCount: Number(c.nb_membres) || 0 };
     });
 
     const todayISO = snap.today;
@@ -120,7 +120,7 @@
       students.set(sid, Object.assign({}, prev, { id: sid, dbId: Number(e.id_etudiant), cne: e.cne, name: `${e.prenom} ${e.nom}`, firstName: e.prenom, lastName: e.nom, email: e.email, filiere: e.filiere || '', niveau: e.niveau || '', annee: e.annee_universitaire || '', phone: e.telephone || '', sexe: e.sexe || '', cin: e.cin || '', birthDate: e.date_naissance || '', userId: hasAccount ? uid(e.id_personne) : null, createdAt: 0 }));
     });
     const adhesions = (snap.adhesions || []).map((a) => ({ id: `adh-${a.id_adhesion}`, clubId: String(a.id_club), studentId: `st-${a.id_etudiant}`, fonction: a.fonction, date: a.date_adhesion, endDate: a.date_fin && a.date_fin < a.date_adhesion ? a.date_adhesion : a.date_fin, status: activeRow(a.date_fin) ? 'active' : 'ended' }));
-    const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: POSTE[m.poste] || m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null }));
+    const adeAll = (snap.mandats_ade || []).map((m) => ({ id: `ade-${m.id_mandat_ade}`, dbId: Number(m.id_mandat_ade), studentId: `st-${m.id_etudiant}`, poste: POSTE[m.poste] || m.poste, year: m.annee_universitaire, start: m.date_debut, end: m.date_fin, userId: null, photo: Number(m.a_photo) === 1 ? `srv-avatar-${m.id_personne}` : null }));
     (snap.comptes || []).forEach((c) => {
       const id = uid(c.id_personne);
       const role = c.id_parrain ? 'parrain' : (c.role_workflow === 'ADE' ? 'ade' : c.role_workflow === 'ADMINISTRATION' ? 'vd' : c.role_workflow === 'SG' ? 'sg' : c.role_workflow === 'RVE' ? 've' : 'club');
@@ -334,7 +334,17 @@
       const r = await act('gestion_clubs.php', { action: 'creer', nom_club: data.name, sigle: data.short, domaine: data.category, description: data.description, email: data.email, president_id_etudiant: presId, id_parrain_personne: data.parrainId ? dbNum(data.parrainId) : 0 });
       return r.ok ? { ok: true, club: N7SL.clubs.get(String(r.result.id_club)), temporaryPassword: r.result.mot_de_passe_provisoire } : r;
     },
-    update(id, patch) { const cur = N7SL.clubs.get(id) || {}; const m = Object.assign({}, cur, patch); return act('gestion_clubs.php', { action: 'modifier', id_club: Number(id), nom_club: m.name, sigle: m.short, domaine: m.category, description: m.description, email: m.email, statut: m.status === 'suspended' ? 'SUSPENDU' : 'ACTIF' }); },
+    async update(id, patch) {
+      if ('logo' in patch) {
+        if (patch.logo === null) return act('profil.php', { action: 'logo_club_retirer', id_club: Number(id) });
+        const blob = await N7SL.files.blob(patch.logo);
+        if (!blob) return fail('Image introuvable : rajoutez-la.');
+        const fd = new FormData(); fd.append('action', 'logo_club'); fd.append('id_club', String(id)); fd.append('image', blob, 'logo.jpg');
+        const up = await call('profil.php', { form: fd }); N7SL.files.remove(patch.logo);
+        if (!up.ok) return fail(up.error); await refresh(); return { ok: true };
+      }
+      const cur = N7SL.clubs.get(id) || {}; const m = Object.assign({}, cur, patch); return act('gestion_clubs.php', { action: 'modifier', id_club: Number(id), nom_club: m.name, sigle: m.short, domaine: m.category, description: m.description, email: m.email, statut: m.status === 'suspended' ? 'SUSPENDU' : 'ACTIF' });
+    },
     remove: (id) => act('gestion_clubs.php', { action: 'supprimer', id_club: Number(id) }),
   };
 
