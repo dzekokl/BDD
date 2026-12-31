@@ -9,7 +9,7 @@ if (preg_match('~^/(?:api/public/[a-z_]+\.php|(?:assets|css|js)/[a-zA-Z0-9_./-]+
 $pages = ['/club.html'=>'club', '/ade.html'=>'ade', '/parrain.html'=>'parrain',
           '/vie-etudiante.html'=>'ve', '/direction.html'=>'vd', '/historique.html'=>'all'];
 header('Cache-Control: no-store');
-if (in_array($path, ['/index.html','/auth.html','/public.html'], true)) {
+if (in_array($path, ['/index.html','/auth.html','/public.html','/evenement.html'], true)) {
     readfile(__DIR__ . $path);
     exit;
 }

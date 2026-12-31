@@ -46,6 +46,13 @@
             </span>
             
           </a>
+          <a href="#agenda-global" data-spa-nav="agenda-global" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg truncate">Agenda global</span>
+            </span>
+            
+          </a>
           <a href="#parametres" data-spa-nav="parametres" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
@@ -87,7 +94,7 @@
     <main id="spa-main" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto flex flex-col gap-6 lg:gap-8"></main>
 
     <!-- Static Mobile Bottom Navigation -->
-    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-4 gap-1">
+    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-5 gap-1">
       <a href="#demandes-a-viser" data-spa-nav="demandes-a-viser" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">rate_review</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">À viser (3)</span>
@@ -99,6 +106,10 @@
       <a href="#historique-avis" data-spa-nav="historique-avis" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Historique</span>
+      </a>
+      <a href="#agenda-global" data-spa-nav="agenda-global" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Agenda</span>
       </a>
       <a href="#parametres" data-spa-nav="parametres" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
@@ -557,6 +568,8 @@
         </div>
       </section>
   </template>
+  <template data-view="agenda-global" data-nav="agenda-global" data-title="Agenda global — N7SL ENSET"></template>
+
   <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
     <header>
         <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
@@ -698,6 +711,7 @@
   <script src="./js/export.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/parrain-views.js"></script>
+  <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>
 </body>

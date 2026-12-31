@@ -58,6 +58,11 @@
         </div>
       </section>
 
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Période">
+        <button type="button" role="tab" data-mode="avenir">À venir</button>
+        <button type="button" role="tab" data-mode="passe">Réalisés (avec prix et bilan)</button>
+      </div>
+
       <!-- Category Filter Tabs -->
       <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filtrer par catégorie">
         <button type="button" data-cat="all" role="tab" aria-selected="true" class="pub-filter px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">Toutes (<span data-count="all">0</span>)
@@ -90,6 +95,7 @@
     function render(list) {
     function club(name) { return name || ''; }
     function where(r) { return r.place || ''; }
+    function more(r) { return '<a class="font-label text-label-md text-light-primary hover:underline w-full" href="./evenement.html?ref=' + encodeURIComponent(r.ref) + '">' + (r.nbPrix ? '🏆 ' + r.nbPrix + ' prix · ' : '') + 'Voir le détail →</a>'; }
     function cat(r) { return CAT[r.type] || 'culture'; }
     function attrs(r) { return 'data-cat="' + cat(r) + '" data-search="' + e((r.title + ' ' + club(r.clubId) + ' ' + where(r) + ' ' + r.type).toLowerCase()) + '"'; }
     var cnt = { all: list.length, conference: 0, atelier: 0, culture: 0 };
@@ -97,16 +103,28 @@
     document.querySelectorAll('[data-count]').forEach(function (s) { s.textContent = cnt[s.getAttribute('data-count')]; });
     var feat = list.slice().sort(function (a, b) { return b.attendance - a.attendance; })[0];
     var rest = list.filter(function (r) { return r !== feat; });
-    if (feat) document.getElementById('pub-featured').innerHTML = '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col justify-between gap-4" ' + attrs(feat) + '><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-sm">À la une</span><span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Validé</span></div><h2 class="font-display text-headline-md text-light-on-surface">' + e(feat.title) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">Organisé par <strong>' + e(club(feat.clubId)) + '</strong> · ' + e(feat.description) + '</p></div><div class="flex flex-wrap items-center gap-5 pt-3 border-t-2 border-light-outline-variant font-mono text-label-md text-light-on-surface"><span>' + e(N.dates.short(feat.date)) + ' · ' + e(feat.start) + '–' + e(feat.end) + '</span><span>' + e(where(feat)) + '</span></div></article>';
-    document.getElementById('pub-grid').innerHTML = rest.map(function (r) { return '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4" ' + attrs(r) + '><div class="flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + e(LAB[cat(r)]) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(N.dates.short(r.date)) + ' · ' + e(r.start) + '</span></div><h3 class="font-display text-headline-sm text-light-on-surface">' + e(r.title) + '</h3><p class="font-body text-body-md text-light-on-surface-variant">' + e(r.description.slice(0, 140)) + '</p></div><div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-light-outline-variant text-light-on-surface"><span class="font-label text-label-md">' + e(club(r.clubId)) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(where(r)) + '</span></div></article>'; }).join('');
+    if (feat) document.getElementById('pub-featured').innerHTML = '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col justify-between gap-4" ' + attrs(feat) + '><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-sm">À la une</span><span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Validé</span></div><h2 class="font-display text-headline-md text-light-on-surface">' + e(feat.title) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">Organisé par <strong>' + e(club(feat.clubId)) + '</strong> · ' + e(feat.description) + '</p></div><div class="flex flex-wrap items-center gap-5 pt-3 border-t-2 border-light-outline-variant font-mono text-label-md text-light-on-surface"><span>' + e(N.dates.short(feat.date)) + ' · ' + e(feat.start) + '–' + e(feat.end) + '</span><span>' + e(where(feat)) + '</span>' + more(feat) + '</div></article>';
+    document.getElementById('pub-grid').innerHTML = rest.map(function (r) { return '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4" ' + attrs(r) + '><div class="flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + e(LAB[cat(r)]) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(N.dates.short(r.date)) + ' · ' + e(r.start) + '</span></div><h3 class="font-display text-headline-sm text-light-on-surface">' + e(r.title) + '</h3><p class="font-body text-body-md text-light-on-surface-variant">' + e(r.description.slice(0, 140)) + '</p></div><div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-light-outline-variant text-light-on-surface"><span class="font-label text-label-md">' + e(club(r.clubId)) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(where(r)) + '</span>' + more(r) + '</div></article>'; }).join('');
     if (!list.length) { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); }
     }
-    fetch('./api/public/calendrier_public.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      render((d.activites || []).map(function (a) {
-        return { title: a.titre, type: a.type, description: a.description || '', date: a.date_debut, start: a.heure_debut, end: a.heure_fin,
-                 attendance: a.nb_participants_prevus || 0, clubId: (a.clubs || []).join(' · '), place: a.lieu || '' };
-      }).sort(function (x, y) { return (x.date + x.start).localeCompare(y.date + y.start); }));
-    }).catch(function () { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); });
+    var passe = location.hash === '#realisees';
+    function load() {
+      document.getElementById('pub-grid').innerHTML = ''; document.getElementById('pub-featured').innerHTML = '';
+      fetch('./api/public/calendrier_public.php' + (passe ? '?passe=1' : ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        var l = (d.activites || []).map(function (a) {
+          return { ref: a.reference, title: a.titre, type: a.type, description: a.description || '', date: a.date_debut, start: a.heure_debut, end: a.heure_fin,
+                   attendance: a.nb_participants_prevus || 0, clubId: (a.clubs || []).join(' · '), place: a.lieu || '', nbPrix: a.nb_prix || 0 };
+        });
+        l.sort(function (x, y) { return passe ? (y.date + y.start).localeCompare(x.date + x.start) : (x.date + x.start).localeCompare(y.date + y.start); });
+        var em = document.getElementById('pub-empty'); if (em) em.classList.add('hidden');
+        render(l);
+      }).catch(function () { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); });
+    }
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { passe = b.getAttribute('data-mode') === 'passe'; history.replaceState(null, '', passe ? '#realisees' : '#calendrier-public'); mark(); load(); });
+    });
+    function mark() { document.querySelectorAll('[data-mode]').forEach(function (b) { var on = (b.getAttribute('data-mode') === 'passe') === passe; b.setAttribute('aria-selected', on); b.className = 'px-4 py-2 border-2 border-light-outline rounded font-label text-label-md ' + (on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest'); }); }
+    mark(); load();
   })();
   </script>
   <script defer src="./js/app.js"></script>
