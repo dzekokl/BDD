@@ -142,6 +142,8 @@ INSERT INTO `Parrainer` (`id_parrain`,`id_club`,`date_debut_parrainage`,`date_fi
 -- ---------- 8.6 Bureaux des clubs (mandat en cours) ----------
 INSERT INTO `Diriger_club` (`id_etudiant`,`id_club`,`poste`,`annee_poste_club`,`date_debut_poste`,`date_fin_poste`) VALUES
 (1,1,'Président',@annee,'2026-09-15',NULL),
+(5,1,'Président','2025-2026','2025-09-20','2026-06-30'),
+(6,1,'Trésorier','2025-2026','2025-09-20','2026-06-30'),
 (3,1,'Vice-président',@annee,'2026-09-15',NULL),
 (4,1,'Secrétaire général',@annee,'2026-09-15',NULL),
 (5,1,'Trésorier',@annee,'2026-09-15',NULL),
@@ -187,6 +189,8 @@ INSERT INTO `Adhesion` (`id_etudiant`,`id_club`,`fonction`,`date_adhesion`,`date
 -- ---------- 8.8 Bureau de l'ADE (étudiants, mandat en cours) ----------
 INSERT INTO `Mandat_ADE` (`id_etudiant`,`poste`,`annee_universitaire`,`date_debut`,`date_fin`) VALUES
 (26,'Président','2026-2027','2026-09-20',NULL),
+(30,'Président','2025-2026','2025-09-25','2026-06-30'),
+(29,'Trésorier','2025-2026','2025-09-25','2026-06-30'),
 (27,'Vice-président','2026-2027','2026-09-20',NULL),
 (28,'Trésorier','2026-2027','2026-09-20',NULL),
 (29,'Responsable événements','2026-2027','2026-09-20',NULL),
