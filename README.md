@@ -65,6 +65,16 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 - **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
 - **CI** : `.github/workflows/ci.yml` (lint PHP, cohérence de `schema.sql`, 4 suites PHP, scénarios Playwright, build CSS reproductible).
 
+## Démonstration automatisée
+
+`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE et l'Administration la valident (salle confirmée), elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
+
+```
+python3 api/tests/demo/demo.py                  # fenêtre visible, rythme de présentation (~100 s)
+python3 api/tests/demo/demo.py --record demo/   # enregistre aussi une vidéo de secours
+python3 api/tests/demo/demo.py --fast           # vérification rapide, sans pauses
+```
+
 ## Jeu de test complémentaire : clubs de l'ENSET Mohammedia
 
 `api/sql/04_clubs_enset.sql` s'exécute après `schema.sql` (ou après 01 + 02) et **ajoute** des données sans rien effacer : 7 clubs (GDG on Campus, ENSPEC, Mechatronics Club, Enactus, Rotaract, ENSET Podcast, Club Sportif), 7 parrains, 7 bureaux de 5 membres, 50 étudiants aux noms marocains (fictifs), les adhésions et 12 activités couvrant tous les états du circuit. Il est relançable (il retire d'abord ses propres lignes : identifiants ≥ 101 / ≥ 201). Comptes : `prenom.nom@enset-media.ac.ma`, mot de passe `Demo@2026` (ex. `abdelilah.benhaddou@…` parrain, `youssef.belhou@…` président du GDG).

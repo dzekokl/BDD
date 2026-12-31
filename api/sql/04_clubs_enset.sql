@@ -82,12 +82,12 @@ INSERT INTO `Parrainer` (`id_parrain`,`id_club`,`date_debut_parrainage`,`date_fi
 
 -- ---------- Étudiants (personnes 201+, étudiants 101+) ----------
 INSERT INTO `Personne` (`id_personne`,`nom`,`prenom`,`sexe`,`date_naissance`,`cin`,`email`,`telephone`,`mot_de_passe_hash`,`actif`) VALUES
-(201,'Belhou','Youssef','M','2002-01-01','BK500001','youssef.belhou@enset-media.ac.ma','0670000000',@pwd,1),
-(202,'El Abid','Salma','F','2003-06-08','BK500002','salma.elabid@enset-media.ac.ma','0670000001',@pwd,1),
-(203,'Koulla','Ayoub','M','2004-11-15','BK500003','ayoub.koulla@enset-media.ac.ma','0670000002',@pwd,1),
-(204,'Rachidi','Imane','F','2005-04-22','BK500004','imane.rachidi@enset-media.ac.ma','0670000003',@pwd,1),
-(205,'Majouji','Mehdi','M','2002-09-01','BK500005','mehdi.majouji@enset-media.ac.ma','0670000004',@pwd,1),
-(206,'Lotfy','Kenza','F','2003-02-08','BK500006','kenza.lotfy@enset-media.ac.ma','0670000005',@pwd,1),
+(201,'Amrani','Youssef','M','2002-01-01','BK500001','youssef.amrani@enset-media.ac.ma','0670000000',@pwd,1),
+(202,'Tazi','Salma','F','2003-06-08','BK500002','salma.tazi@enset-media.ac.ma','0670000001',@pwd,1),
+(203,'Alaoui','Ayoub','M','2004-11-15','BK500003','ayoub.alaoui@enset-media.ac.ma','0670000002',@pwd,1),
+(204,'Chraibi','Imane','F','2005-04-22','BK500004','imane.chraibi@enset-media.ac.ma','0670000003',@pwd,1),
+(205,'Benjelloun','Mehdi','M','2002-09-01','BK500005','mehdi.benjelloun@enset-media.ac.ma','0670000004',@pwd,1),
+(206,'Bouazza','Kenza','F','2003-02-08','BK500006','kenza.bouazza@enset-media.ac.ma','0670000005',@pwd,1),
 (207,'Amghar','Reda','M','2004-07-15','BK500007','reda.amghar@enset-media.ac.ma','0670000006',@pwd,1),
 (208,'Bouhlal','Hajar','F','2005-12-22','BK500008','hajar.bouhlal@enset-media.ac.ma','0670000007',@pwd,1),
 (209,'El Khattabi','Anas','M','2002-05-01','BK500009','anas.elkhattabi@enset-media.ac.ma','0670000008',@pwd,1),
