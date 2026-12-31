@@ -159,13 +159,19 @@
   const STAGE_ORDER = ['parrain', 'ade', 've', 'direction'];
   const NIVEAUX = [{ value: '1A', label: '1ʳᵉ année' }, { value: '2A', label: '2ᵉ année' }, { value: '3A', label: '3ᵉ année' }];
   const FILIERE_LIST = [
-    { value: 'GLSID', label: 'GLSID — Génie du Logiciel et des Systèmes Informatiques Distribués' },
-    { value: 'II-BDCC', label: 'II-BDCC — Ingénierie Informatique : Big Data et Cloud Computing' },
-    { value: 'II-CCN', label: 'II-CCN — Ingénierie Informatique : Cybersécurité et Confiance Numérique' },
-    { value: 'GIL', label: 'GIL — Génie Industriel et Logistique' },
-    { value: 'GMSI', label: 'GMSI — Génie Mécanique des Systèmes Industriels' },
-    { value: 'G2E', label: 'G2E — Génie Électrique et Énergétique' },
-    { value: 'GM', label: 'GM — Génie Mécanique' }];
+    { value: 'GLSID', label: 'GLSID — Logiciel et systèmes distribués', cycle: 'Cycle ingénieur' },
+    { value: 'II-BDCC', label: 'II-BDCC — Big data et cloud', cycle: 'Cycle ingénieur' },
+    { value: 'II-CCN', label: 'II-CCN — Cybersécurité', cycle: 'Cycle ingénieur' },
+    { value: 'GIL', label: 'GIL — Industriel et logistique', cycle: 'Cycle ingénieur' },
+    { value: 'GMSI', label: 'GMSI — Mécanique', cycle: 'Cycle ingénieur' },
+    { value: 'GECSI', label: 'GECSI — Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'GEER', label: 'GEER — Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'SDIA', label: 'SDIA — IA et systèmes distribués', cycle: 'Cycle master' },
+    { value: 'MRMI', label: 'MRMI — Robotique et matériaux', cycle: 'Cycle master' },
+    { value: 'GESII', label: 'GESII — Systèmes électriques intelligents', cycle: 'Cycle master' },
+    { value: 'ICMD', label: 'ICMD — Marketing digital', cycle: 'Cycle master' },
+    { value: 'TNPEIC', label: 'TNPEIC — Numérique éducatif', cycle: 'Cycle master' },
+    { value: 'SES-SEG', label: 'SES-SEG — Enseignement en économie et gestion', cycle: 'Licence d\'éducation' }];
   const FILIERES = FILIERE_LIST.map((f) => f.value);
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };

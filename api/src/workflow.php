@@ -401,7 +401,9 @@ function synchroniserLogistique(PDO $pdo, int $idActivite, bool $logiRessources,
 {
     $items = texteBesoins($pdo, $idActivite, 'LOGISTIQUE');
     $libre = trim((string)$texteLibre);
-    $requise = $logiRessources || $libre !== '';
+    $nb = $pdo->prepare('SELECT COUNT(*) FROM Besoin_activite WHERE id_activite = ?'); $nb->execute([$idActivite]);
+    // Tout besoin du catalogue (matériel ou logistique) passe par l'accord du Secrétariat général.
+    $requise = $logiRessources || $libre !== '' || (int)$nb->fetchColumn() > 0;
     $detail = trim($libre . ($libre !== '' && $items !== '' ? ' — ' : '') . $items);
     $pdo->prepare('UPDATE Activite SET logistique_requise = ?, logistique_detail = ? WHERE id_activite = ?')
         ->execute([$requise ? 1 : 0, $requise && $detail !== '' ? mb_substr($detail, 0, 1000) : null, $idActivite]);
@@ -971,6 +973,15 @@ function changerStatut(
                 }
                 $idClub = null;
                 if ($decision === 'ACCEPTE') {
+                    // Accord par élément : par défaut tout ce que l'ADE a retenu ; le SG peut en écarter.
+                    $retenus = $pdo->prepare('SELECT id_materiel FROM Besoin_activite WHERE id_activite = ? AND (approuve IS NULL OR approuve = 1)');
+                    $retenus->execute([$idActivite]);
+                    $choix = [];
+                    foreach (($options['besoins'] ?? []) as $b) { $choix[(int)($b['id_materiel'] ?? 0)] = !empty($b['approuve']); }
+                    $upd = $pdo->prepare('UPDATE Besoin_activite SET approuve_sg = :v WHERE id_activite = :a AND id_materiel = :m');
+                    foreach ($retenus->fetchAll(PDO::FETCH_COLUMN) as $idM) {
+                        $upd->execute([':v' => ($choix[(int)$idM] ?? true) ? 1 : 0, ':a' => $idActivite, ':m' => $idM]);
+                    }
                     verifierPhasesPrecedentesValides($pdo, $idActivite);
                     confirmerReservationsActivite($pdo, $idActivite);
                     $nouveauStatut = 'ACCEPTEE';

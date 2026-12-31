@@ -118,3 +118,5 @@ Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est généri
 - **Session sur les pages publiques** : `js/session-badge.js` remplace « Se connecter » par la photo et le nom de la personne connectée. Détail d’activité personnalisé : vue `activite-detail` ; agenda global en liste ou calendrier (`js/cal-grid.js`).
 - **Bureau de club** : plus de plafond de 7 membres (les postes uniques restent uniques).
 - Tests : `php api/tests/test_catalogue.php` (serveur lancé) en plus des autres suites.
+- **Chaîne d’accord du matériel** : le club choisit dans le catalogue, l’ADE confirme chaque élément (et peut réduire la quantité), puis le Secrétariat général (Administration) accorde ou écarte chaque élément retenu (`Besoin_activite.approuve_sg`). Tout besoin du catalogue passe par cette étape. Les imprimés indiquent les éléments non retenus.
+- **Filières** : liste officielle ENSET (cycle ingénieur, master, licence d’éducation) dans `js/store.js` (`FILIERE_LIST`).

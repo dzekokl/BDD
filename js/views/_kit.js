@@ -64,7 +64,7 @@
       ${r.speakers ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-1.5">Intervenants</h3><p class="font-body text-body-md text-light-on-surface-variant max-w-prose">${e(r.speakers)}</p></div>` : ''}
       ${r.note ? `<p class="p-3 border-2 border-light-outline bg-light-tertiary-container text-light-on-tertiary-container rounded font-body text-body-md"><strong>Dernier motif :</strong> ${e(r.note)}</p>` : ''}
       ${extra || ''}
-      ${(r.resources || []).length ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Ressources demandées</h3>${kit.table(['Ressource', 'Type', 'Demandé', 'ADE'], r.resources.map((x) => [`<strong>${e(x.name)}</strong>`, x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel', `× ${x.qty}`, x.approved == null ? '—' : (x.approved ? `✓ × ${x.qtyApproved || x.qty}` : 'Non retenu')]), '', { page: 0 })}</div>` : ''}
+      ${(r.resources || []).length ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Ressources demandées</h3>${kit.table(['Ressource', 'Type', 'Demandé', 'ADE', 'Administration'], r.resources.map((x) => [`<strong>${e(x.name)}</strong>`, x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel', `× ${x.qty}`, x.approved == null ? '—' : (x.approved ? `✓ × ${x.qtyApproved || x.qty}` : 'Non retenu'), x.sgApproved == null ? (x.approved === false ? '—' : 'En attente') : (x.sgApproved ? '✓ Accordé' : 'Non accordé')]), '', { page: 0 })}</div>` : ''}
       ${kit.docsBlock(r)}${kit.prizesBlock(r)}
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Circuit de validation</h3>${kit.timeline(r)}</div>
       <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}${r.dbId ? `<p class="mt-2"><a href="./historique.html?id=${e(r.dbId)}" target="_blank" rel="noopener" class="font-label text-label-md underline" data-histo>Ouvrir la page d’historique complète</a></p>` : ''}</div></details>`;
@@ -384,24 +384,29 @@
   kit.resPicker = function resPicker(host, initial) {
     let list = (initial || []).map((x) => ({ id: String(x.id), name: x.name, kind: x.kind, qty: x.qty }));
     const KINDS = [['MATERIEL', 'Matériel', 'devices'], ['LOGISTIQUE', 'Logistique', 'local_shipping']];
+    const RK = 'n7.recentRes';
+    const recent = () => { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (_) { return []; } };
+    const remember = (id) => { try { localStorage.setItem(RK, JSON.stringify([id].concat(recent().filter((x) => x !== id)).slice(0, 6))); } catch (_) { /* stockage indisponible */ } };
     const draw = () => {
       host.innerHTML = KINDS.map(([kind, label, ic]) => {
         const taken = new Set(list.map((x) => x.id));
         const cat = N.catalog.list({ kind }).filter((x) => !taken.has(x.id));
         const mine = list.filter((x) => x.kind === kind);
         return `<div class="flex flex-col gap-2 p-3 border-2 border-light-outline rounded bg-light-surface-container-lowest"><h4 class="font-label text-label-md uppercase flex items-center gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${ic}</span>${label}</h4>
-          <div class="flex items-start gap-2"><div class="flex-1 min-w-0" data-rc="${kind}">${kit.combo({ name: 'pick' + kind, placeholder: cat.length ? 'Choisir dans la liste…' : 'Catalogue épuisé', searchPlaceholder: 'Rechercher…', options: cat.map((x) => ({ value: x.id, label: x.name })) })}</div><input type="number" data-rq="${kind}" min="1" max="9999" value="1" aria-label="Quantité" class="${cls.input} !w-20 shrink-0 text-center"><button type="button" data-radd="${kind}" class="${cls.p} !px-3 shrink-0" aria-label="Ajouter à la demande" data-tip="Ajouter"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span></button></div>
+          ${(() => { const r = recent().map((id) => cat.find((x) => x.id === id && x.kind === kind)).filter(Boolean); return r.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="font-label text-label-sm text-light-on-surface-variant">Récents :</span>${r.map((x) => `<button type="button" data-rquick="${e(x.id)}" class="px-2.5 py-1 border-2 border-light-outline rounded-full font-label text-label-sm whitespace-nowrap hover:bg-light-secondary-container">+ ${e(x.name)}</button>`).join('')}</div>` : ''; })()}<div class="flex items-start gap-2"><div class="flex-1 min-w-0" data-rc="${kind}">${kit.combo({ name: 'pick' + kind, placeholder: cat.length ? 'Choisir dans la liste…' : 'Catalogue épuisé', searchPlaceholder: 'Rechercher…', options: cat.map((x) => ({ value: x.id, label: x.name })) })}</div><input type="number" data-rq="${kind}" min="1" max="9999" value="1" aria-label="Quantité" class="${cls.input} !w-20 shrink-0 text-center"><button type="button" data-radd="${kind}" class="${cls.p} !px-3 shrink-0" aria-label="Ajouter à la demande" data-tip="Ajouter"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span></button></div>
           ${mine.length ? `<ul class="flex flex-col gap-1.5">${mine.map((x) => `<li class="flex items-center justify-between gap-2 px-3 py-1.5 border-2 border-light-outline rounded bg-light-surface-container-low"><span class="font-body text-body-md min-w-0 truncate">${e(x.name)}</span><span class="flex items-center gap-2 shrink-0"><span class="font-mono text-label-md">× ${x.qty}</span>${kit.btn('Retirer ' + x.name, `data-rrm="${e(x.id)}"`, 'icd', 'close')}</span></li>`).join('')}</ul>` : '<p class="font-body text-label-sm text-light-on-surface-variant">Aucun élément ajouté.</p>'}</div>`;
       }).join('');
     };
     host.addEventListener('click', (ev) => {
+      const quick = ev.target.closest('[data-rquick]');
+      if (quick) { const it = N.catalog.get(quick.getAttribute('data-rquick')); if (it && !list.some((x) => x.id === it.id)) { list.push({ id: it.id, name: it.name, kind: it.kind, qty: 1 }); remember(it.id); draw(); } return; }
       const add = ev.target.closest('[data-radd]'), rm = ev.target.closest('[data-rrm]');
       if (rm) { list = list.filter((x) => x.id !== rm.getAttribute('data-rrm')); draw(); return; }
       if (!add) return;
       const kind = add.getAttribute('data-radd'), box = host.querySelector(`[data-rc="${kind}"] .n7-combo`), id = box && kit.comboVal(box)[0];
       if (!id) { N.toast('Choisissez d\'abord un élément dans la liste.', 'error'); return; }
       const it = N.catalog.get(id); if (!it) return;
-      list.push({ id: it.id, name: it.name, kind: it.kind, qty: Math.max(1, Math.min(9999, Number(host.querySelector(`[data-rq="${kind}"]`).value) || 1)) }); draw();
+      list.push({ id: it.id, name: it.name, kind: it.kind, qty: Math.max(1, Math.min(9999, Number(host.querySelector(`[data-rq="${kind}"]`).value) || 1)) }); remember(it.id); draw();
     });
     draw();
     return { get: () => list.map((x) => Object.assign({}, x)), logistics: () => list.filter((x) => x.kind === 'LOGISTIQUE') };

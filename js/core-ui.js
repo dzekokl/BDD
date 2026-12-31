@@ -104,7 +104,7 @@
     updateBadges, hydrateShell, esc,
     /** <span> badge for a request status */
     statusBadge(status, short) { const m = N.requests.statusMeta(status); return `<span class="inline-flex items-center px-2.5 py-1 border-2 border-light-outline rounded-sm font-label text-label-sm ${TONE[m.tone] || TONE.neutral}">${esc(short && m.short ? m.short : m.label)}</span>`; },
-    emptyState(text, icon) { return `<div class="flex flex-col items-center gap-2 p-8 border-2 border-dashed border-light-outline rounded-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">${icon || 'inbox'}</span><p class="font-body text-body-md text-center">${esc(text)}</p></div>`; },
+    emptyState(text, icon, action) { return `<div class="flex flex-col items-center gap-2 p-8 border-2 border-dashed border-light-outline rounded-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">${icon || 'inbox'}</span><p class="font-body text-body-md text-center">${esc(text)}</p>${action ? `<a href="${esc(action.href)}" class="inline-flex items-center gap-2 px-4 py-2 border-2 border-light-outline rounded font-label text-label-md whitespace-nowrap bg-light-primary text-light-on-primary hover:opacity-90"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">${esc(action.icon || 'add')}</span>${esc(action.label)}</a>` : ''}</div>`; },
     /** confirm/decision dialog helper: N.ui.ask({title,text,field:{label,required,minlength},submit,danger},cb(value)->result{ok,error}) */
     ask(cfg, cb) {
       N.openDialog({

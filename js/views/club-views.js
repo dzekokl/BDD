@@ -54,7 +54,7 @@
       const filtered = rs.slice()
         .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0))
         .filter((r) => !q || `${r.title} ${r.type} ${r.date}`.toLowerCase().includes(q));
-      root.querySelector('[data-dossiers]').innerHTML = filtered.length ? DOSSIERS(filtered) : N.ui.emptyState('Aucune activité ne correspond à votre recherche.', 'search_off');
+      root.querySelector('[data-dossiers]').innerHTML = filtered.length ? DOSSIERS(filtered) : (rs.length ? N.ui.emptyState('Aucune activité ne correspond à votre recherche.', 'search_off') : N.ui.emptyState('Votre club n\'a pas encore déposé d\'activité.', 'event', { label: 'Nouvelle demande', href: '#nouvelle-demande' }));
     };
     if (qInput) qInput.addEventListener('input', drawDossiers);
     if (sortBtn) sortBtn.addEventListener('click', () => { sortDir = sortDir === 'desc' ? 'asc' : 'desc'; sortBtn.querySelector('[data-sort-label]').textContent = sortDir === 'desc' ? 'Plus récents' : 'Plus anciens'; drawDossiers(); });
@@ -134,7 +134,15 @@
       el.textContent = roomSel ? '✓ Salle disponible sur ce créneau.' : '';
     };
     f.addEventListener('input', renderRooms); f.addEventListener('change', renderRooms); renderRooms();
-    const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
+    const form0 = root.querySelector('form[data-f="req"]');
+    let dirty = false;
+    const warn = (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } };
+    if (form0) {
+      ['input', 'change'].forEach((t) => form0.addEventListener(t, () => { dirty = true; }));
+      window.addEventListener('beforeunload', warn);
+      window.addEventListener('hashchange', () => { window.removeEventListener('beforeunload', warn); }, { once: true });
+    }
+    const finish = (r, msg) => { if (r.ok) dirty = false; if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
     f.addEventListener('submit', (ev) => {
       ev.preventDefault();
       N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Voulez-vous transmettre cette demande d\'activité à votre parrain ?', submit: 'Confirmer et transmettre', icon: 'send' }, async () => {
