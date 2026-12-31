@@ -26,7 +26,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
 {
     $pdo = db();
     $st = $pdo->prepare(
-        'SELECT p.id_personne, p.nom, p.prenom, p.email, p.actif, p.doit_changer_mdp,
+        'SELECT p.id_personne, p.nom, p.prenom, p.email, p.actif, p.doit_changer_mdp, (p.photo IS NOT NULL) AS a_photo,
                 e.id_etudiant, e.cne, e.filiere, e.niveau,
                 pa.id_parrain, pa.grade, pa.departement,
                 pe.id_personnel, pe.fonction, pe.role_workflow
@@ -49,6 +49,7 @@ function load_actor_by_personne_id(int $idPersonne): ?array
         'prenom'        => $row['prenom'],
         'email'         => $row['email'],
         'doit_changer_mdp' => (int)$row['doit_changer_mdp'] === 1,
+        'a_photo'       => (int)$row['a_photo'] === 1,
         'id_etudiant'   => $row['id_etudiant'] !== null ? (int)$row['id_etudiant'] : null,
         'id_parrain'    => $row['id_parrain'] !== null ? (int)$row['id_parrain'] : null,
         'id_personnel'  => $row['id_personnel'] !== null ? (int)$row['id_personnel'] : null,

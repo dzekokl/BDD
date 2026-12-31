@@ -38,9 +38,10 @@ with sync_playwright() as p:
     for who, page in (('y.bennani@enset-media.ac.ma', 'club.html'), ('s.elamrani@enset-media.ac.ma', 'parrain.html')):
         c = br.new_context(viewport={'width': 1280, 'height': 900}); q = c.new_page(); q.on('pageerror', lambda e: errs.append(str(e)))
         q.goto(B + '/auth.html'); q.fill('#login-email', who); q.fill('#login-password', 'Demo@2026'); q.click('#login-form button[type=submit]')
-        q.wait_for_function("!location.pathname.endsWith('auth.html')"); q.goto(B + '/' + page + '#agenda-global'); q.wait_for_selector('#ag-list a, #ag-list p', timeout=8000); q.wait_for_timeout(600)
-        txt = q.inner_text('#ag-list'); assert 'Chargement' not in txt, txt[:200]
-        assert q.locator('#ag-list a[href*="evenement.html"]').count() >= 1, (who, txt[:200])
-        q.click('[data-ag=passe]'); q.wait_for_timeout(800); assert q.locator('#ag-list a').count() >= 1
+        q.wait_for_function("!location.pathname.endsWith('auth.html')"); q.goto(B + '/' + page + '#agenda-global'); q.wait_for_selector('#ag-body a[href*="activite-detail"], #ag-body p', timeout=8000); q.wait_for_timeout(600)
+        txt = q.inner_text('#ag-body'); assert 'Chargement' not in txt, txt[:200]
+        assert q.locator('#ag-body a[href*="activite-detail"]').count() >= 1, (who, txt[:200])
+        q.click('[data-mt-b=passe]'); q.wait_for_timeout(800); assert q.locator('#ag-body a').count() >= 1
+        q.click('[data-vt-b=cal]'); q.wait_for_timeout(600); assert q.locator('#ag-body [data-cal-grid], #ag-body .grid').count() >= 1
     assert not errs, errs
     print('OK evenement')

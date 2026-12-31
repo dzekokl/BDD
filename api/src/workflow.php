@@ -350,6 +350,63 @@ HTML;
  * Étape 1 : Création d'une activité par un président ou vice-président actif d'un club organisateur.
  */
 /** Lieu hors salle (texte libre, 120 caractères). */
+/**
+ * Remplace les besoins (matériel / logistique) d'une activité par la liste [{id_materiel, quantite}].
+ * Le catalogue (table Materiel) est la seule source : pas de saisie libre. Renvoie true si au moins une ressource logistique est demandée.
+ */
+function enregistrerBesoins(PDO $pdo, int $idActivite, array $ressources): bool
+{
+    $pdo->prepare('DELETE FROM Besoin_activite WHERE id_activite = ?')->execute([$idActivite]);
+    $stM = $pdo->prepare('SELECT categorie FROM Materiel WHERE id_materiel = ? AND actif = 1');
+    $ins = $pdo->prepare('INSERT INTO Besoin_activite (id_activite, id_materiel, quantite) VALUES (?, ?, ?)');
+    $vus = [];
+    $logi = false;
+    foreach ($ressources as $r) {
+        $id = (int)($r['id_materiel'] ?? 0);
+        $q = (int)($r['quantite'] ?? 1);
+        if ($id <= 0 || isset($vus[$id])) {
+            continue;
+        }
+        if ($q < 1 || $q > 9999) {
+            throw new RuntimeException('Quantité invalide (1 à 9999).');
+        }
+        $stM->execute([$id]);
+        $cat = $stM->fetchColumn();
+        if ($cat === false) {
+            throw new RuntimeException('Ressource inconnue ou retirée du catalogue.');
+        }
+        $vus[$id] = true;
+        $ins->execute([$idActivite, $id, $q]);
+        if ($cat === 'LOGISTIQUE') {
+            $logi = true;
+        }
+    }
+    return $logi;
+}
+
+/** « 2 × Vidéoprojecteur, 1 × Micro » — pour une catégorie, éventuellement limité aux besoins approuvés par l'ADE. */
+function texteBesoins(PDO $pdo, int $idActivite, string $categorie, bool $approuvesSeulement = false): string
+{
+    $st = $pdo->prepare(
+        'SELECT m.designation, IF(b.approuve = 1, COALESCE(b.quantite_approuvee, b.quantite), b.quantite) AS q
+           FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel
+          WHERE b.id_activite = ? AND m.categorie = ?' . ($approuvesSeulement ? ' AND b.approuve = 1' : '') . ' ORDER BY m.designation'
+    );
+    $st->execute([$idActivite, $categorie]);
+    return implode(', ', array_map(static fn($r) => $r['q'] . ' × ' . $r['designation'], $st->fetchAll()));
+}
+
+/** Après enregistrement des besoins : active la logistique si nécessaire et en résume le détail. */
+function synchroniserLogistique(PDO $pdo, int $idActivite, bool $logiRessources, ?string $texteLibre): void
+{
+    $items = texteBesoins($pdo, $idActivite, 'LOGISTIQUE');
+    $libre = trim((string)$texteLibre);
+    $requise = $logiRessources || $libre !== '';
+    $detail = trim($libre . ($libre !== '' && $items !== '' ? ' — ' : '') . $items);
+    $pdo->prepare('UPDATE Activite SET logistique_requise = ?, logistique_detail = ? WHERE id_activite = ?')
+        ->execute([$requise ? 1 : 0, $requise && $detail !== '' ? mb_substr($detail, 0, 1000) : null, $idActivite]);
+}
+
 function lieu_autre(array $data): ?string
 {
     $l = trim((string)($data['lieu_autre'] ?? ''));
@@ -456,6 +513,10 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
             ]);
         }
 
+        if (isset($data['ressources']) && is_array($data['ressources'])) {
+            synchroniserLogistique($pdo, $idActivite, enregistrerBesoins($pdo, $idActivite, $data['ressources']), $data['logistique_detail'] ?? null);
+        }
+
         // Réservations de salles demandées (statut EN_ATTENTE)
         $sallesIds = array_values(array_unique(array_map('intval', $data['salles'] ?? [])));
         if (!empty($sallesIds)) {
@@ -558,6 +619,10 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
         $idActivite = (int)$pdo->lastInsertId();
         assurerReference($pdo, $idActivite);
 
+        if (isset($data['ressources']) && is_array($data['ressources'])) {
+            synchroniserLogistique($pdo, $idActivite, enregistrerBesoins($pdo, $idActivite, $data['ressources']), $data['logistique_detail'] ?? null);
+        }
+
         $sallesIds = array_values(array_unique(array_map('intval', $data['salles'] ?? [])));
         if ($sallesIds) {
             $stRes = $pdo->prepare(
@@ -624,6 +689,10 @@ function modifierBrouillonActivite(int $idActivite, array $data, array|int $acte
         ':b'=>max(0, (float)($data['budget_prevu'] ?? 0)), ':i'=>$data['intervenants'] ?? null, ':la'=>lieu_autre($data),
         ':lr'=>!empty($data['logistique_requise']) ? 1 : 0,
         ':ld'=>!empty($data['logistique_requise']) ? ($data['logistique_detail'] ?? null) : null, ':id'=>$idActivite]);
+
+    if (array_key_exists('ressources', $data) && is_array($data['ressources'])) {
+        synchroniserLogistique($pdo, $idActivite, enregistrerBesoins($pdo, $idActivite, $data['ressources']), $data['logistique_detail'] ?? null);
+    }
 
     // Salles souhaitées : on remplace les demandes du brouillon
     if (array_key_exists('salles', $data)) {
@@ -831,6 +900,23 @@ function changerStatut(
                     // Subvention ADE (plafonnée par l'enveloppe du semestre) et matériel mis à disposition
                     $subvention = max(0.0, (float)($options['subvention'] ?? 0));
                     $materiel = trim((string)($options['materiel'] ?? ''));
+                    // Besoins : l'ADE coche ceux qu'elle retient (liste issue du catalogue) ; le texte « matériel mis à disposition » en est déduit.
+                    if (isset($options['besoins']) && is_array($options['besoins'])) {
+                        $stB = $pdo->prepare('UPDATE Besoin_activite SET approuve = :ap, quantite_approuvee = :qa WHERE id_activite = :a AND id_materiel = :m');
+                        $stQ = $pdo->prepare('SELECT quantite FROM Besoin_activite WHERE id_activite = ? AND id_materiel = ?');
+                        foreach ($options['besoins'] as $b) {
+                            $idM = (int)($b['id_materiel'] ?? 0);
+                            $stQ->execute([$idActivite, $idM]);
+                            $qDem = $stQ->fetchColumn();
+                            if ($qDem === false) {
+                                continue;
+                            }
+                            $ok = !empty($b['approuve']);
+                            $qa = max(1, min((int)$qDem, (int)($b['quantite'] ?? $qDem)));
+                            $stB->execute([':ap' => $ok ? 1 : 0, ':qa' => $ok ? $qa : null, ':a' => $idActivite, ':m' => $idM]);
+                        }
+                        $materiel = texteBesoins($pdo, $idActivite, 'MATERIEL', true);
+                    }
                     verifierEnveloppeSubvention($pdo, $activite, $subvention);
                     $pdo->prepare('UPDATE Activite SET subvention_accordee = :s, materiel_ade = :m WHERE id_activite = :a')
                         ->execute([':s' => $subvention, ':m' => $materiel !== '' ? $materiel : null, ':a' => $idActivite]);

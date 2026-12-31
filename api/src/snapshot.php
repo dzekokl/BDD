@@ -41,6 +41,7 @@ function build_snapshot(array $actor): array
 
     $budgets = $pdo->query('SELECT * FROM Budget_ADE ORDER BY date_debut DESC')->fetchAll();
     $salles = $pdo->query('SELECT id_salle, code, nom_salle, capacite, `type` AS type_salle, batiment, equipements, disponible FROM Salle ORDER BY nom_salle')->fetchAll();
+    $catalogue = $pdo->query('SELECT id_materiel, categorie, designation, actif FROM Materiel ORDER BY categorie, designation')->fetchAll();
 
     // Activités du rôle, enrichies
     if (in_array('PARRAIN', $actor['roles'] ?? [], true) && !empty($actor['id_parrain'])) {
@@ -61,7 +62,7 @@ function build_snapshot(array $actor): array
         $acts = listerActivitesPourActeur($actor);
     }
     $ids = array_map(fn($a) => (int)$a['id_activite'], $acts);
-    $byAct = ['clubs' => [], 'salles' => [], 'validations' => []];
+    $byAct = ['clubs' => [], 'salles' => [], 'validations' => [], 'besoins' => []];
     if ($ids) {
         $in = implode(',', $ids);
         foreach ($pdo->query("SELECT o.id_activite, c.id_club, c.nom_club, c.sigle, o.est_initiateur FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
@@ -69,6 +70,9 @@ function build_snapshot(array $actor): array
         }
         foreach ($pdo->query("SELECT id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation FROM Reserver WHERE id_activite IN ($in) ORDER BY date_reservation, heure_debut_res") as $r) {
             $byAct['salles'][(int)$r['id_activite']][] = $r;
+        }
+        foreach ($pdo->query("SELECT b.id_activite, b.id_materiel, m.designation, m.categorie, b.quantite, b.approuve, b.quantite_approuvee FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel WHERE b.id_activite IN ($in) ORDER BY m.categorie, m.designation") as $r) {
+            $byAct['besoins'][(int)$r['id_activite']][] = $r;
         }
         foreach ($pdo->query(
             "SELECT v.id_activite, v.decision, v.motif_refus, v.date_decision, v.ancien_statut, v.nouveau_statut, v.id_club, v.id_personne,
@@ -84,6 +88,7 @@ function build_snapshot(array $actor): array
         $a['clubs'] = $byAct['clubs'][$i] ?? [];
         $a['salles'] = $byAct['salles'][$i] ?? [];
         $a['validations'] = $byAct['validations'][$i] ?? [];
+        $a['besoins'] = $byAct['besoins'][$i] ?? [];
     }
     unset($a);
 
@@ -201,6 +206,7 @@ function build_snapshot(array $actor): array
         'csrf'          => csrf_token(),
         'clubs'         => $clubs,
         'salles'        => $salles,
+        'catalogue'     => $catalogue,
         'budgets'       => $budgets,
         'activites'     => $acts,
         'reservations'  => $reservations,

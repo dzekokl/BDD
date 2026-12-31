@@ -40,6 +40,8 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `Journal_audit`;
+DROP TABLE IF EXISTS `Besoin_activite`;
+DROP TABLE IF EXISTS `Materiel`;
 DROP TABLE IF EXISTS `Reinit_mdp`;
 DROP TABLE IF EXISTS `Limite_connexion`;
 DROP TABLE IF EXISTS `Profil_ADE`;
@@ -400,6 +402,36 @@ CREATE TABLE `Reserver` (
     FOREIGN KEY (`id_salle`) REFERENCES `Salle` (`id_salle`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `chk_reserver_heures` CHECK (`heure_fin_res` > `heure_debut_res`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Catalogue du matériel et de la logistique (géré par la Vice-Direction). Les clubs et l'ADE choisissent dans cette liste.
+CREATE TABLE `Materiel` (
+  `id_materiel` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `categorie`   ENUM('MATERIEL', 'LOGISTIQUE') NOT NULL,
+  `designation` VARCHAR(120) NOT NULL,
+  `actif`       TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_materiel`),
+  UNIQUE KEY `uq_materiel` (`categorie`, `designation`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ressources demandées pour une activité (tableaux « Matériel » et « Logistique » de l'imprimé d'activité).
+-- approuve : NULL tant que l'ADE n'a pas examiné la demande ; 1 = retenu (quantité approuvée), 0 = non retenu.
+CREATE TABLE `Besoin_activite` (
+  `id_besoin`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_activite`        INT UNSIGNED NOT NULL,
+  `id_materiel`        INT UNSIGNED NOT NULL,
+  `quantite`           INT UNSIGNED NOT NULL DEFAULT 1,
+  `approuve`           TINYINT(1)   NULL,
+  `quantite_approuvee` INT UNSIGNED NULL,
+  PRIMARY KEY (`id_besoin`),
+  UNIQUE KEY `uq_besoin` (`id_activite`, `id_materiel`),
+  CONSTRAINT `fk_besoin_activite`
+    FOREIGN KEY (`id_activite`) REFERENCES `Activite` (`id_activite`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_besoin_materiel`
+    FOREIGN KEY (`id_materiel`) REFERENCES `Materiel` (`id_materiel`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `chk_besoin_qte` CHECK (`quantite` BETWEEN 1 AND 9999)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================

@@ -139,3 +139,53 @@
 .n7sl-row-selected {
   background-color: var(--n7sl-surface-container-low);
 }
+
+/* ==========================================================================
+   Interaction polish (v6) : boutons sur une seule ligne, survols significatifs,
+   info-bulles, puces de fichiers, tableaux sans barre de défilement horizontale.
+   ========================================================================== */
+button:not(.n7-wrap), .n7-nowrap { white-space: nowrap; }
+
+.n7-ic { width: 2.25rem; height: 2.25rem; padding: 0; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+
+/* survols colorés : la couleur annonce la nature de l'action */
+.n7-danger { transition: background-color .12s, color .12s; }
+.n7-danger:hover, .n7-danger:focus-visible { background-color: var(--n7sl-error); color: var(--n7sl-on-error); }
+.n7-ok:hover, .n7-ok:focus-visible { background-color: #1f7a3f; color: #fff; }
+.n7-warn:hover, .n7-warn:focus-visible { background-color: #b26a00; color: #fff; }
+.n7-info:hover, .n7-info:focus-visible { background-color: var(--n7sl-primary); color: var(--n7sl-on-primary); }
+.n7-ok, .n7-warn, .n7-info { transition: background-color .12s, color .12s; }
+
+/* info-bulle instantanée (data-tip) */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; z-index: 70; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  max-width: 22rem; width: max-content; padding: .35rem .6rem; border-radius: .25rem; background: #14142b; color: #fff;
+  font: 500 .75rem/1.25 'Inter', system-ui, sans-serif; white-space: normal; text-align: center; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before {
+  content: ''; position: absolute; z-index: 70; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: #14142b; border-bottom: 0; pointer-events: none;
+}
+
+/* puce de fichier : icône seule, nom au survol */
+.n7-file { width: 2.25rem; height: 2.25rem; border: 2px solid var(--n7sl-outline); border-radius: .25rem; display: inline-flex; align-items: center; justify-content: center; background: var(--n7sl-surface-container-low, #f1f0f9); cursor: default; }
+.n7-f-red { color: #b3261e; background: #fde7e5; }
+.n7-f-green { color: #1f7a3f; background: #e4f4ea; }
+.n7-f-blue { color: #0033aa; background: #e5ebfb; }
+.n7-f-amber { color: #8a5a00; background: #fff1d6; }
+
+/* tableaux : pas de barre de défilement visible (le glissement tactile reste possible sur petit écran) */
+.n7-tablewrap { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.n7-tablewrap::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .n7-tablewrap { overflow: visible; } }
+
+/* liste déroulante dans une boîte de dialogue : défile avec le dialogue au lieu d'être rognée */
+[data-n7sl-dialog] .n7-combo-panel { position: static; margin-top: .25rem; box-shadow: none; }
+
+/* champ fichier dans les formulaires */
+.n7-file-input { padding: .4rem .5rem; }
+.n7-file-input::file-selector-button { margin-right: .75rem; padding: .35rem .8rem; border: 2px solid var(--n7sl-outline); border-radius: .25rem; background: var(--n7sl-surface-container-low, #f1f0f9); font: 600 .8125rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+.n7-file-input::file-selector-button:hover { background: var(--n7sl-secondary-container, #ffe08a); }
+
+.n7-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--n7sl-outline); border-radius: .375rem; background: var(--n7sl-secondary-container, #ffe08a); }

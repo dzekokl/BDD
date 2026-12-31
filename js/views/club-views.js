@@ -7,14 +7,17 @@
   const club = (u) => N.clubs.get(u.clubId);
   const NOTIF = { workflow: 'Circuit', revision: 'Correction', refus: 'Refus', validation: 'Validation', bilan: 'Bilan', info: 'Info' };
   const selOpts = (list, cur, ph) => `<option value="">${e(ph || '—')}</option>${list.map((x) => `<option value="${e(x)}" ${x === cur ? 'selected' : ''}>${e(x)}</option>`).join('')}`;
-  const studentFields = (extra) => [
+  const comboField = (label, name, o, half, help) => ({ name, label, type: 'html', half, help, html: () => K.combo(Object.assign({ name }, o)) });
+  const filiereCombo = (name, cur) => comboField('Filière', name || 'filiere', { value: cur || '', placeholder: 'Rechercher une filière ENSET…', searchPlaceholder: 'Code ou intitulé (ex. GLSID, Big Data)…', options: [{ value: '', label: '— Non précisée' }].concat(N.FILIERE_LIST) }, true);
+  const niveauCombo = (name, cur) => comboField('Niveau', name || 'niveau', { value: cur || '', placeholder: 'Choisir l’année', searchPlaceholder: 'Année…', options: [{ value: '', label: '— Non précisé' }].concat(N.NIVEAUX) }, true);
+  const studentFields = (extra, opts) => [
     { name: 'cne', label: 'CNE', type: 'text', required: true, half: true, maxlength: 12, placeholder: 'R130012345' },
   ].concat(extra, [
     { name: 'name', label: 'Nom complet (si CNE inconnu)', type: 'text', half: true, maxlength: 80 },
     { name: 'email', label: 'Email (si CNE inconnu)', type: 'email', half: true, placeholder: 'prenom.nom@enset-media.ac.ma' },
-    { name: 'filiere', label: 'Filière', type: 'select', half: true, options: N.FILIERES, placeholder: '—' },
-    { name: 'niveau', label: 'Niveau', type: 'select', half: true, options: N.NIVEAUX, placeholder: '—' },
-  ]);
+    filiereCombo(), niveauCombo(),
+  ], (opts && opts.photo) ? [{ name: 'photo', label: 'Photo (trombinoscope)', type: 'file', accept: 'image/jpeg,image/png,image/webp', help: 'JPEG, PNG ou WebP · 5 Mo maximum · facultatif' }] : []);
+  const comboVal = (v, k) => (v[k] || '').trim();
   const STUDENT_HINT = 'Si le CNE existe déjà dans le registre étudiant, les autres champs sont ignorés. Sinon, renseignez nom, e-mail, filière et niveau : la fiche sera créée.';
   const pickSheet = K.pickSheet, reportImport = K.reportImport;
   const MODEL = [['CNE', 'Nom', 'Email', 'Filière', 'Niveau', 'Fonction'], ['R130012345', 'Nom Prénom', 'nom.prenom@enset-media.ac.ma', 'Génie Informatique', '2ᵉ année', 'Membre']];
@@ -31,16 +34,18 @@
       if (r.status === 'revision') a.push(K.btn('Corriger', `data-act="edit" data-id="${e(r.id)}"`, 'p', 'edit'));
       if (r.status === 'draft') { a.push(K.btn('Modifier', `data-act="edit" data-id="${e(r.id)}"`, 's', 'edit')); a.push(K.btn('Soumettre', `data-act="submit" data-id="${e(r.id)}"`, 'p', 'send')); a.push(K.btn('Supprimer', `data-act="del" data-id="${e(r.id)}"`, 'd', 'delete')); }
       if (r.status === 'validated' && r.date <= N.dates.todayISO()) a.push(K.btn('Déposer le bilan', `data-act="bilan" data-id="${e(r.id)}"`, 'p', 'upload_file'));
+      a.unshift(K.btn('Détails', `data-act="detail" data-id="${e(r.id)}"`, 'sm', 'visibility'));
       return a.join('');
     };
     const card = (r) => `<article class="${cls.card} flex flex-col gap-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="font-mono text-label-sm">#${e(r.id)}</span><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">${e(K.when(r))} · ${e(K.where(r))}</p></div>${N.ui.statusBadge(r.status)}</div>
       ${r.status === 'revision' || r.status === 'refused' ? `<p class="p-3 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-body text-body-md"><strong>Motif :</strong> ${e(r.note)}</p>` : ''}
       <details><summary class="font-label text-label-md cursor-pointer">Circuit de validation</summary><div class="mt-2">${K.timeline(r)}</div></details>
       <div class="flex flex-wrap gap-2 justify-end">${rowActions(r)}</div></article>`;
+    const DOSSIERS = (l) => K.list(l.map(card), 'Aucun dossier. Créez votre première demande d\'activité.', { page: 5 });
     const root = K.mount(main, K.page(c ? c.name : 'Mon club', 'Tableau de bord du club', K.btn('Nouvelle demande', 'data-act="new"', 'p', 'add_circle'),
       K.kpis([['Dossiers en cours', String(st.active), 'dans le circuit de validation'], ['Activités validées', String(st.validated), 'à venir ou à clôturer'], ['Bilans à déposer', String(st.bilanDue), st.bilanDue ? 'activités passées sans bilan' : 'aucun en retard'], ['Activités archivées', String(st.archived), `${st.present} présences enregistrées`]])
       + (notifs.length ? `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications récentes</h2><ul class="flex flex-col gap-1.5">${notifs.map((n) => `<li class="font-body text-body-md ${n.read[u.id] ? 'text-light-on-surface-variant' : 'text-light-on-surface font-semibold'}">${e(N.dates.ts(n.at))} — <span class="font-label text-label-sm uppercase">${e(NOTIF[n.type] || 'Info')}</span> · ${e(n.text)}</li>`).join('')}</ul><div class="mt-3">${K.btn('Tout marquer comme lu', 'data-act="read"', 'sm')}</div></section>` : '')
-      + `<section class="flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Mes dossiers</h2><div class="flex flex-wrap items-center gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm">Tri : Plus récents</button><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input} max-w-xs"></div></div><div data-dossiers class="flex flex-col gap-4">${rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).length ? rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(card).join('') : N.ui.emptyState('Aucun dossier. Créez votre première demande d\'activité.', 'event_note')}</div></section>`));
+      + `<section class="flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Mes dossiers</h2><div class="flex flex-nowrap items-center gap-2 w-full sm:w-auto"><div class="relative flex-1 sm:w-80 min-w-0"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input} pl-9"></div><button type="button" data-sort class="${cls.sm} !py-2.5 shrink-0" aria-label="Changer l'ordre de tri"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_vert</span><span data-sort-label>Plus récents</span></button></div></div><div data-dossiers>${DOSSIERS(rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)))}</div></section>`));
     let sortDir = 'desc';
     const qInput = root.querySelector('[data-q]');
     const sortBtn = root.querySelector('[data-sort]');
@@ -49,12 +54,13 @@
       const filtered = rs.slice()
         .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0))
         .filter((r) => !q || `${r.title} ${r.type} ${r.date}`.toLowerCase().includes(q));
-      root.querySelector('[data-dossiers]').innerHTML = filtered.length ? filtered.map(card).join('') : N.ui.emptyState('Aucune activité ne correspond à votre recherche.', 'search_off');
+      root.querySelector('[data-dossiers]').innerHTML = filtered.length ? DOSSIERS(filtered) : N.ui.emptyState('Aucune activité ne correspond à votre recherche.', 'search_off');
     };
     if (qInput) qInput.addEventListener('input', drawDossiers);
-    if (sortBtn) sortBtn.addEventListener('click', () => { sortDir = sortDir === 'desc' ? 'asc' : 'desc'; sortBtn.textContent = sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'; drawDossiers(); });
+    if (sortBtn) sortBtn.addEventListener('click', () => { sortDir = sortDir === 'desc' ? 'asc' : 'desc'; sortBtn.querySelector('[data-sort-label]').textContent = sortDir === 'desc' ? 'Plus récents' : 'Plus anciens'; drawDossiers(); });
     K.on(root, {
       new: () => ctx.go('nouvelle-demande', {}),
+      detail: (b) => ctx.go('activite-detail', { ref: b.dataset.id }),
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
       read: async () => { await N.notifications.markRead(u); ctx.refresh(); },
@@ -64,14 +70,16 @@
   });
 
   /* ---------------- nouvelle-demande ---------------- */
+  const block = (label, name, html, err) => `<div class="flex flex-col gap-1"><span class="font-label text-label-md">${label}</span>${html}<span data-err="${name}" class="font-body text-label-sm text-light-on-error-container min-h-[1em]">${err ? e(err) : ''}</span></div>`;
   N.views.register('nouvelle-demande', (main, ctx) => {
     const u = ctx.user;
     const ex = ctx.params.id ? N.requests.get(ctx.params.id) : null;
     if (ex && (ex.clubId !== u.clubId || !['draft', 'revision'].includes(ex.status))) { N.toast('Ce dossier n\'est plus modifiable.', 'error'); ctx.go('mon-club', {}); return; }
-    const v = ex || { type: 'Atelier', roomWishId: '', place: '', attendance: '', budget: '', endDate: '', audience: '', objectives: '', speakers: '', logistics: { needed: false, detail: '' } };
+    const v = ex || { type: 'Atelier', roomWishId: '', place: '', attendance: '', budget: '', endDate: '', audience: '', objectives: '', speakers: '', logistics: { needed: false, detail: '' }, resources: [] };
     const roomOpts = N.rooms.list({ available: true }).concat(v.roomWishId && !N.rooms.list({ available: true }).some((r) => r.id === v.roomWishId) ? [N.rooms.get(v.roomWishId)].filter(Boolean) : []);
     const opt = (list, cur) => list.map((x) => `<option value="${e(x.id || x)}" ${(x.id || x) === cur ? 'selected' : ''}>${e(x.label || x)}</option>`).join('');
     const I = (n, t, val, extra) => `<input name="${n}" type="${t}" value="${e(val == null ? '' : val)}" ${extra || ''} class="${cls.input}">`;
+    const logiFree = (v.resources || []).some((x) => x.kind === 'LOGISTIQUE') ? '' : ((v.logistics && v.logistics.detail) || '');
     const root = K.mount(main, K.page(ex ? 'Corriger la demande' : 'Nouvelle demande d\'activité', ex ? `Dossier #${ex.id}` : 'Renseignez le dossier : il sera transmis à votre marraine / parrain', '', `
       ${ex && ex.status === 'revision' && ex.note ? `<p class="p-3 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-body text-body-md"><strong>Motif de la demande de correction :</strong> ${e(ex.note)}</p>` : ''}
       <form data-f="req" class="${cls.card} grid grid-cols-1 md:grid-cols-2 gap-4" novalidate>
@@ -84,47 +92,46 @@
         ${field('Public cible', 'audience', I('audience', 'text', v.audience, 'maxlength="100" placeholder="Ex. étudiants de 2ᵉ année"'))}
         ${field('Début *', 'start', I('start', 'time', v.start, 'required'))}
         ${field('Fin *', 'end', I('end', 'time', v.end, 'required'))}
-        <div class="md:col-span-2">${field('Clubs co-organisateurs (optionnel — leurs parrains devront tous accepter)', 'coClubIds', `<div class="flex flex-wrap gap-3 p-2.5 border-2 border-light-outline rounded bg-white">${N.clubs.list().filter((cl) => cl.id !== u.clubId).map((cl) => `<label class="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" name="coClubIds" value="${e(cl.id)}" ${(v.clubIds || []).includes(cl.id) ? 'checked' : ''}><span>${e(cl.short || cl.name)}</span></label>`).join('')}</div>`)}</div>
-        <div class="md:col-span-2">${field('Salle souhaitée', 'roomWishId', `<input type="hidden" name="roomWishId" value="${e(v.roomWishId || '')}"><div data-rooms class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>`)}</div>
+        <div class="md:col-span-2">${block('Clubs co-organisateurs <span class="font-body text-label-sm text-light-on-surface-variant">(optionnel — leurs parrains devront tous accepter)</span>', 'coClubIds', K.combo({ name: 'coClubIds', multi: true, values: (v.clubIds || []).filter((id) => id !== u.clubId), placeholder: 'Rechercher et ajouter un club…', searchPlaceholder: 'Nom ou sigle du club…', options: N.clubs.list().filter((cl) => cl.id !== u.clubId).map((cl) => ({ value: cl.id, label: cl.name, sub: cl.short || '' })) }))}</div>
+        <div class="md:col-span-2">${block('Salle souhaitée', 'roomWishId', '<div data-rooms></div>')}</div>
         <div class="md:col-span-2">${field('Autre lieu (si pas de salle)', 'place', I('place', 'text', v.place, 'maxlength="120"'))}</div>
         <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
         <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
-        <div class="md:col-span-2 flex flex-col gap-2 p-3 border-2 border-light-outline rounded bg-white"><label class="inline-flex items-center gap-2 font-label text-label-md"><input type="checkbox" name="logiNeeded" ${v.logistics && v.logistics.needed ? 'checked' : ''}> Cette activité nécessite de la logistique (sonorisation, traiteur, sécurité, matériel…)</label><span class="font-body text-label-sm text-light-on-surface-variant">Si coché, le dossier recevra aussi le visa du Secrétariat général.</span>${field('Besoins logistiques', 'logiDetail', I('logiDetail', 'text', v.logistics && v.logistics.detail, 'maxlength="300" placeholder="Ex. sonorisation, 100 repas, agents de sécurité"'))}</div>
+        <div class="md:col-span-2 flex flex-col gap-3 p-4 border-2 border-light-outline rounded bg-light-surface-container-low"><div><h3 class="font-headline text-headline-sm">Ressources nécessaires</h3><p class="font-body text-label-sm text-light-on-surface-variant">Choisissez dans le catalogue de l'établissement et précisez la quantité. L'ADE retiendra les éléments qu'elle peut fournir ; toute ressource logistique ajoute le visa du Secrétariat général.</p></div><div data-res class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>${field('Autres besoins logistiques (hors catalogue)', 'logiDetail', I('logiDetail', 'text', logiFree, 'maxlength="300" placeholder="Ex. accès parking pour un invité"'))}</div>
         <div class="md:col-span-2">${field('Intervenants / invités', 'speakers', `<textarea name="speakers" rows="2" maxlength="600" class="${cls.input}" placeholder="Noms, fonctions, organismes">${e(v.speakers || '')}</textarea>`)}</div>
         <div class="md:col-span-2 flex flex-wrap justify-end gap-3">${K.btn('Annuler', 'data-act="cancel"', 's')}${!ex || ex.status === 'draft' ? K.btn('Enregistrer en brouillon', 'data-act="draft"', 's', 'save') : ''}<button type="submit" class="${cls.p}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span><span>${ex && ex.status === 'revision' ? 'Corriger et renvoyer' : 'Soumettre la demande'}</span></button></div>
       </form>`));
     const f = root.querySelector('form');
-    const data = () => { const fd = Object.fromEntries(new FormData(f).entries()); const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]:checked')).map((i) => i.value); return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), logistics: { needed: fd.logiNeeded === 'on', detail: fd.logiDetail || '' } }; };
+    const logiNeeded = (free) => picker.logistics().length > 0 || !!free;
+    const data = () => {
+      const fd = Object.fromEntries(new FormData(f).entries());
+      const coClubIds = Array.from(f.querySelectorAll('input[name="coClubIds"]')).map((i) => i.value);
+      const free = (fd.logiDetail || '').trim();
+      const items = picker.logistics().map((x) => `${x.qty} × ${x.name}`).join(', ');
+      return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), resources: picker.get().map((x) => ({ id: x.id, qty: x.qty })), logistics: { needed: logiNeeded(free), detail: [free, items].filter(Boolean).join(' — ') } };
+    };
+    const picker = K.resPicker(root.querySelector('[data-res]'), v.resources || []);
+    /* --- salles (liste issue de la base, indisponibilités calculées sur le créneau) --- */
     const isRoomBusy = (roomId, d) => {
       if (!d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) return false;
       const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
       return days.some((day) => N.bookings.conflicts(roomId, day, d.start, d.end, ex && ex.id).length > 0);
     };
-    let lastRoomsHtml = '';
+    let roomSel = v.roomWishId || '', lastRooms = '';
     const renderRooms = () => {
       const d = data(), box = root.querySelector('[data-rooms]'), el = root.querySelector('[data-avail]');
-      const curRoom = f.roomWishId.value;
-      const cards = [`<button type="button" data-pick-room="" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${!curRoom ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}">Aucun / Autre lieu</button>`]
-        .concat(roomOpts.map((r) => {
-          const busy = r.available === false || isRoomBusy(r.id, d);
-          const selected = curRoom === r.id && !busy;
-          if (curRoom === r.id && busy) f.roomWishId.value = '';
-          if (busy) {
-            return `<button type="button" disabled class="text-left p-2.5 border-2 border-red-500 rounded bg-red-100 text-red-800 opacity-60 cursor-not-allowed font-label text-label-sm" title="Salle indisponible"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs">Indisponible sur ce créneau</span></button>`;
-          }
-          return `<button type="button" data-pick-room="${e(r.id)}" class="text-left p-2.5 border-2 rounded font-label text-label-sm ${selected ? 'border-light-primary bg-light-secondary-container' : 'border-light-outline bg-white hover:bg-light-surface-container-low'}"><span class="block font-semibold">${e(r.name)} (${r.capacity} pl.)</span><span class="text-xs text-light-on-surface-variant">Disponible</span></button>`;
-        }));
-      const html = cards.join('');
-      // Ne reconstruit les cartes que si leur contenu change : un re-rendu au moment du blur d'un autre champ faisait perdre le clic.
-      if (html !== lastRoomsHtml) {
-        lastRoomsHtml = html;
-        box.innerHTML = html;
-        box.querySelectorAll('[data-pick-room]').forEach((b) => b.addEventListener('click', () => { f.roomWishId.value = b.dataset.pickRoom; renderRooms(); }));
-      }
-      if (!f.roomWishId.value) { el.textContent = ''; return; }
+      const live = box.querySelector('.n7-combo'); if (live) roomSel = K.comboVal(live)[0] || '';
+      const att = Number(d.attendance) || 0;
+      const opts = [{ value: '', label: 'Aucune / autre lieu' }].concat(roomOpts.map((r) => {
+        const busy = r.available === false || isRoomBusy(r.id, d), small = att > 0 && att > r.capacity;
+        return { value: r.id, label: `${r.name} (${r.capacity} places)`, sub: busy ? 'Indisponible sur ce créneau' : small ? `Capacité insuffisante pour ${att} participants` : 'Disponible', disabled: busy || small };
+      }));
+      if (roomSel && (opts.find((o) => o.value === roomSel) || {}).disabled) roomSel = '';
+      const key = JSON.stringify(opts) + '|' + roomSel;
+      if (key !== lastRooms) { lastRooms = key; box.innerHTML = K.combo({ name: 'roomWishId', value: roomSel, options: opts, placeholder: 'Choisir une salle…', searchPlaceholder: 'Rechercher une salle…' }); }
       el.className = 'md:col-span-2 font-body text-body-md text-light-secondary';
-      el.textContent = '✓ Salle disponible sur ce créneau.';
+      el.textContent = roomSel ? '✓ Salle disponible sur ce créneau.' : '';
     };
     f.addEventListener('input', renderRooms); f.addEventListener('change', renderRooms); renderRooms();
     const finish = (r, msg) => { if (!r.ok) { showErrors(root, r.errors); N.toast(r.error || 'Formulaire incomplet.', 'error'); return; } N.toast(msg, 'success'); ctx.go('mon-club', {}); };
@@ -150,12 +157,14 @@
     const hist = N.clubs.bureauHistory(u.clubId);
     const right = tab === 'bureau' ? `${K.btn('Trombinoscope PDF', 'data-act="pdf"', 's', 'picture_as_pdf')}${K.btn('Ajouter un membre du bureau', 'data-act="add"', 'p', 'person_add')}`
       : tab === 'membres' ? `${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload')}${K.btn('Ajouter un adhérent', 'data-act="member"', 'p', 'group_add')}` : '';
-    const bureauTable = K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat', ''], b.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—'), e(m.email), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`), m.userId === u.id ? '<span class="font-label text-label-sm">Vous</span>' : K.btn('Mettre fin', `data-act="rm" data-id="${e(m.id)}"`, 'sm', 'person_remove')]), 'Le bureau est vide.');
-    const memberRow = (a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e([a.filiere, a.niveau].filter(Boolean).join(' · ') || '—'), e(a.fonction || 'Membre'), e(N.dates.short(a.date)), `<div class="flex flex-wrap gap-2">${K.btn('Fonction', `data-act="fn" data-id="${e(a.id)}" data-v="${e(a.fonction || '')}"`, 'sm', 'edit')}${K.btn('Retirer', `data-act="leave" data-id="${e(a.id)}"`, 'sm', 'person_remove')}</div>`];
+    const who = (m) => `<span class="flex items-center gap-3 min-w-0">${K.avatar(m.photo, m.name, 40)}<strong class="min-w-0">${e(m.name)}</strong></span>`;
+    const lvl = (m) => e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—');
+    const bureauTable = K.table(['Membre', 'CNE', 'Poste', 'Filière · niveau', 'Email', 'Mandat', ''], b.map((m) => [who(m), `<span class="font-mono text-label-md">${e(m.cne)}</span>`, `<span class="inline-block px-2 py-0.5 border-2 border-light-outline rounded bg-light-secondary-container font-label text-label-sm">${e(m.poste)}</span>`, lvl(m), `<span class="break-all">${e(m.email)}</span>`, `${e(m.year || '')}<br><span class="text-label-sm text-light-on-surface-variant">depuis ${e(N.dates.short(m.start))}</span>`, m.userId === u.id ? '<span class="font-label text-label-sm text-light-on-surface-variant">Vous</span>' : K.btn('Mettre fin', `data-act="rm" data-id="${e(m.id)}"`, 'smd', 'person_remove')]), 'Le bureau est vide.');
+    const memberRow = (a) => [who(a), `<span class="font-mono text-label-md">${e(a.cne)}</span>`, lvl(a), e(a.fonction || 'Membre'), e(N.dates.short(a.date)), K.actions(`${K.btn('Fonction', `data-act="fn" data-id="${e(a.id)}" data-v="${e(a.fonction || '')}"`, 'sm', 'edit')}${K.btn('Retirer', `data-act="leave" data-id="${e(a.id)}"`, 'smd', 'person_remove')}`)];
     const body = tab === 'bureau' ? bureauTable
-      : tab === 'membres' ? `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher un adhérent" placeholder="Rechercher (nom, CNE, email)…" class="${cls.input} max-w-xs"><span data-count class="font-label text-label-md text-light-on-surface-variant"></span></div><div data-members></div>`
-      : K.table(['Nom', 'CNE', 'Poste', 'Année', 'Début', 'Fin'], hist.map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e(m.year || '—'), e(N.dates.short(m.start)), e(m.end ? N.dates.short(m.end) : '—')]), 'Aucun mandat terminé.');
-    const root = K.mount(main, K.page('Bureau & adhérents', `${c.name} · bureau ${b.length}/${N.clubs.BUREAU_MAX} · ${c.memberCount} adhérent(s)`, right, K.tabs([['bureau', `Bureau (${b.length})`], ['membres', `Adhérents (${c.memberCount})`], ['historique', 'Historique des mandats']], tab) + body));
+      : tab === 'membres' ? `<div class="flex flex-nowrap items-center gap-3"><div class="relative flex-1 sm:flex-none sm:w-96 min-w-0"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span><input type="search" data-q aria-label="Rechercher un adhérent" placeholder="Rechercher (nom, CNE, email)…" class="${cls.input} pl-9"></div><span data-count class="font-label text-label-md text-light-on-surface-variant whitespace-nowrap"></span></div><div data-members></div>`
+      : K.table(['Membre', 'CNE', 'Poste', 'Année', 'Début', 'Fin'], hist.map((m) => [who(m), e(m.cne), e(m.poste), e(m.year || '—'), e(N.dates.short(m.start)), e(m.end ? N.dates.short(m.end) : '—')]), 'Aucun mandat terminé.');
+    const root = K.mount(main, K.page('Bureau & adhérents', `${c.name} · ${b.length} membre(s) du bureau · ${c.memberCount} adhérent(s)`, right, K.tabs([['bureau', `Bureau (${b.length})`], ['membres', `Adhérents (${c.memberCount})`], ['historique', 'Historique des mandats']], tab) + body));
     root.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => ctx.go('bureau-club', { tab: t.dataset.tab })));
     if (tab === 'membres') {
       const box = root.querySelector('[data-members]');
@@ -168,12 +177,24 @@
       draw('');
     }
     K.on(root, {
-      add: () => N.openDialog({ title: 'Ajouter un membre du bureau', icon: 'person_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'poste', label: 'Poste', type: 'select', required: true, half: true, options: POSTES }]),
-        async onSubmit(v) { const r = await N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, poste: v.poste }, u); if (!r.ok) return { error: r.error }; N.toast('Membre du bureau ajouté.', 'success'); ctx.refresh(); } }),
+      add: () => N.openDialog({ title: 'Ajouter un membre du bureau', icon: 'person_add', wide: true, description: STUDENT_HINT, submitLabel: 'Ajouter',
+        fields: studentFields([comboField('Poste', 'poste', { placeholder: 'Choisir le poste…', searchPlaceholder: 'Rechercher un poste…', other: true, otherLabel: 'Autre poste (à saisir)…', otherPlaceholder: 'Ex. Responsable Design', options: POSTES.map((x) => ({ value: x, label: x })) }, true)], { photo: true }),
+        async onSubmit(v) {
+          const poste = v.poste === '__other__' ? (v.posteOther || '').trim() : (v.poste || '');
+          if (!poste) return { error: 'Choisissez un poste, ou saisissez-en un avec « Autre poste ».' };
+          if (poste.length > 50) return { error: 'Le poste doit faire 50 caractères au plus.' };
+          let photoBlob = null;
+          if (v.photo && v.photo.size) {
+            if (!/^image\/(jpeg|png|webp)$/.test(v.photo.type) || v.photo.size > 5 * 1024 * 1024) return { error: 'Photo : image JPEG, PNG ou WebP de 5 Mo maximum.' };
+            const meta = await N.files.put(v.photo, { kind: 'avatar', maxDim: 480 }); photoBlob = await N.files.blob(meta.id); N.files.remove(meta.id);
+          }
+          const r = await N.clubs.addBureauMember(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: comboVal(v, 'filiere'), niveau: comboVal(v, 'niveau'), poste, photoBlob }, u);
+          if (!r.ok) return { error: r.error };
+          N.toast(r.photoError ? 'Membre ajouté — la photo n\'a pas pu être enregistrée.' : 'Membre du bureau ajouté.', r.photoError ? 'error' : 'success'); ctx.refresh(); } }),
       rm: (el) => N.ui.ask({ title: 'Mettre fin au mandat ?', text: 'Le mandat est conservé dans l’historique ; la personne reste adhérente du club.', submit: 'Mettre fin', danger: true }, async () => { const r = await N.clubs.removeBureauMember(u.clubId, el.dataset.id, u); if (r.ok) { N.toast('Mandat terminé.', 'success'); ctx.refresh(); } return r; }),
       pdf: () => K.trombiClub(c),
-      member: () => N.openDialog({ title: 'Ajouter un adhérent', icon: 'group_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'fonction', label: 'Fonction (optionnel)', type: 'text', half: true, maxlength: 60 }]),
-        async onSubmit(v) { const r = await N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: v.filiere, niveau: v.niveau, fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
+      member: () => N.openDialog({ title: 'Ajouter un adhérent', icon: 'group_add', description: STUDENT_HINT, submitLabel: 'Ajouter', fields: studentFields([{ name: 'fonction', label: 'Fonction (optionnel)', type: 'text', half: true, maxlength: 60 }]), wide: true,
+        async onSubmit(v) { const r = await N.adhesions.join(u.clubId, { cne: v.cne, name: (v.name || '').trim(), email: v.email, filiere: comboVal(v, 'filiere'), niveau: comboVal(v, 'niveau'), fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Adhérent ajouté.', 'success'); ctx.refresh(); } }),
       leave: (el) => N.ui.ask({ title: 'Retirer cet adhérent ?', text: 'Son adhésion est terminée (conservée dans l’historique).', submit: 'Retirer', danger: true }, async () => { const r = await N.adhesions.leave(el.dataset.id, u); if (r.ok) { N.toast('Adhésion terminée.', 'success'); ctx.refresh(); } return r; }),
       fn: (el) => N.openDialog({ title: 'Fonction de l’adhérent', icon: 'edit', submitLabel: 'Enregistrer', fields: [{ name: 'fonction', label: 'Fonction', type: 'text', value: el.dataset.v, maxlength: 60 }], async onSubmit(v) { const r = await N.adhesions.update(el.dataset.id, { fonction: v.fonction }, u); if (!r.ok) return { error: r.error }; N.toast('Fonction mise à jour.', 'success'); ctx.refresh(); } }),
       model: () => N.export.csv('modele-adherents', MODEL),
@@ -213,11 +234,10 @@
         : `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher (nom, CNE)…" class="${cls.input} max-w-xs">${K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload')}${K.btn('Pointer par CNE', 'data-act="byc"', 's', 'badge')}${K.btn('Charger les adhérents', 'data-act="load"', 's', 'groups')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}</div><div data-att></div>`;
     } else if (tab === 'prix') {
       const pz = N.prizes.list({ requestId: r.id });
-      body = `<div class="flex justify-end">${K.btn('Ajouter un prix', 'data-act="pz"', 'p', 'emoji_events')}</div>` + K.table(['Rang', 'Prix', 'Lauréat', 'Montant', ''], pz.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—', K.btn('Supprimer', `data-act="pzrm" data-id="${e(p.id)}"`, 'sm', 'delete')]), 'Aucun prix décerné pour cette activité.');
+      body = `<div class="flex justify-end">${K.btn('Ajouter un prix', 'data-act="pz"', 'p', 'emoji_events')}</div>` + K.table(['Rang', 'Prix', 'Lauréat', 'Montant', ''], pz.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—', K.actions(K.btn('Supprimer', `data-act="pzrm" data-id="${e(p.id)}"`, 'smd', 'delete'))]), 'Aucun prix décerné pour cette activité.');
     } else {
       const docs = N.documents.list({ requestId: r.id });
-      const types = Object.keys(N.DOC_TYPES).filter((k) => k !== 'autorisation');
-      body = `<div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-2 font-label text-label-md">Type<select data-doctype class="${cls.input} w-auto">${types.map((k) => `<option value="${k}">${e(N.DOC_TYPES[k])}</option>`).join('')}</select></label>${K.btn('Téléverser un document', 'data-act="up"', 'p', 'upload_file')}<span class="font-body text-label-sm text-light-on-surface-variant">PDF, images, Office — 10 Mo max. Un nouveau dépôt du même type crée une nouvelle version.</span></div>` + K.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], K.docsRows(docs, { remove: true }), 'Aucun document pour cette activité.');
+      body = `<div class="flex flex-col gap-1.5"><div class="flex items-center gap-3">${K.btn('Téléverser un document', 'data-act="up"', 'p', 'upload_file')}</div><p class="font-body text-[12px] leading-snug text-light-on-surface-variant">PDF, images ou Office · 10 Mo max · un nouveau dépôt du même type crée une nouvelle version.</p></div>` + K.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], K.docsRows(docs, { remove: true }), 'Aucun document pour cette activité.');
     }
     const right = `${K.btn('Retour', 'data-act="back"', 's', 'arrow_back')}${r.status === 'validated' && past ? K.btn('Déposer le bilan', 'data-act="bilan"', 'p', 'upload_file') : ''}`;
     const root = K.mount(main, K.page(r.title, `${K.when(r)} · ${K.where(r)}`, right, kp + K.tabs([['presences', 'Présences'], ['prix', 'Prix'], ['documents', 'Documents']], tab) + body));
@@ -226,7 +246,7 @@
       const box = root.querySelector('[data-att]');
       const draw = (q) => {
         const l = q ? att.filter((a) => `${a.name} ${a.cne}`.toLowerCase().includes(q)) : att;
-        box.innerHTML = K.table(['Nom', 'CNE', 'Filière', 'Niveau', 'Statut', ''], l.map((a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e(a.filiere || '—'), e(a.niveau || '—'), a.present ? '<span class="font-label text-label-md text-light-secondary">Présent</span>' : '<span class="font-label text-label-md text-light-on-error-container">Absent</span>', `<div class="flex flex-wrap gap-2">${K.btn(a.present ? 'Marquer absent' : 'Marquer présent', `data-act="tg" data-id="${e(a.studentId)}" data-p="${a.present ? 0 : 1}"`, 'sm', a.present ? 'person_off' : 'how_to_reg')}${K.btn('Retirer', `data-act="prm" data-id="${e(a.studentId)}"`, 'sm', 'delete')}</div>`]), 'Aucun étudiant pointé. Importez une liste, pointez par CNE ou chargez les adhérents du club.');
+        box.innerHTML = K.table(['Nom', 'CNE', 'Filière', 'Niveau', 'Statut', ''], l.map((a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e(a.filiere || '—'), e(a.niveau || '—'), a.present ? '<span class="font-label text-label-md text-light-secondary">Présent</span>' : '<span class="font-label text-label-md text-light-on-error-container">Absent</span>', K.actions(`${K.btn(a.present ? 'Marquer absent' : 'Marquer présent', `data-act="tg" data-id="${e(a.studentId)}" data-p="${a.present ? 0 : 1}"`, a.present ? 'warn' : 'ok', a.present ? 'person_off' : 'how_to_reg')}${K.btn('Retirer', `data-act="prm" data-id="${e(a.studentId)}"`, 'smd', 'delete')}`)]), 'Aucun étudiant pointé. Importez une liste, pointez par CNE ou chargez les adhérents du club.');
       };
       root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
       draw('');
@@ -250,18 +270,19 @@
       async onSubmit(v) { const res = await N.prizes.add(r.id, v, u); if (!res.ok) return { error: res.error }; N.toast('Prix ajouté.', 'success'); ctx.refresh(); } }),
       pzrm: (b) => N.ui.ask({ title: 'Supprimer ce prix ?', submit: 'Supprimer', danger: true }, async () => { const res = await N.prizes.remove(b.dataset.id, u); if (res.ok) { N.toast('Prix supprimé.', 'success'); ctx.refresh(); } return res; }),
       up: () => {
-        const type = root.querySelector('[data-doctype]').value;
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
-        inp.addEventListener('change', async () => {
-          const f = inp.files[0]; if (!f) return;
-          if (f.size > 10 * 1024 * 1024) { N.toast('Fichier trop volumineux (10 Mo max).', 'error'); return; }
-          const meta = await N.files.put(f, { kind: 'document' });
-          const res = await N.documents.add(r.id, { type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
-          if (N7SL.store.serverMode) N.files.remove(meta.id);
-          if (!res.ok) { N.files.remove(meta.id); N.toast(res.error, 'error'); return; }
-          N.toast(`Document déposé (version ${res.document.version}).`, 'success'); ctx.refresh();
-        });
-        inp.click();
+        const types = Object.keys(N.DOC_TYPES).filter((k) => k !== 'autorisation');
+        N.openDialog({ title: 'Téléverser un document', icon: 'upload_file', submitLabel: 'Téléverser', description: 'Un nouveau dépôt du même type crée une nouvelle version ; les précédentes restent consultables.',
+          fields: [{ name: 'type', label: 'Type de document', type: 'select', required: true, options: types.map((k) => ({ value: k, label: N.DOC_TYPES[k] })) },
+            { name: 'file', label: 'Fichier', type: 'file', required: true, accept: '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx', help: 'PDF, images, Word, Excel ou PowerPoint · 10 Mo maximum' }],
+          async onSubmit(v) {
+            const f = v.file; if (!f || !f.size) return { error: 'Choisissez un fichier.' };
+            if (f.size > 10 * 1024 * 1024) return { error: 'Fichier trop volumineux (10 Mo max).' };
+            const meta = await N.files.put(f, { kind: 'document' });
+            const res = await N.documents.add(r.id, { type: v.type, name: f.name, fileId: meta.id, mime: meta.type, size: meta.size }, u);
+            if (N7SL.store.serverMode) N.files.remove(meta.id);
+            if (!res.ok) { N.files.remove(meta.id); return { error: res.error }; }
+            N.toast(`Document déposé (version ${res.document.version}).`, 'success'); ctx.refresh();
+          } });
       },
     });
   }

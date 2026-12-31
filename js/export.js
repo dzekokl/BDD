@@ -136,6 +136,61 @@
       try {
         const { doc, lg } = await exp._doc(cfg);
         const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40, B = exp._BLUE;
+        const all = (cfg.leaders || []).concat(cfg.members || []);
+        const photos = await Promise.all(all.map((p) => exp.image(p.photo, { w: 360, h: 450 })));
+        const pic = new Map(all.map((p, i) => [p, photos[i]]));
+        let y = exp._header(doc, cfg, lg, true);
+        /* carte : fond clair, photo pleine largeur en haut, nom, pastille de fonction, coordonnées */
+        const card = (p, x, top, cw, ch, big) => {
+          const ph = Math.round(cw * 1.2);
+          doc.setFillColor(246, 248, 251); doc.setDrawColor(195, 202, 214); doc.setLineWidth(0.8); doc.roundedRect(x, top, cw, ch, 5, 5, 'FD');
+          const im = pic.get(p), ix = x + 6, iw = cw - 12;
+          if (im) { doc.addImage(im.data, 'JPEG', ix, top + 6, iw, ph - 6); }
+          else {
+            doc.setFillColor(...B); doc.rect(ix, top + 6, iw, ph - 6, 'F');
+            const ini = String(p.name || '?').split(/\s+/).slice(0, 2).map((t) => t[0]).join('').toUpperCase();
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 34 : 26); doc.setTextColor(255, 255, 255); doc.text(ini, x + cw / 2, top + 6 + (ph - 6) / 2 + (big ? 12 : 9), { align: 'center' });
+          }
+          doc.setDrawColor(...exp._GOLD); doc.setLineWidth(2.2); doc.line(ix, top + ph, ix + iw, top + ph);
+          const cx = x + cw / 2; let ty = top + ph + 15;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 10.5 : 9); doc.setTextColor(28, 36, 48);
+          doc.splitTextToSize(String(p.name || ''), cw - 12).slice(0, 2).forEach((l) => { doc.text(l, cx, ty, { align: 'center' }); ty += big ? 12 : 10.5; });
+          if (p.role) {
+            doc.setFontSize(7.8); const t = String(p.role), tw = Math.min(doc.getTextWidth(t) + 12, cw - 10);
+            doc.setFillColor(...B); doc.roundedRect(cx - tw / 2, ty - 7.5, tw, 12, 6, 6, 'F');
+            doc.setTextColor(255, 255, 255); doc.text(doc.splitTextToSize(t, tw - 8)[0], cx, ty + 0.8, { align: 'center' }); ty += 15;
+          }
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(91, 100, 114);
+          [p.line2, p.email].filter(Boolean).forEach((l) => { doc.text(doc.splitTextToSize(String(l), cw - 10)[0], cx, ty, { align: 'center' }); ty += 8.8; });
+        };
+        const label = (t) => {
+          doc.setFillColor(...exp._GOLD); doc.rect(M, y, 4, 14, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...B); doc.text(t.toUpperCase(), M + 11, y + 11);
+          doc.setDrawColor(195, 202, 214); doc.setLineWidth(0.5); doc.line(M + 11 + doc.getTextWidth(t.toUpperCase()) + 8, y + 8, W - M, y + 8); y += 26;
+        };
+        const block = (items, per, big) => {
+          const gap = 14, cw = big ? 150 : Math.floor((W - 2 * M - (per - 1) * gap) / per), ch = Math.round(cw * 1.2) + (big ? 62 : 58);
+          for (let i = 0; i < items.length; i += per) {
+            if (y + ch > H - 46) { doc.addPage(); y = exp._header(doc, cfg, lg, false); }
+            const row = items.slice(i, i + per), total = row.length * cw + (row.length - 1) * gap, x0 = (W - total) / 2;
+            row.forEach((p, k) => card(p, x0 + k * (cw + gap), y, cw, ch, big)); y += ch + 12;
+          }
+        };
+        if ((cfg.leaders || []).length) { label(cfg.leadersLabel || 'Marraine / Parrain'); block(cfg.leaders, 3, true); y += 4; }
+        if ((cfg.members || []).length) { if (y + 26 + 150 > H - 46) { doc.addPage(); y = exp._header(doc, cfg, lg, false); } label(cfg.membersLabel || 'Bureau'); block(cfg.members, 4, false); }
+        exp._footer(doc, cfg);
+        doc.save(`${slug(cfg.filename || cfg.title)}-${stamp()}.pdf`);
+        return true;
+      } catch (e) { console.error(e); if (N.toast) N.toast('Export PDF impossible : ' + e.message, 'error'); return false; }
+    },
+    /**
+     * trombinoscope({title, subtitle, club|clubs, leadersLabel, leaders:[p], membersLabel, members:[p], filename})
+     * p = {name, role, line2, email, photo}.  Ligne des responsables (parrains) centrée, puis les membres 3 par ligne.
+     */
+    async trombinoscope(cfg) {
+      try {
+        const { doc, lg } = await exp._doc(cfg);
+        const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40, B = exp._BLUE;
         const CW = 150, CH = 178, GAP = 22, PW = 86, PH = 108;
         const all = (cfg.leaders || []).concat(cfg.members || []);
         const photos = await Promise.all(all.map((p) => exp.image(p.photo, { w: 288, h: 360 })));

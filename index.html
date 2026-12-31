@@ -29,7 +29,7 @@
           <a href="./public.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span><span>Agenda public</span>
           </a>
-          <a href="./auth.html" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">
+          <a href="./auth.html" data-session-login="header" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span><span>Connexion</span>
           </a>
         </nav>
@@ -50,7 +50,7 @@
               on produit les documents et on garde la trace de chaque décision.
             </p>
             <div class="flex flex-wrap gap-3">
-              <a href="./auth.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal font-label text-label-lg">
+              <a href="./auth.html" data-session-login="cta" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal font-label text-label-lg">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span><span>Se connecter</span>
               </a>
               <a href="./public.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg">
@@ -128,7 +128,7 @@
         <div class="max-w-6xl mx-auto flex flex-col gap-4">
           <h2 class="font-headline text-headline-md">Un accès adapté à chaque profil</h2>
           <p class="font-body text-body-lg text-light-on-surface-variant max-w-3xl">Après connexion, chacun arrive directement dans son espace, avec les seuls droits de son rôle : présidents et bureaux de clubs, marraines et parrains, bureau ADE, Responsable de la Vie Estudiantine, Vice-Direction et Secrétariat général.</p>
-          <div><a href="./auth.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span><span>Accéder à mon espace</span></a></div>
+          <div><a href="./auth.html" data-session-login="cta" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span><span>Accéder à mon espace</span></a></div>
         </div>
       </section>
     </main>
@@ -158,5 +158,6 @@
     }).catch(function () { ul.innerHTML = '<li class="font-body text-body-md text-light-on-surface-variant">Agenda momentanément indisponible.</li>'; });
   })();
   </script>
+  <script defer src="./js/session-badge.js"></script>
 </body>
 </html>

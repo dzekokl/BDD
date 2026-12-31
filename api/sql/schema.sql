@@ -40,6 +40,8 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `Journal_audit`;
+DROP TABLE IF EXISTS `Besoin_activite`;
+DROP TABLE IF EXISTS `Materiel`;
 DROP TABLE IF EXISTS `Reinit_mdp`;
 DROP TABLE IF EXISTS `Limite_connexion`;
 DROP TABLE IF EXISTS `Profil_ADE`;
@@ -400,6 +402,36 @@ CREATE TABLE `Reserver` (
     FOREIGN KEY (`id_salle`) REFERENCES `Salle` (`id_salle`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `chk_reserver_heures` CHECK (`heure_fin_res` > `heure_debut_res`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Catalogue du matériel et de la logistique (géré par la Vice-Direction). Les clubs et l'ADE choisissent dans cette liste.
+CREATE TABLE `Materiel` (
+  `id_materiel` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `categorie`   ENUM('MATERIEL', 'LOGISTIQUE') NOT NULL,
+  `designation` VARCHAR(120) NOT NULL,
+  `actif`       TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_materiel`),
+  UNIQUE KEY `uq_materiel` (`categorie`, `designation`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ressources demandées pour une activité (tableaux « Matériel » et « Logistique » de l'imprimé d'activité).
+-- approuve : NULL tant que l'ADE n'a pas examiné la demande ; 1 = retenu (quantité approuvée), 0 = non retenu.
+CREATE TABLE `Besoin_activite` (
+  `id_besoin`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_activite`        INT UNSIGNED NOT NULL,
+  `id_materiel`        INT UNSIGNED NOT NULL,
+  `quantite`           INT UNSIGNED NOT NULL DEFAULT 1,
+  `approuve`           TINYINT(1)   NULL,
+  `quantite_approuvee` INT UNSIGNED NULL,
+  PRIMARY KEY (`id_besoin`),
+  UNIQUE KEY `uq_besoin` (`id_activite`, `id_materiel`),
+  CONSTRAINT `fk_besoin_activite`
+    FOREIGN KEY (`id_activite`) REFERENCES `Activite` (`id_activite`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_besoin_materiel`
+    FOREIGN KEY (`id_materiel`) REFERENCES `Materiel` (`id_materiel`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `chk_besoin_qte` CHECK (`quantite` BETWEEN 1 AND 9999)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -904,6 +936,14 @@ INSERT INTO `Salle` (`id_salle`,`code`,`nom_salle`,`type`,`capacite`,`batiment`,
 (5,'AMPHI-B','Amphithéâtre B','Amphithéâtre',150,'Bâtiment Principal','Vidéoprojecteur, Sonorisation',1),
 (6,'LABO-INFO','Laboratoire Informatique E1','Laboratoire',40,'Bâtiment E','40 postes, Vidéoprojecteur (en travaux)',0);
 
+-- ---------- 8.9b Catalogue matériel & logistique ----------
+INSERT INTO `Materiel` (`id_materiel`,`categorie`,`designation`) VALUES
+(1,'MATERIEL','Vidéoprojecteur'),(2,'MATERIEL','Micro sans fil'),(3,'MATERIEL','Sonorisation portable'),(4,'MATERIEL','Rallonge électrique'),
+(5,'MATERIEL','Table pliante'),(6,'MATERIEL','Chaise supplémentaire'),(7,'MATERIEL','Tableau blanc mobile'),(8,'MATERIEL','Ordinateur portable (prêt)'),
+(9,'MATERIEL','Banderole / kakémono'),(10,'MATERIEL','Appareil photo'),(11,'MATERIEL','Imprimante 3D'),(12,'MATERIEL','Routeur Wi-Fi'),
+(13,'LOGISTIQUE','Restauration / pause café'),(14,'LOGISTIQUE','Eau et boissons'),(15,'LOGISTIQUE','Agents de sécurité'),(16,'LOGISTIQUE','Transport / navette'),
+(17,'LOGISTIQUE','Hébergement des invités'),(18,'LOGISTIQUE','Nettoyage après activité'),(19,'LOGISTIQUE','Accès parking invités'),(20,'LOGISTIQUE','Personnel technique (électricien)');
+
 -- ---------- 8.10 Budget ADE ----------
 INSERT INTO `Budget_ADE` (`annee_universitaire`,`semestre`,`montant`,`date_debut`,`date_fin`) VALUES
 ('2025-2026','S2',90000.00,'2026-02-01','2026-07-31'),
@@ -1088,5 +1128,12 @@ INSERT INTO `Journal_audit` (`date_evenement`,`id_personne`,`action`,`cible`,`de
 INSERT INTO `Creneau_bloque` (`id_salle`,`date_blocage`,`heure_debut`,`heure_fin`,`motif`,`id_personne`) VALUES
 (1, CURDATE() + INTERVAL 10 DAY, '08:00:00', '12:00:00', 'Examens du semestre', 8),
 (4, CURDATE() + INTERVAL 14 DAY, '14:00:00', '18:00:00', 'Maintenance vidéoprojecteur', 8);
+
+-- Besoins des activités (2 : examinés et approuvés par l'ADE ; 3 : en attente d'examen ; 5 et 13 : approuvés)
+INSERT INTO `Besoin_activite` (`id_activite`,`id_materiel`,`quantite`,`approuve`,`quantite_approuvee`) VALUES
+(2,1,2,1,2),(2,12,1,1,1),(2,8,10,1,6),(2,13,1,1,1),
+(3,4,5,NULL,NULL),(3,5,6,NULL,NULL),
+(5,3,1,1,1),(5,2,4,1,4),(5,15,2,1,2),
+(13,1,1,1,1),(13,9,3,1,3),(13,14,1,1,1);
 
 -- Fin du script.

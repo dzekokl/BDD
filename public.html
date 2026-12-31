@@ -30,7 +30,7 @@
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">public</span>
             <span>Accès libre étudiant</span>
           </span>
-          <a href="./auth.html" class="inline-flex items-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm transition-transform duration-state-change hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-none font-label text-label-md whitespace-nowrap">
+          <a href="./auth.html" data-session-login="header" class="inline-flex items-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm transition-transform duration-state-change hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-none font-label text-label-md whitespace-nowrap">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
             <span>Connexion membres</span>
           </a>
@@ -81,16 +81,17 @@
         </button>
       </div>
 
-      <section id="pub-cal" class="hidden flex flex-col gap-3" aria-label="Calendrier des événements">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex gap-2">
-            <button type="button" id="cal-prev" aria-label="Mois précédent" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span></button>
-            <button type="button" id="cal-next" aria-label="Mois suivant" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span></button>
-            <button type="button" id="cal-today" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md">Aujourd'hui</button>
+      <section id="pub-cal" class="hidden flex flex-col gap-5" aria-label="Calendrier des événements">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" id="cal-prev" aria-label="Mois précédent" class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>
+            <h2 id="cal-title" class="font-headline text-headline-sm capitalize min-w-[11ch] text-center"></h2>
+            <button type="button" id="cal-next" aria-label="Mois suivant" class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button>
+            <button type="button" id="cal-today" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md hover:bg-light-surface-container-low">Aujourd'hui</button>
           </div>
-          <h2 id="cal-title" class="font-headline text-headline-sm capitalize"></h2>
+          <p class="flex flex-wrap items-center gap-2 font-label text-label-sm"><span class="px-2.5 py-1 border-2 border-light-outline rounded bg-light-secondary-container">À venir</span><span class="px-2.5 py-1 border-2 border-light-outline rounded bg-light-surface-container-high text-light-on-surface-variant">Réalisé</span><span>🏆 prix décernés</span></p>
         </div>
-        <div class="overflow-x-auto"><div id="cal-grid" class="min-w-[680px] grid grid-cols-7 border-2 border-light-outline rounded-md bg-light-surface-container-lowest overflow-hidden"></div></div>
+        <div id="cal-grid"></div>
         <p id="cal-empty" class="hidden font-body text-body-md text-light-on-surface-variant">Aucun événement ce mois-ci.</p>
       </section>
 
@@ -105,6 +106,7 @@
 
   
   <script src="./js/store.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script>
   (function () {
     var N = window.N7SL, e = N.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -169,22 +171,14 @@
     }
     function drawCal() {
       var q = (document.getElementById('pub-search').value || '').trim().toLowerCase(), cat0 = activeCat(), todayIso = iso(new Date());
-      document.getElementById('cal-title').textContent = MOIS[cm.getMonth()] + ' ' + cm.getFullYear();
-      var first = new Date(cm.getFullYear(), cm.getMonth(), 1), lead = (first.getDay() + 6) % 7, days = new Date(cm.getFullYear(), cm.getMonth() + 1, 0).getDate();
+      var ym = cm.getFullYear() + '-' + String(cm.getMonth() + 1).padStart(2, '0');
+      document.getElementById('cal-title').textContent = N7Cal.label(ym);
       var list = (calData || []).filter(function (a) { return (cat0 === 'all' || CAT[a.type] === cat0 || (!CAT[a.type] && cat0 === 'culture')) && (!q || (a.title + ' ' + a.clubs + ' ' + a.place + ' ' + a.type).toLowerCase().indexOf(q) >= 0); });
-      var html = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(function (d) { return '<div class="px-2 py-1.5 bg-light-surface-container-high border-b-2 border-light-outline font-label text-label-sm text-center">' + d + '</div>'; }).join('');
-      var shown = 0;
-      for (var i = 0; i < Math.ceil((lead + days) / 7) * 7; i++) {
-        var n = i - lead + 1, inMonth = n >= 1 && n <= days;
-        var d = new Date(cm.getFullYear(), cm.getMonth(), n), di = iso(d);
-        var evs = inMonth ? list.filter(function (a) { return a.date <= di && di <= a.end; }) : [];
-        shown += evs.length;
-        html += '<div class="min-h-[6.5rem] p-1.5 border-t border-l border-light-outline-variant flex flex-col gap-1 ' + (inMonth ? '' : 'bg-light-surface-container-low opacity-50') + '">' +
-          '<span class="font-mono text-label-sm self-end ' + (di === todayIso ? 'px-1.5 bg-light-primary text-light-on-primary rounded' : 'text-light-on-surface-variant') + '">' + d.getDate() + '</span>' +
-          evs.map(function (a) { var past = a.end < todayIso; return '<a href="./evenement.html?ref=' + encodeURIComponent(a.ref) + '" title="' + e(a.title + ' · ' + a.clubs + (a.place ? ' · ' + a.place : '')) + '" class="block truncate px-1.5 py-0.5 border-2 border-light-outline rounded font-label text-label-sm hover:underline ' + (past ? 'bg-light-surface-container-high text-light-on-surface-variant' : 'bg-light-secondary-container text-light-on-secondary-container') + '">' + e(a.start) + ' ' + e(a.title) + (a.nbPrix ? ' 🏆' : '') + '</a>'; }).join('') + '</div>';
-      }
-      document.getElementById('cal-grid').innerHTML = html;
-      document.getElementById('cal-empty').classList.toggle('hidden', shown > 0);
+      var g = N7Cal.grid({ ym: ym, today: todayIso, max: 3, events: list.map(function (a) {
+        return { id: a.ref, date: a.date, end: a.end, start: a.start, title: a.title, prize: a.nbPrix, tone: a.end < todayIso ? 'past' : 'soon', href: './evenement.html?ref=' + encodeURIComponent(a.ref), tip: a.title + ' · ' + a.clubs + (a.place ? ' · ' + a.place : '') };
+      }) });
+      document.getElementById('cal-grid').innerHTML = g.html;
+      document.getElementById('cal-empty').classList.toggle('hidden', g.shown > 0);
     }
     function setView(v) {
       view = v; var cal = v === 'calendrier';
@@ -205,5 +199,6 @@
   </script>
   <script defer src="./js/app.js"></script>
   
+  <script defer src="./js/session-badge.js"></script>
 </body>
 </html>

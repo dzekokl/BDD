@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/salles_lib.php';
 
 const POSTES_UNIQUES = ['Président', 'Vice-président', 'Secrétaire général', 'Trésorier'];
-const BUREAU_MAX = 7;
 
 function annee_universitaire(?string $date = null): string {
     $t = $date ? strtotime($date) : time();

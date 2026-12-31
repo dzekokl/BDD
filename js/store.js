@@ -157,8 +157,16 @@
   const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', direction: 'pending_direction', ve: 'pending_ve' };
   const DOC_TYPES = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
   const STAGE_ORDER = ['parrain', 'ade', 've', 'direction'];
-  const NIVEAUX = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année', 'Cycle ingénieur 1', 'Cycle ingénieur 2'];
-  const FILIERES = ['Génie Industriel', 'Génie Informatique', 'Génie Électrique', 'Génie Mécanique', 'Génie Civil'];
+  const NIVEAUX = [{ value: '1A', label: '1ʳᵉ année' }, { value: '2A', label: '2ᵉ année' }, { value: '3A', label: '3ᵉ année' }];
+  const FILIERE_LIST = [
+    { value: 'GLSID', label: 'GLSID — Génie du Logiciel et des Systèmes Informatiques Distribués' },
+    { value: 'II-BDCC', label: 'II-BDCC — Ingénierie Informatique : Big Data et Cloud Computing' },
+    { value: 'II-CCN', label: 'II-CCN — Ingénierie Informatique : Cybersécurité et Confiance Numérique' },
+    { value: 'GIL', label: 'GIL — Génie Industriel et Logistique' },
+    { value: 'GMSI', label: 'GMSI — Génie Mécanique des Systèmes Industriels' },
+    { value: 'G2E', label: 'G2E — Génie Électrique et Énergétique' },
+    { value: 'GM', label: 'GM — Génie Mécanique' }];
+  const FILIERES = FILIERE_LIST.map((f) => f.value);
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };
   const UNIQUE_POSTS = ['Président(e)', 'Vice-président(e)', 'Secrétaire général(e)', 'Trésorier(ère)'];
@@ -234,7 +242,7 @@
     const adhesions = [];
     let adhSeq = 0;
     const adh = (clubId, studentId, fonction, off, statut, endOff) => { adhSeq += 1; adhesions.push({ id: `adh-${String(adhSeq).padStart(3, '0')}`, clubId, studentId, fonction: fonction || '', date: T(off), endDate: endOff != null ? T(endOff) : null, status: statut || 'active' }); };
-    const NIV = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année'];
+    const NIV = ['1A', '2A', '3A'];
     clubDefs.forEach((c, ci) => {
       const uidc = `u-${c[0]}`;
       const fil = FILIERES.includes(c[4]) ? c[4] : FILIERES[ci % FILIERES.length];
@@ -730,7 +738,6 @@
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
       if (!canManageClub(by, clubId)) return fail('Action non autorisée.');
-      if (c.bureau.length >= BUREAU_MAX) return fail(`Le bureau est complet (${BUREAU_MAX}/${BUREAU_MAX}). Retirez un membre avant d’en ajouter un autre.`);
       if (!String(m.poste || '').trim()) return fail('Le poste est obligatoire.', { field: 'poste' });
       m = Object.assign({}, m, { poste: canonPoste(m.poste) });
       const rs = resolveStudent(d, m);
@@ -845,6 +852,7 @@
     list(opts) { let l = roomList(); if (opts && opts.available) l = l.filter((r) => r.available !== false); return clone(l); },
     get(id) { return clone(roomList().find((r) => r.id === id)); },
     byLabel(label) { return clone(roomList().find((r) => r.label === label || r.name === label)); },
+    createSeries(data, by) { return store.serverMode ? N7SL.api.rooms.createSeries(data, by) : fail('Création en série réservée au serveur.'); },
     create(data, by) {
       if (store.serverMode) return N7SL.api.rooms.create(data, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
@@ -1481,7 +1489,7 @@
     return o;
   };
   const students = {
-    NIVEAUX, FILIERES,
+    NIVEAUX, FILIERES, FILIERE_LIST,
     list(f) {
       f = f || {};
       const d = load();
@@ -1853,6 +1861,15 @@
   };
 
   /* ------------------------------------------------------------- exports */
-  Object.assign(N7SL, { clock, dates, money, store, auth, users, clubs, ade, rooms, bookings, notifications, requests, workflow, stats, csv, files, students, adhesions, participation, prizes, documents, budget, journal, ROLES, ROOMS, STATUS, ACTIVE_STATUSES, NIVEAUX, FILIERES, DOC_TYPES, UNIQUE_POSTS, acadYear, semesterOf, sha256: sha });
+  /* Catalogue matériel & logistique (liste de choix issue de la base) */
+  const catalog = {
+    list(opts) { const d = load(); let l = (d.catalog || []).slice(); if (!(opts && opts.all)) l = l.filter((x) => x.active !== false); if (opts && opts.kind) l = l.filter((x) => x.kind === opts.kind); return clone(l); },
+    get(id) { return clone((load().catalog || []).find((x) => String(x.id) === String(id))); },
+    create: (d, by) => (store.serverMode ? N7SL.api.catalog.create(d, by) : fail('Réservé au serveur.')),
+    update: (id, d, by) => (store.serverMode ? N7SL.api.catalog.update(id, d, by) : fail('Réservé au serveur.')),
+    remove: (id, by) => (store.serverMode ? N7SL.api.catalog.remove(id, by) : fail('Réservé au serveur.')),
+  };
+
+  Object.assign(N7SL, { catalog, clock, dates, money, store, auth, users, clubs, ade, rooms, bookings, notifications, requests, workflow, stats, csv, files, students, adhesions, participation, prizes, documents, budget, journal, ROLES, ROOMS, STATUS, ACTIVE_STATUSES, NIVEAUX, FILIERES, FILIERE_LIST, DOC_TYPES, UNIQUE_POSTS, acadYear, semesterOf, sha256: sha });
   N7SL._internal = { seedData, hashPassword, load, DATA_KEY, SESSION_KEY };
 }(typeof window !== 'undefined' ? window : globalThis));
