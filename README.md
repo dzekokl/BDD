@@ -20,7 +20,7 @@ Le site s'ouvre sur une **page d'accueil** (`index.html` : présentation, parcou
 
 ## Pages publiques et agenda
 
-- `public.html` : agenda public (onglets « À venir » et « Réalisés »), chaque carte renvoie à la fiche de l'événement.
+- `public.html` : agenda public avec bascule **Liste / Calendrier** (grille mensuelle, navigation par mois, filtres et recherche partagés), onglets « À venir » et « Réalisés » en vue liste ; chaque carte ou pastille renvoie à la fiche de l'événement.
 - `evenement.html?ref=ACT-AAAA-NNN` : fiche publique d'un événement accepté ou clôturé (description, objectifs, intervenants, lieu, clubs, ajout à l'agenda `.ics`, et après clôture : bilan et prix décernés). API : `api/public/evenement_public.php`. Jamais exposés : budget, subvention, logistique, motifs de refus, présences nominatives, montants des prix.
 - Vue « Agenda global » dans les espaces club et parrain (toutes les activités acceptées, filtre par club, onglet « Réalisées »).
 

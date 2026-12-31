@@ -19,6 +19,15 @@ with sync_playwright() as p:
     pg.goto(B + '/public.html#realisees'); pg.wait_for_selector('a[href*="evenement.html?ref="]')
     assert 'Voir le détail' in pg.inner_text('main')
     pg.goto(B + '/public.html'); pg.wait_for_selector('a[href*="evenement.html?ref="]')
+    # bascule liste / calendrier
+    pg.goto(B + '/public.html'); pg.wait_for_selector('#pub-grid a, #pub-featured a')
+    assert pg.is_visible('#pub-grid') or pg.is_visible('#pub-featured'), 'vue liste par défaut'
+    pg.click('[data-view=calendrier]'); pg.wait_for_selector('#cal-grid a'); assert not pg.is_visible('#pub-grid') and pg.is_visible('#cal-grid')
+    n0 = pg.locator('#cal-grid a').count(); assert n0 >= 1
+    pg.click('#cal-next'); pg.click('#cal-prev'); assert pg.locator('#cal-grid a').count() == n0, 'navigation mensuelle'
+    href = pg.get_attribute('#cal-grid a', 'href'); assert 'evenement.html?ref=ACT-' in href
+    pg.fill('#pub-search', 'zzzz-introuvable'); pg.wait_for_timeout(200); assert pg.locator('#cal-grid a').count() == 0, 'la recherche filtre le calendrier'
+    pg.fill('#pub-search', ''); pg.click('[data-view=liste]'); pg.wait_for_timeout(200); assert pg.is_visible('#pub-grid') or pg.is_visible('#pub-featured')
     pg.goto(B + '/evenement.html?ref=ACT-2026-001'); pg.wait_for_selector('h1')
     t = pg.inner_text('main')
     for w in ('Journée Portes Ouvertes Robotique', 'Club Robotique ENSET', 'Prix décernés', 'Meilleur stand', 'Lauréat', 'Bilan', 'Participants', 'Ajouter à mon agenda'):

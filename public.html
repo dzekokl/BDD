@@ -58,9 +58,15 @@
         </div>
       </section>
 
-      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Période">
-        <button type="button" role="tab" data-mode="avenir">À venir</button>
-        <button type="button" role="tab" data-mode="passe">Réalisés (avec prix et bilan)</button>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="pub-modes" class="flex flex-wrap gap-2" role="tablist" aria-label="Période">
+          <button type="button" role="tab" data-mode="avenir">À venir</button>
+          <button type="button" role="tab" data-mode="passe">Réalisés (avec prix et bilan)</button>
+        </div>
+        <div class="flex gap-2" role="tablist" aria-label="Affichage">
+          <button type="button" role="tab" data-view="liste" class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_list</span>Liste</button>
+          <button type="button" role="tab" data-view="calendrier" class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>Calendrier</button>
+        </div>
       </div>
 
       <!-- Category Filter Tabs -->
@@ -74,6 +80,19 @@
         <button type="button" data-cat="culture" role="tab" aria-selected="false" class="pub-filter px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">Culture &amp; Sport (<span data-count="culture">0</span>)
         </button>
       </div>
+
+      <section id="pub-cal" class="hidden flex flex-col gap-3" aria-label="Calendrier des événements">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex gap-2">
+            <button type="button" id="cal-prev" aria-label="Mois précédent" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span></button>
+            <button type="button" id="cal-next" aria-label="Mois suivant" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span></button>
+            <button type="button" id="cal-today" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md">Aujourd'hui</button>
+          </div>
+          <h2 id="cal-title" class="font-headline text-headline-sm capitalize"></h2>
+        </div>
+        <div class="overflow-x-auto"><div id="cal-grid" class="min-w-[680px] grid grid-cols-7 border-2 border-light-outline rounded-md bg-light-surface-container-lowest overflow-hidden"></div></div>
+        <p id="cal-empty" class="hidden font-body text-body-md text-light-on-surface-variant">Aucun événement ce mois-ci.</p>
+      </section>
 
       <div id="pub-featured"></div>
 
@@ -125,6 +144,63 @@
     });
     function mark() { document.querySelectorAll('[data-mode]').forEach(function (b) { var on = (b.getAttribute('data-mode') === 'passe') === passe; b.setAttribute('aria-selected', on); b.className = 'px-4 py-2 border-2 border-light-outline rounded font-label text-label-md ' + (on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest'); }); }
     mark(); load();
+
+    /* ---- Vue calendrier : tous les événements (à venir et réalisés) sur une grille mensuelle ---- */
+    var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    var view = location.hash === '#calendrier' ? 'calendrier' : 'liste', calData = null, cm = new Date(); cm.setDate(1);
+    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function activeCat() { var t = document.querySelector('.pub-filter[aria-selected="true"]'); return t ? t.getAttribute('data-cat') : 'all'; }
+    function loadCal(cb) {
+      if (calData) return cb();
+      Promise.all(['', '?passe=1'].map(function (q) { return fetch('./api/public/calendrier_public.php' + q, { credentials: 'same-origin' }).then(function (r) { return r.json(); }); })).then(function (rs) {
+        calData = [].concat(rs[0].activites || [], rs[1].activites || []).map(function (a) {
+          return { ref: a.reference, title: a.titre, type: a.type, date: a.date_debut, end: a.date_fin || a.date_debut, start: a.heure_debut, clubs: (a.clubs || []).join(' · '), place: a.lieu || '', nbPrix: a.nb_prix || 0 };
+        });
+        cb();
+      }).catch(function () { calData = []; cb(); });
+    }
+    var monthSet = false;
+    function jumpToEvents() {
+      var t = iso(new Date()), ms = t.slice(0, 7);
+      if ((calData || []).some(function (a) { return a.date.slice(0, 7) <= ms && a.end.slice(0, 7) >= ms; })) return;
+      var up = (calData || []).filter(function (a) { return a.end >= t; }).sort(function (x, y) { return x.date.localeCompare(y.date); })[0];
+      var pick = up || (calData || []).slice().sort(function (x, y) { return y.date.localeCompare(x.date); })[0];
+      if (pick) { cm = new Date(Number(pick.date.slice(0, 4)), Number(pick.date.slice(5, 7)) - 1, 1); }
+    }
+    function drawCal() {
+      var q = (document.getElementById('pub-search').value || '').trim().toLowerCase(), cat0 = activeCat(), todayIso = iso(new Date());
+      document.getElementById('cal-title').textContent = MOIS[cm.getMonth()] + ' ' + cm.getFullYear();
+      var first = new Date(cm.getFullYear(), cm.getMonth(), 1), lead = (first.getDay() + 6) % 7, days = new Date(cm.getFullYear(), cm.getMonth() + 1, 0).getDate();
+      var list = (calData || []).filter(function (a) { return (cat0 === 'all' || CAT[a.type] === cat0 || (!CAT[a.type] && cat0 === 'culture')) && (!q || (a.title + ' ' + a.clubs + ' ' + a.place + ' ' + a.type).toLowerCase().indexOf(q) >= 0); });
+      var html = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(function (d) { return '<div class="px-2 py-1.5 bg-light-surface-container-high border-b-2 border-light-outline font-label text-label-sm text-center">' + d + '</div>'; }).join('');
+      var shown = 0;
+      for (var i = 0; i < Math.ceil((lead + days) / 7) * 7; i++) {
+        var n = i - lead + 1, inMonth = n >= 1 && n <= days;
+        var d = new Date(cm.getFullYear(), cm.getMonth(), n), di = iso(d);
+        var evs = inMonth ? list.filter(function (a) { return a.date <= di && di <= a.end; }) : [];
+        shown += evs.length;
+        html += '<div class="min-h-[6.5rem] p-1.5 border-t border-l border-light-outline-variant flex flex-col gap-1 ' + (inMonth ? '' : 'bg-light-surface-container-low opacity-50') + '">' +
+          '<span class="font-mono text-label-sm self-end ' + (di === todayIso ? 'px-1.5 bg-light-primary text-light-on-primary rounded' : 'text-light-on-surface-variant') + '">' + d.getDate() + '</span>' +
+          evs.map(function (a) { var past = a.end < todayIso; return '<a href="./evenement.html?ref=' + encodeURIComponent(a.ref) + '" title="' + e(a.title + ' · ' + a.clubs + (a.place ? ' · ' + a.place : '')) + '" class="block truncate px-1.5 py-0.5 border-2 border-light-outline rounded font-label text-label-sm hover:underline ' + (past ? 'bg-light-surface-container-high text-light-on-surface-variant' : 'bg-light-secondary-container text-light-on-secondary-container') + '">' + e(a.start) + ' ' + e(a.title) + (a.nbPrix ? ' 🏆' : '') + '</a>'; }).join('') + '</div>';
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+      document.getElementById('cal-empty').classList.toggle('hidden', shown > 0);
+    }
+    function setView(v) {
+      view = v; var cal = v === 'calendrier';
+      document.getElementById('pub-cal').classList.toggle('hidden', !cal);
+      ['pub-featured', 'pub-grid', 'pub-empty', 'pub-modes'].forEach(function (id) { var el = document.getElementById(id); if (el) { if (cal) el.setAttribute('data-hidden-by-cal', '1'); else el.removeAttribute('data-hidden-by-cal'); el.style.display = cal ? 'none' : ''; } });
+      document.querySelectorAll('[data-view]').forEach(function (b) { var on = b.getAttribute('data-view') === v; b.setAttribute('aria-selected', on); b.className = 'inline-flex items-center gap-1.5 px-4 py-2 border-2 border-light-outline rounded font-label text-label-md ' + (on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest'); });
+      history.replaceState(null, '', cal ? '#calendrier' : (passe ? '#realisees' : '#calendrier-public'));
+      if (cal) loadCal(function () { if (!monthSet) { monthSet = true; jumpToEvents(); } drawCal(); }); else { var em = document.getElementById('pub-empty'); if (em && !document.querySelector('#pub-grid .pub-card') && !document.querySelector('#pub-featured .pub-card')) em.style.display = ''; }
+    }
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-view')); }); });
+    document.getElementById('cal-prev').addEventListener('click', function () { cm.setMonth(cm.getMonth() - 1); drawCal(); });
+    document.getElementById('cal-next').addEventListener('click', function () { cm.setMonth(cm.getMonth() + 1); drawCal(); });
+    document.getElementById('cal-today').addEventListener('click', function () { cm = new Date(); cm.setDate(1); drawCal(); });
+    document.querySelectorAll('.pub-filter').forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { if (view === 'calendrier') drawCal(); }, 0); }); });
+    document.getElementById('pub-search').addEventListener('input', function () { if (view === 'calendrier') drawCal(); });
+    setView(view);
   })();
   </script>
   <script defer src="./js/app.js"></script>
