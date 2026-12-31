@@ -71,7 +71,7 @@ function build_snapshot(array $actor): array
         foreach ($pdo->query("SELECT id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation FROM Reserver WHERE id_activite IN ($in) ORDER BY date_reservation, heure_debut_res") as $r) {
             $byAct['salles'][(int)$r['id_activite']][] = $r;
         }
-        foreach ($pdo->query("SELECT b.id_activite, b.id_materiel, m.designation, m.categorie, b.quantite, b.approuve, b.quantite_approuvee, b.approuve_sg FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel WHERE b.id_activite IN ($in) ORDER BY m.categorie, m.designation") as $r) {
+        foreach ($pdo->query("SELECT b.id_activite, b.id_materiel, m.designation, m.categorie, b.quantite, b.approuve, b.quantite_approuvee, b.approuve_ve FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel WHERE b.id_activite IN ($in) ORDER BY m.categorie, m.designation") as $r) {
             $byAct['besoins'][(int)$r['id_activite']][] = $r;
         }
         foreach ($pdo->query(

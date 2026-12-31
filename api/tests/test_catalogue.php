@@ -77,4 +77,11 @@ $n = (int)db()->query("SELECT COUNT(*) FROM Besoin_activite WHERE id_activite = 
 check($n >= 1, 'Les besoins de la démo sont en base', $n);
 [$c, $r] = $adm->call('snapshot.php');
 check($c === 200 && !empty($r['snapshot']['catalogue']), 'Le snapshot expose le catalogue', array_keys($r));
+echo "=== Dernier mot de la Responsable VE ===\n";
+$ve = Client::login('rve');
+$ids = db()->query('SELECT id_materiel FROM Besoin_activite WHERE id_activite = 5 ORDER BY id_materiel')->fetchAll(PDO::FETCH_COLUMN);
+[$c, $r] = $ve->call('changer_statut.php', ['id_activite' => 5, 'decision' => 'ACCEPTE', 'besoins' => [['id_materiel' => (int)$ids[0], 'approuve' => false]]]);
+check($c === 200, 'La Responsable VE valide en écartant un élément', $r);
+$v = db()->query('SELECT id_materiel, approuve_ve FROM Besoin_activite WHERE id_activite = 5 ORDER BY id_materiel')->fetchAll(PDO::FETCH_KEY_PAIR);
+check((int)$v[$ids[0]] === 0 && (int)$v[$ids[1]] === 1, 'Élément écarté = 0, les autres restent accordés', $v);
 echo "\nTous les tests du catalogue ont réussi !\n";

@@ -293,7 +293,7 @@ function doc_table_besoins(array $lignes, int $minLignes = 3): string
         $q = (int)$b['quantite'];
         $txt = m6_esc($b['designation']);
         if ($b['approuve'] !== null && (int)$b['approuve'] === 0) { $txt .= ' <small>(non retenu par l\'ADE)</small>'; $q = 0; }
-        elseif (isset($b['approuve_sg']) && $b['approuve_sg'] !== null && (int)$b['approuve_sg'] === 0) { $txt .= ' <small>(non accordé par l\'Administration)</small>'; $q = 0; }
+        elseif (isset($b['approuve_ve']) && $b['approuve_ve'] !== null && (int)$b['approuve_ve'] === 0) { $txt .= ' <small>(non accordé par la Responsable VE)</small>'; $q = 0; }
         elseif ($b['approuve'] !== null && $b['quantite_approuvee'] !== null) { $q = (int)$b['quantite_approuvee']; }
         $h .= '<tr><td>' . $txt . '</td><td class="c">' . ($q > 0 ? $q : '—') . '</td><td></td></tr>';
     }

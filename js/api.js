@@ -71,7 +71,7 @@
       objectives: a.objectifs || '', audience: a.public_cible || '', speakers: a.intervenants || '',
       attendance: Number(a.nb_participants_prevus) || 0, budget: Number(a.budget_prevu) || 0, description: a.description || '',
       logistics: { needed: Number(a.logistique_requise) === 1, detail: a.logistique_detail || '' }, files: [],
-      resources: (a.besoins || []).map((b) => ({ id: String(b.id_materiel), name: b.designation, kind: b.categorie, qty: Number(b.quantite), approved: b.approuve == null ? null : Number(b.approuve) === 1, qtyApproved: b.quantite_approuvee == null ? null : Number(b.quantite_approuvee), sgApproved: b.approuve_sg == null ? null : Number(b.approuve_sg) === 1 })),
+      resources: (a.besoins || []).map((b) => ({ id: String(b.id_materiel), name: b.designation, kind: b.categorie, qty: Number(b.quantite), approved: b.approuve == null ? null : Number(b.approuve) === 1, qtyApproved: b.quantite_approuvee == null ? null : Number(b.quantite_approuvee), veApproved: b.approuve_ve == null ? null : Number(b.approuve_ve) === 1 })),
       status, rawStatus: a.statut, returnTo: null, note: status === 'refused' ? note : '',
       createdBy: null, createdAt: created, updatedAt: log.length ? log[log.length - 1].at : created,
       ade: { subvention: Number(a.subvention_accordee) || 0, material: a.materiel_ade || '', note: '' },

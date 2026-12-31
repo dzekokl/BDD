@@ -423,7 +423,7 @@ CREATE TABLE `Besoin_activite` (
   `quantite`           INT UNSIGNED NOT NULL DEFAULT 1,
   `approuve`           TINYINT(1)   NULL,
   `quantite_approuvee` INT UNSIGNED NULL,
-  `approuve_sg`        TINYINT(1)   NULL,
+  `approuve_ve`        TINYINT(1)   NULL,
   PRIMARY KEY (`id_besoin`),
   UNIQUE KEY `uq_besoin` (`id_activite`, `id_materiel`),
   CONSTRAINT `fk_besoin_activite`
