@@ -35,12 +35,12 @@
   const refOf = (a) => a.reference || `ACT-${pad(a.id_activite).padStart(3, '0')}`;
   const POSTE = { 'Président': 'Président(e)', 'Vice-président': 'Vice-président(e)', 'Secrétaire général': 'Secrétaire général(e)', 'Trésorier': 'Trésorier(ère)' };
   const STATUS = {
-    BROUILLON: 'draft', EN_ATTENTE_PARRAINS: 'pending_parrain', EN_ATTENTE_ADE: 'pending_ade',
+    BROUILLON: 'draft', EN_ATTENTE_PARRAINS: 'pending_parrain', EN_ATTENTE_ADE: 'pending_ade', EN_ATTENTE_RESPONSABLE: 'pending_ve',
     EN_ATTENTE_ADMINISTRATION: 'pending_direction', EN_ATTENTE_SG: 'pending_logistics',
     ACCEPTEE: 'validated', CLOTUREE: 'archived',
-    REFUSEE_PARRAIN: 'refused', REFUSEE_ADE: 'refused', REFUSEE_ADMINISTRATION: 'refused', REFUSEE_SG: 'refused',
+    REFUSEE_PARRAIN: 'refused', REFUSEE_ADE: 'refused', REFUSEE_RESPONSABLE: 'refused', REFUSEE_ADMINISTRATION: 'refused', REFUSEE_SG: 'refused',
   };
-  const STAGE = { AVIS_PARRAIN: 'parrain', VERIF_ADE: 'ade', VALIDATION_ADMINISTRATION: 'direction', VISA_SG: 'logistics', CREATION: null };
+  const STAGE = { AVIS_PARRAIN: 'parrain', VERIF_ADE: 'ade', CONTROLE_RESPONSABLE: 've', VALIDATION_ADMINISTRATION: 'direction', VISA_SG: 'logistics', CREATION: null };
 
   function mapActivite(a, clubIdOf) {
     const id = refOf(a);

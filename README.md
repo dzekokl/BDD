@@ -7,13 +7,28 @@
 3. À la racine, lancer `php -S 127.0.0.1:8319 router.php`. Le routeur est indispensable au contrôle des pages HTML et au filtrage des fichiers privés. Ne pas exposer la racine via un serveur statique.
 4. Ouvrir [la connexion](http://127.0.0.1:8319/auth.html). Les boutons remplissent des comptes de démonstration uniquement. Mot de passe de test commun `Demo@2026`. Ne pas utiliser ces données en production.
 
-| Compte @enset-media.ac.ma | Rôle SQL | Accueil |
+| Compte @enset-media.ac.ma | Rôle | Espace après connexion |
 |---|---|---|
-| y.bennani | PRESIDENT_OU_VICE | club.html |
-| s.elamrani | PARRAIN | parrain.html |
-| ade | ADE | ade.html |
-| resp.activites | RESP_ACTIVITES | vie-etudiante.html |
-| rve | RVE | direction.html |
+| y.bennani | Président de club (PRESIDENT_OU_VICE) | club.html |
+| s.elamrani | Marraine / parrain (PARRAIN) | parrain.html |
+| ade | Bureau ADE | ade.html |
+| rve | Responsable de la Vie Estudiantine (RVE) : boîte d'activités | vie-etudiante.html |
+| admin | Vice-Direction Vie Étudiante, Entrepreneuriat et Inclusion (code ADMINISTRATION) | direction.html |
+| sg | Secrétariat général | direction.html |
+
+Le site s'ouvre sur une **page d'accueil** (`index.html` : présentation, parcours d'une activité, prochaines activités, connexion). Il n'y a plus de page « Portails » : après connexion, chacun arrive directement dans l'espace de son rôle.
+
+## Circuit de validation d'une activité
+
+Tout le circuit est numérique ; chaque décision est une ligne datée de `Validation`.
+
+1. **Club** : le bureau propose l'activité (salle souhaitée, affiche, budget).
+2. **Marraine / parrain** : avis (refus avec motif).
+3. **ADE** : informée, vérifie les ressources, accorde subvention et matériel.
+4. **Responsable de la Vie Estudiantine** : reçoit le dossier dans la boîte d'activités (`EN_ATTENTE_RESPONSABLE`), le contrôle, le transmet ou le refuse avec motif.
+5. **Vice-Direction Vie Étudiante, Entrepreneuriat et Inclusion** : confirme ou affecte la salle et prend la décision définitive ; le **Secrétariat général** donne ensuite son visa seulement si la logistique est requise.
+
+Un événement organisé par l'ADE saute les étapes 2 et 3. Le code de rôle SQL `ADMINISTRATION` désigne la Vice-Direction (nom conservé pour ne pas casser le schéma). Étape `CONTROLE_RESPONSABLE` (id 6, ordre 4) ; statuts `EN_ATTENTE_RESPONSABLE` et `REFUSEE_RESPONSABLE`.
 
 ## Intégration des modules
 
@@ -59,7 +74,7 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 ## Calendrier public, blocage de créneaux, CSS local, CI
 
 - **Agenda public** : `api/public/calendrier_public.php` (GET, sans connexion) ne renvoie que les activités ACCEPTEE non terminées, sans budget, e-mail ni logistique. `public.html` l'affiche.
-- **Blocage de créneaux** (Administration) : table `Creneau_bloque`, actions `bloquer` / `debloquer` de `gestion_salles.php`. Un créneau bloqué refuse toute confirmation, affectation ou acceptation finale sur la salle.
+- **Blocage de créneaux** (Vice-Direction) : table `Creneau_bloque`, actions `bloquer` / `debloquer` de `gestion_salles.php`. Un créneau bloqué refuse toute confirmation, affectation ou acceptation finale sur la salle.
 - **Jeu de démonstration** : `api/sql/02_demo_data.sql` (mots de passe bcrypt, relançable pour réinitialiser). Après modification de l'un des deux fichiers SQL, lancer `sh api/sql/build_schema.sh` pour régénérer `schema.sql`. Les boutons d'accès rapide de `auth.html` restent actifs.
 - **CSS et polices en local** : plus aucun CDN. `css/tailwind.css` est versionné ; pour le régénérer : `npm ci && npm run build:css`. Polices et icônes dans `assets/fonts/` (licence OFL).
 - **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
@@ -67,7 +82,7 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 
 ## Démonstration automatisée
 
-`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE et l'Administration la valident (salle confirmée), elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
+`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE, la Responsable de la Vie Estudiantine et la Vice-Direction la valident (salle confirmée), elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
 
 ```
 python3 api/tests/demo/demo.py                  # fenêtre visible, rythme de présentation (~100 s)

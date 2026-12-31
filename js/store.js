@@ -130,7 +130,7 @@
     club: { label: 'Bureau de club', home: 'club.html' },
     parrain: { label: 'Marraine / Parrain', home: 'parrain.html' },
     ade: { label: 'Bureau ADE', home: 'ade.html' },
-    vd: { label: 'Administration', home: 'direction.html' },
+    vd: { label: 'Vice-Direction', home: 'direction.html' },
     sg: { label: 'Secrétaire Général (SG)', home: 'direction.html' },
     ve: { label: 'RVE · Responsable N7SL', home: 'vie-etudiante.html' },
   };
@@ -146,17 +146,17 @@
     draft: { label: 'Brouillon', tone: 'neutral', step: 0 },
     pending_parrain: { label: 'Chez la marraine / le parrain', short: 'Marraine / Parrain', tone: 'warning', step: 1, stage: 'parrain' },
     pending_ade: { label: 'Chez le Bureau ADE', short: 'Bureau ADE', tone: 'warning', step: 2, stage: 'ade' },
-    pending_direction: { label: 'Chez l’Administration', short: 'Administration', tone: 'warning', step: 3, stage: 'direction' },
-    pending_logistics: { label: 'Chez le Secrétariat général', short: 'SG', tone: 'warning', step: 4, stage: 'logistics' },
-    pending_ve: { label: 'Chez le RVE', short: 'RVE', tone: 'warning', step: 4, stage: 've' },
-    validated: { label: 'Acceptée', tone: 'success', step: 5 },
+    pending_direction: { label: 'Chez la Vice-Direction', short: 'Vice-Direction', tone: 'warning', step: 4, stage: 'direction' },
+    pending_logistics: { label: 'Chez le Secrétariat général', short: 'SG', tone: 'warning', step: 5, stage: 'logistics' },
+    pending_ve: { label: 'Chez la Responsable Vie Estudiantine', short: 'Responsable VE', tone: 'warning', step: 3, stage: 've' },
+    validated: { label: 'Acceptée', tone: 'success', step: 6 },
     revision: { label: 'À corriger par le club', tone: 'error', step: 0 },
     refused: { label: 'Refusée', tone: 'error', step: 0 },
-    archived: { label: 'Archivée (bilan déposé)', tone: 'neutral', step: 6 },
+    archived: { label: 'Archivée (bilan déposé)', tone: 'neutral', step: 7 },
   };
   const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', direction: 'pending_direction', ve: 'pending_ve' };
   const DOC_TYPES = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
-  const STAGE_ORDER = ['parrain', 'ade', 'direction', 've'];
+  const STAGE_ORDER = ['parrain', 'ade', 've', 'direction'];
   const NIVEAUX = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année', 'Cycle ingénieur 1', 'Cycle ingénieur 2'];
   const FILIERES = ['Génie Industriel', 'Génie Informatique', 'Génie Électrique', 'Génie Mécanique', 'Génie Civil'];
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
@@ -1078,7 +1078,7 @@
       case 'pending_ade': return user.role === 'ade';
       case 'pending_direction': return store.serverMode ? user.wf === 'ADMINISTRATION' : ['vd', 'sg'].includes(user.role);
       case 'pending_logistics': return store.serverMode ? user.wf === 'SG' : user.role === 'sg';
-      case 'pending_ve': return user.role === 've';
+      case 'pending_ve': return store.serverMode ? user.wf === 'RVE' : user.role === 've';
       case 'revision': case 'draft': return user.role === 'club' && user.clubId === r.clubId;
       default: return false;
     }
@@ -1338,15 +1338,15 @@
       });
       return out;
     },
-    /** progress of the 4-step circuit for UI timelines */
+    /** progress of the circuit for UI timelines */
     timeline(request) {
       const r = typeof request === 'string' ? requests.get(request) : request;
       const d = load();
       const steps = [
         { key: 'parrain', n: 1, label: 'Marraine / Parrain' },
         { key: 'ade', n: 2, label: 'Bureau ADE' },
-        { key: 'direction', n: 3, label: 'Administration (Validation document)' },
-        { key: 've', n: 4, label: 'RVE (Décision finale)' },
+        { key: 've', n: 3, label: 'Responsable Vie Estudiantine (contrôle)' },
+        { key: 'direction', n: 4, label: 'Vice-Direction (salles et décision)' },
       ];
       const cur = (STATUS[r.status] || {}).stage || null;
       const curIdx = steps.findIndex((s) => s.key === cur);

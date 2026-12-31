@@ -38,7 +38,7 @@
         <label class="flex flex-col gap-1 font-label text-label-md">Subvention ADE accordée (MAD)<input id="sub" type="number" min="0" step="50" value="${Math.min(cur.budget, env.remaining)}" class="${cls.input}"><span class="font-body text-label-sm text-light-on-surface-variant" data-sub-hint>Budget demandé : ${e(N.money(cur.budget))} · enveloppe restante : ${e(N.money(env.remaining))}</span></label>
         <label class="flex flex-col gap-1 font-label text-label-md">Matériel mis à disposition par l'ADE<input id="mat" type="text" maxlength="200" placeholder="Ex : 2 tables, sono portable" class="${cls.input}"></label>
         <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Observation (obligatoire pour un refus)<textarea id="note" rows="2" maxlength="600" class="${cls.input}"></textarea></label>
-        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à l\'Administration', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
+        <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à la Responsable VE', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier pour voir son détail.')}</div>`;
     const root = K.mount(main, K.page('Demandes à viser', 'Étape 2 du circuit · Visa du Bureau ADE et subvention', K.pill(`${inbox.length} en attente`),
       K.kpis([['En attente', String(inbox.length), 'dossiers à viser'], ['Subventions engagées', N.money(env.used), `sur ${N.money(env.total)}`], ['Enveloppe restante', N.money(env.remaining), 'ce semestre']])
@@ -73,19 +73,19 @@
     });
   });
 
-  /* evenements-ade : événements organisés par l'ADE elle-même (ni parrain ni vérification ADE : directement à l'Administration) */
+  /* evenements-ade : événements organisés par l'ADE elle-même (ni parrain ni vérification ADE : directement à la Responsable VE) */
   N.views.register('evenements-ade', (main, ctx) => {
     const user = ctx.user;
     const mine = N.requests.list({}).filter((r) => r.organizer === 'ADE').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
     const rooms = N.rooms.list({ available: true });
     const TYPES = ['Conférence', 'Atelier', 'Compétition', 'Soirée', 'Journée d\'intégration', 'Sortie', 'Autre'];
-    const root = K.mount(main, K.page('Événements ADE', 'Activités organisées par le Bureau ADE · elles partent directement à l\'Administration (puis au SG si la logistique est requise)',
+    const root = K.mount(main, K.page('Événements ADE', 'Activités organisées par le Bureau ADE · elles partent directement à la Responsable de la Vie Estudiantine, puis à la Vice-Direction (puis au SG si la logistique est requise)',
       K.btn('Nouvel événement ADE', 'data-act="new"', 'p', 'add_circle'),
       K.table(['Date', 'Événement', 'Salle', 'Logistique', 'Statut'], mine.map((r) => [e(N.dates.short(r.date) + ' ' + r.start + '–' + r.end), `<strong>${e(r.title)}</strong><br><span class="font-mono text-label-sm">#${e(r.id)}</span>`, e(K.where(r)), r.logistics && r.logistics.needed ? 'Oui' : 'Non', N.ui.statusBadge(r.status, true)]), 'Aucun événement ADE pour le moment.')));
     K.on(root, {
       new: () => N.openDialog({
-        title: 'Nouvel événement ADE', icon: 'event', submitLabel: 'Transmettre à l\'Administration',
-        text: 'L\'événement est envoyé directement à l\'Administration. Si la logistique est requise, le SG donnera ensuite son visa.',
+        title: 'Nouvel événement ADE', icon: 'event', submitLabel: 'Transmettre à la Responsable VE',
+        text: 'L\'événement est envoyé directement à la Responsable de la Vie Estudiantine, puis à la Vice-Direction. Si la logistique est requise, le SG donnera ensuite son visa.',
         fields: [
           { name: 'title', label: 'Titre', required: true, maxlength: 120 },
           { name: 'type', label: 'Type', type: 'select', required: true, half: true, options: TYPES },
@@ -103,7 +103,7 @@
           const data = { title: v.title, type: v.type, attendance: v.attendance, date: v.date, endDate: v.date, start: v.start, end: v.end, budget: Number(v.budget) || 0, roomWishId: v.roomWishId || null, place: '', description: v.description, objectives: '', audience: '', speakers: '', clubIds: [], logistics: { needed: v.logiNeeded === 'on', detail: v.logiDetail || '' } };
           const r = await N.requests.create(null, data, user);
           if (!r.ok) return { error: r.error || (r.errors && Object.values(r.errors).filter(Boolean).join(' ')) || 'Création impossible.' };
-          N.toast('Événement transmis à l\'Administration.', 'success');
+          N.toast('Événement transmis à la Responsable de la Vie Estudiantine.', 'success');
           ctx.refresh();
         },
       }),

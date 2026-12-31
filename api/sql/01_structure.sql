@@ -141,7 +141,7 @@ CREATE TABLE `Parrain` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- role_workflow : ADE, ADMINISTRATION (validation), SG (visa logistique) et RVE (suivi, hors circuit)
+-- role_workflow : ADE, RVE (contrôle du dossier), ADMINISTRATION = Vice-Direction (salles et validation) et SG (visa logistique)
 CREATE TABLE `Personnel_administratif` (
   `id_personnel`      INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `id_personne`       INT UNSIGNED NOT NULL,
@@ -253,14 +253,14 @@ CREATE TABLE `Parrainer` (
 
 CREATE TABLE `Etape` (
   `id_etape`      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `code_etape`    ENUM('CREATION', 'AVIS_PARRAIN', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION', 'VISA_SG') NOT NULL,
+  `code_etape`    ENUM('CREATION', 'AVIS_PARRAIN', 'VERIF_ADE', 'CONTROLE_RESPONSABLE', 'VALIDATION_ADMINISTRATION', 'VISA_SG') NOT NULL,
   `ordre_etape`   TINYINT UNSIGNED NOT NULL,
   `libelle_etape` VARCHAR(100) NOT NULL,
-  `role_attendu`  ENUM('PRESIDENT_OU_VICE', 'PARRAIN', 'ADE', 'ADMINISTRATION', 'SG') NOT NULL,
+  `role_attendu`  ENUM('PRESIDENT_OU_VICE', 'PARRAIN', 'ADE', 'RVE', 'ADMINISTRATION', 'SG') NOT NULL,
   PRIMARY KEY (`id_etape`),
   UNIQUE KEY `uq_etape_code` (`code_etape`),
   UNIQUE KEY `uq_etape_ordre` (`ordre_etape`),
-  CONSTRAINT `chk_etape_ordre` CHECK (`ordre_etape` BETWEEN 1 AND 5)
+  CONSTRAINT `chk_etape_ordre` CHECK (`ordre_etape` BETWEEN 1 AND 6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `Activite` (
@@ -290,6 +290,8 @@ CREATE TABLE `Activite` (
     'REFUSEE_PARRAIN',
     'EN_ATTENTE_ADE',
     'REFUSEE_ADE',
+    'EN_ATTENTE_RESPONSABLE',
+    'REFUSEE_RESPONSABLE',
     'EN_ATTENTE_ADMINISTRATION',
     'REFUSEE_ADMINISTRATION',
     'EN_ATTENTE_SG',
@@ -688,9 +690,10 @@ DELIMITER ;
 INSERT INTO `Etape` (`id_etape`,`code_etape`,`ordre_etape`,`libelle_etape`,`role_attendu`) VALUES
 (1,'CREATION',1,'Création de l''activité','PRESIDENT_OU_VICE'),
 (2,'AVIS_PARRAIN',2,'Avis des parrains','PARRAIN'),
-(3,'VERIF_ADE',3,'Vérification ADE & ressources','ADE'),
-(4,'VALIDATION_ADMINISTRATION',4,'Validation par l''Administration','ADMINISTRATION'),
-(5,'VISA_SG',5,'Visa du Secrétariat général (si logistique requise)','SG');
+(3,'VERIF_ADE',3,'Information et vérification ADE','ADE'),
+(6,'CONTROLE_RESPONSABLE',4,'Contrôle par la Responsable de la Vie Estudiantine','RVE'),
+(4,'VALIDATION_ADMINISTRATION',5,'Validation par la Vice-Direction (salles et décision)','ADMINISTRATION'),
+(5,'VISA_SG',6,'Visa du Secrétariat général (si logistique requise)','SG');
 
 
 -- Fin de la structure.

@@ -314,8 +314,8 @@ function m6_html_autorisation(array $d): string
     }
     $corps = '<div class="sujet">Autorisation n° AUT-' . m6_esc($ref) . '</div>'
         . '<p style="margin:10px 0">Vu la demande déposée par ' . ($d['clubs'] ? 'le(s) club(s) organisateur(s)' : 'l\'Association des Étudiants (ADE)')
-        . ' et après examen par la chaîne de validation (parrainage, ADE, Administration'
-        . ((int)($a['logistique_requise'] ?? 0) === 1 ? ', Secrétariat Général' : '') . '), l\'Administration de l\'ENSET Mohammedia '
+        . ' et après examen par la chaîne de validation (parrainage, ADE, Responsable de la Vie Estudiantine, Vice-Direction'
+        . ((int)($a['logistique_requise'] ?? 0) === 1 ? ', Secrétariat Général' : '') . '), la Direction de l\'ENSET Mohammedia '
         . '<strong>autorise</strong> la tenue de l\'activité désignée ci-dessous, dans les conditions précisées.</p>'
         . doc_section(1, 'Activité autorisée', doc_identification($d, false))
         . ($visas !== '' ? doc_section(2, 'Visas obtenus', '<table class="liste"><tr><th>Étape</th><th>Visé par</th><th>Date</th></tr>' . $visas . '</table>') : '')
@@ -323,7 +323,7 @@ function m6_html_autorisation(array $d): string
             . '<li>Les locaux sont remis en état à l\'issue de l\'activité.</li>'
             . '<li>Un bilan d\'activité est déposé sur la plateforme après l\'événement.</li></ul>')
         . '<div class="lieu-fait">Fait à Mohammedia, le ' . doc_date(date('Y-m-d')) . '</div>'
-        . doc_signatures([['L\'Administration', 'Le Vice-Directeur'], ['Cachet de l\'établissement']]);
+        . doc_signatures([['La Vice-Direction Vie Étudiante, Entrepreneuriat et Inclusion', 'Le Vice-Directeur'], ['Cachet de l\'établissement']]);
     return doc_page($a['titre'], $corps, doc_opts($d, 'Autorisation d\'activité', 'Autorisation'));
 }
 

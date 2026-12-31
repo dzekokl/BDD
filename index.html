@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>N7SL SPA — Portails des Activités Parauniversitaires ENSET</title>
-
+  <title>N7SL — Vie parauniversitaire de l'ENSET Mohammedia</title>
+  <meta name="description" content="Plateforme de gestion des clubs et des activités parauniversitaires de l'ENSET Mohammedia : proposition, validation, réservation de salles, documents et historique.">
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
   <link rel="stylesheet" href="./css/tokens.css">
@@ -13,98 +13,150 @@
 </head>
 <body class="bg-light-surface text-light-on-surface font-body">
   <div class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 sm:px-8 py-4">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-11 h-11 object-contain mix-blend-multiply shrink-0">
-          <div>
-            <span class="font-display text-headline-sm text-light-on-surface block leading-none">N7SL · SPA</span>
-            <span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET MOHAMMEDIA · PORTAILS UNIFIÉS</span>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <a href="./public.html" class="n7sl-pressable inline-flex items-center gap-2 px-4 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
-            <span>Agenda public</span>
+
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 sm:px-8 py-3">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <a href="./index.html" class="flex items-center gap-3">
+          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-10 h-10 object-contain mix-blend-multiply shrink-0">
+          <span>
+            <span class="font-display text-headline-sm block leading-none">N7SL</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET MOHAMMEDIA · VIE PARAUNIVERSITAIRE</span>
+          </span>
+        </a>
+        <nav class="flex items-center gap-2" aria-label="Navigation principale">
+          <a href="#parcours" class="hidden md:inline px-3 py-2 font-label text-label-md hover:underline">Le parcours</a>
+          <a href="#fonctions" class="hidden md:inline px-3 py-2 font-label text-label-md hover:underline">Fonctionnalités</a>
+          <a href="./public.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span><span>Agenda public</span>
           </a>
-          <a href="./auth.html" class="n7sl-pressable inline-flex items-center gap-2 px-4 py-2 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
-            <span>Connexion</span>
+          <a href="./auth.html" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span><span>Connexion</span>
           </a>
-        </div>
+        </nav>
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-8 flex flex-col gap-8">
-      <section class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-6 sm:p-8 shadow-brutal">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-sm font-label text-label-sm uppercase mb-3">
-          Architecture SPA · Navigation instantanée sans rechargement
-        </span>
-        <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">
-          Portails N7SL — Version SPA
-        </h1>
-        <p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-2 max-w-2xl">
-          Chaque portail est regroupé dans un seul fichier HTML : la barre latérale et la navigation mobile restent fixes pendant que seul le contenu principal et l'état actif changent dynamiquement via JavaScript.
-        </p>
+    <main class="flex-1 w-full">
+
+      <!-- Hero -->
+      <section class="px-4 sm:px-8 py-12 md:py-20">
+        <div class="max-w-6xl mx-auto grid md:grid-cols-5 gap-10 items-center">
+          <div class="md:col-span-3 flex flex-col gap-6">
+            <span class="self-start px-3 py-1 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Plateforme de gestion des clubs et des activités</span>
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-balance">De l'idée d'un club à l'événement, en un parcours clair.</h1>
+            <p class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              N7SL rassemble les clubs, l'ADE, les marraines et parrains, la Vie Estudiantine et la Direction
+              autour d'une même base : on propose une activité, on la fait valider, on réserve la salle,
+              on produit les documents et on garde la trace de chaque décision.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <a href="./auth.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span><span>Se connecter</span>
+              </a>
+              <a href="./public.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event</span><span>Voir les prochaines activités</span>
+              </a>
+            </div>
+          </div>
+          <aside class="md:col-span-2 bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col gap-4" aria-label="Prochaines activités">
+            <h2 class="font-headline text-headline-sm flex items-center gap-2"><span class="material-symbols-outlined" aria-hidden="true">upcoming</span>Prochainement à l'ENSET</h2>
+            <ul id="home-next" class="flex flex-col gap-3"><li class="font-body text-body-md text-light-on-surface-variant">Chargement…</li></ul>
+            <a href="./public.html#calendrier-public" class="font-label text-label-md text-light-primary hover:underline">Tout l'agenda →</a>
+          </aside>
+        </div>
       </section>
 
-      <section aria-label="Portails N7SL" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <a href="./club.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-label text-label-sm text-light-primary uppercase">club.html · 6 vues</span>
-              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Portail Club</h2>
-            </div>
-            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">groups</span>
+      <!-- Parcours -->
+      <section id="parcours" class="px-4 sm:px-8 py-12 bg-light-surface-container-low border-y-2 border-light-outline">
+        <div class="max-w-6xl mx-auto flex flex-col gap-8">
+          <div>
+            <h2 class="font-headline text-headline-md">Le parcours d'une activité</h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant mt-1">Chaque étape est tracée, datée et attribuée à une personne.</p>
           </div>
-          <p class="font-body text-body-md text-light-on-surface-variant">Mon Club, Nouvelle demande, Bureau du club, Bilans &amp; Présences, Dépôt de bilan.</p>
-        </a>
+          <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <li class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal-sm p-4 flex flex-col gap-2">
+              <span class="font-label text-label-sm text-light-primary">1 · CLUB</span>
+              <h3 class="font-headline text-headline-sm">Proposition</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Le bureau du club décrit l'activité, choisit la salle et joint l'affiche.</p>
+            </li>
+            <li class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal-sm p-4 flex flex-col gap-2">
+              <span class="font-label text-label-sm text-light-primary">2 · MARRAINE / PARRAIN</span>
+              <h3 class="font-headline text-headline-sm">Avis</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Elle ou il valide ou refuse l'activité, avec un motif.</p>
+            </li>
+            <li class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal-sm p-4 flex flex-col gap-2">
+              <span class="font-label text-label-sm text-light-primary">3 · ADE</span>
+              <h3 class="font-headline text-headline-sm">Information et appui</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">L'ADE est avisée, accorde subvention et matériel et vérifie les ressources.</p>
+            </li>
+            <li class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal-sm p-4 flex flex-col gap-2">
+              <span class="font-label text-label-sm text-light-primary">4 · RESPONSABLE ACTIVITÉS</span>
+              <h3 class="font-headline text-headline-sm">Contrôle du dossier</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">La Responsable de la Vie Estudiantine reçoit le dossier dans la boîte d'activités et le contrôle.</p>
+            </li>
+            <li class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal-sm p-4 flex flex-col gap-2">
+              <span class="font-label text-label-sm text-light-primary">5 · VICE-DIRECTION</span>
+              <h3 class="font-headline text-headline-sm">Salles et décision</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Réservation des salles et validation définitive, avec le visa du Secrétariat général si la logistique l'exige.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
 
-        <a href="./vie-etudiante.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-label text-label-sm text-light-primary uppercase">vie-etudiante.html · 18 vues</span>
-              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Vie Étudiante &amp; Admin</h2>
-            </div>
-            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">admin_panel_settings</span>
+      <!-- Fonctionnalités -->
+      <section id="fonctions" class="px-4 sm:px-8 py-12">
+        <div class="max-w-6xl mx-auto flex flex-col gap-8">
+          <div>
+            <h2 class="font-headline text-headline-md">Ce que couvre la plateforme</h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant mt-1">Tout le cycle de vie : proposition, validation, réalisation, archivage.</p>
           </div>
-          <p class="font-body text-body-md text-light-on-surface-variant">Tableau de bord, Boîte d'activités, Salles, Clubs/ADE/Parrains, Comptes &amp; Archives.</p>
-        </a>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">groups</span><h3 class="font-headline text-headline-sm">Clubs et bureaux</h3><p class="font-body text-body-md text-light-on-surface-variant">Fiche de chaque club, membres, fonctions et mandats des bureaux.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">badge</span><h3 class="font-headline text-headline-sm">Trombinoscopes</h3><p class="font-body text-body-md text-light-on-surface-variant">Bureaux de l'ADE et des clubs, marraines et parrains, en PDF imprimable.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">calendar_month</span><h3 class="font-headline text-headline-sm">Calendrier global</h3><p class="font-body text-body-md text-light-on-surface-variant">Toutes les activités acceptées, consultables par les étudiants sans connexion.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">meeting_room</span><h3 class="font-headline text-headline-sm">Salles et espaces</h3><p class="font-body text-body-md text-light-on-surface-variant">Demandes de réservation, détection des conflits, créneaux bloqués.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">fact_check</span><h3 class="font-headline text-headline-sm">Validation tracée</h3><p class="font-body text-body-md text-light-on-surface-variant">Chaque décision est enregistrée avec son auteur, sa date et son motif.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">description</span><h3 class="font-headline text-headline-sm">Documents officiels</h3><p class="font-body text-body-md text-light-on-surface-variant">Demande, autorisation, affiche et bilan générés aux logos ENSET, ADE et club.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">monitoring</span><h3 class="font-headline text-headline-sm">Tableau de bord</h3><p class="font-body text-body-md text-light-on-surface-variant">Activités réalisées, présences, prix décernés et bilans par club.</p></div>
+            <div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 flex flex-col gap-2"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">history</span><h3 class="font-headline text-headline-sm">Historique</h3><p class="font-body text-body-md text-light-on-surface-variant">Archive numérique consultable des activités et des décisions.</p></div>
+          </div>
+        </div>
+      </section>
 
-        <a href="./ade.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-label text-label-sm text-light-primary uppercase">ade.html · 4 vues</span>
-              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Bureau ADE</h2>
-            </div>
-            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">campaign</span>
-          </div>
-          <p class="font-body text-body-md text-light-on-surface-variant">Demandes à viser, Planning inter-clubs, Clubs &amp; Subventions.</p>
-        </a>
-
-        <a href="./parrain.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-label text-label-sm text-light-primary uppercase">parrain.html · 4 vues</span>
-              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Marraine / Parrain</h2>
-            </div>
-            <span class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">fact_check</span>
-          </div>
-          <p class="font-body text-body-md text-light-on-surface-variant">Demandes à viser, Mon club parrainé, Historique des avis.</p>
-        </a>
-
-        <a href="./auth.html" class="n7sl-pressable bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">auth.html · 2 vues</span>
-              <h2 class="font-headline text-headline-sm text-light-on-surface mt-1">Connexion &amp; Mot de passe</h2>
-            </div>
-            <span class="material-symbols-outlined text-[24px] text-light-on-surface" aria-hidden="true">lock</span>
-          </div>
-          <p class="font-body text-body-md text-light-on-surface-variant">Authentification avec accès rapide démo aux 6 rôles et réinitialisation.</p>
-        </a>
+      <!-- Acteurs -->
+      <section class="px-4 sm:px-8 py-12 bg-light-surface-container-low border-y-2 border-light-outline">
+        <div class="max-w-6xl mx-auto flex flex-col gap-4">
+          <h2 class="font-headline text-headline-md">Un accès adapté à chaque profil</h2>
+          <p class="font-body text-body-lg text-light-on-surface-variant max-w-3xl">Après connexion, chacun arrive directement dans son espace, avec les seuls droits de son rôle : présidents et bureaux de clubs, marraines et parrains, bureau ADE, Responsable de la Vie Estudiantine, Vice-Direction et Secrétariat général.</p>
+          <div><a href="./auth.html" class="inline-flex items-center gap-2 px-6 py-3 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span><span>Accéder à mon espace</span></a></div>
+        </div>
       </section>
     </main>
+
+    <footer class="px-4 sm:px-8 py-6 bg-light-surface-container-lowest border-t-2 border-light-outline">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <img src="./assets/img/logo-enset.png" alt="ENSET Mohammedia" class="h-10 object-contain">
+          <img src="./assets/img/logo-ade.png" alt="ADE ENSET" class="h-10 object-contain">
+        </div>
+        <p class="font-label text-label-sm text-light-on-surface-variant">École Normale Supérieure de l'Enseignement Technique de Mohammedia · Projet SGBDR, Groupe 10</p>
+      </div>
+    </footer>
   </div>
+
+  <script>
+  (function () {
+    var ul = document.getElementById('home-next');
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    fetch('./api/public/calendrier_public.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+      var l = (d && d.activites || []).slice(0, 3);
+      if (!l.length) { ul.innerHTML = '<li class="font-body text-body-md text-light-on-surface-variant">Aucune activité programmée pour le moment.</li>'; return; }
+      ul.innerHTML = l.map(function (a) {
+        var dt = String(a.date_debut || '').split('-').reverse().join('/');
+        return '<li class="border-2 border-light-outline rounded p-3 bg-light-surface"><p class="font-label text-label-md">' + esc(a.titre) + '</p><p class="font-body text-body-md text-light-on-surface-variant">' + esc(dt) + ' · ' + esc(a.heure_debut) + (a.lieu ? ' · ' + esc(a.lieu) : '') + '</p></li>';
+      }).join('');
+    }).catch(function () { ul.innerHTML = '<li class="font-body text-body-md text-light-on-surface-variant">Agenda momentanément indisponible.</li>'; });
+  })();
+  </script>
 </body>
 </html>

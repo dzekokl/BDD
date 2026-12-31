@@ -7,6 +7,11 @@ def login(br,u):
     page.goto(B+'/auth.html'); page.fill('#login-email',u); page.fill('#login-password','Demo@2026'); page.click('#login-form button[type=submit]'); page.wait_for_function("!location.pathname.endsWith('auth.html')"); return page,errs
 with sync_playwright() as p:
     br=p.chromium.launch()
+    # L'événement ADE n°13 passe d'abord par la boîte d'activités de la Responsable de la Vie Estudiantine
+    rv,er=login(br,'rve@enset-media.ac.ma'); rv.goto(B+'/vie-etudiante.html#boite-activites'); rv.wait_for_selector('[data-pick]')
+    rv.click('[data-pick]:has-text("Journée d’intégration")'); rv.wait_for_selector('[data-act=approve]'); rv.click('[data-act=approve]')
+    rv.get_by_role('dialog').get_by_role('button', name='Valider et transmettre').click(); rv.wait_for_timeout(1500)
+    print('after rve', sql("select id_activite,statut from Activite where id_activite=13")); assert 'EN_ATTENTE_ADMINISTRATION' in sql("select statut from Activite where id_activite=13")
     a,ea=login(br,'admin@enset-media.ac.ma'); print(a.url)
     a.goto(B+'/direction.html#validation-finale'); a.wait_for_selector('main h1, main h2'); a.wait_for_timeout(800)
     print('queue', a.locator('[data-pick]').count(), a.inner_text('main')[:300].replace('\n',' | '))

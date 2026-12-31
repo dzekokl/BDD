@@ -11,6 +11,7 @@ require_once __DIR__ . '/auth.php';
 const WORKFLOW_EXPECTED_STATUS = [
     'AVIS_PARRAIN'              => 'EN_ATTENTE_PARRAINS',
     'VERIF_ADE'                 => 'EN_ATTENTE_ADE',
+    'CONTROLE_RESPONSABLE'      => 'EN_ATTENTE_RESPONSABLE',
     'VALIDATION_ADMINISTRATION' => 'EN_ATTENTE_ADMINISTRATION',
     'VISA_SG'                   => 'EN_ATTENTE_SG',
 ];
@@ -50,8 +51,8 @@ function get_etape_by_code(PDO $pdo, string $codeEtape): array
 
 /**
  * Vérifie que toutes les phases du circuit applicable ont été validées avant l'acceptation finale :
- *  - activité de club : CREATION, AVIS_PARRAIN (tous les clubs), VERIF_ADE, VALIDATION_ADMINISTRATION ;
- *  - activité ADE : CREATION, VALIDATION_ADMINISTRATION (ni parrain ni vérification ADE) ;
+ *  - activité de club : CREATION, AVIS_PARRAIN (tous les clubs), VERIF_ADE, CONTROLE_RESPONSABLE, VALIDATION_ADMINISTRATION ;
+ *  - activité ADE : CREATION, CONTROLE_RESPONSABLE, VALIDATION_ADMINISTRATION (ni parrain ni vérification ADE) ;
  *  - dans les deux cas, VISA_SG si la logistique est requise.
  */
 function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
@@ -64,7 +65,7 @@ function verifierPhasesPrecedentesValides(PDO $pdo, int $idActivite): void
     }
     $estAde = $act['organisateur_type'] === 'ADE';
 
-    $required = $estAde ? ['CREATION', 'VALIDATION_ADMINISTRATION'] : ['CREATION', 'VERIF_ADE', 'VALIDATION_ADMINISTRATION'];
+    $required = $estAde ? ['CREATION', 'CONTROLE_RESPONSABLE', 'VALIDATION_ADMINISTRATION'] : ['CREATION', 'VERIF_ADE', 'CONTROLE_RESPONSABLE', 'VALIDATION_ADMINISTRATION'];
     if ((int)$act['logistique_requise'] === 1) {
         $required[] = 'VISA_SG';
     }
@@ -142,7 +143,7 @@ function subventionsEngagees(PDO $pdo, string $du, string $au, int $sauf = 0): f
     $st = $pdo->prepare(
         "SELECT COALESCE(SUM(subvention_accordee), 0) FROM Activite
           WHERE date_debut BETWEEN :du AND :au AND id_activite <> :x
-            AND statut IN ('EN_ATTENTE_ADMINISTRATION', 'EN_ATTENTE_SG', 'ACCEPTEE', 'CLOTUREE')"
+            AND statut IN ('EN_ATTENTE_RESPONSABLE', 'EN_ATTENTE_ADMINISTRATION', 'EN_ATTENTE_SG', 'ACCEPTEE', 'CLOTUREE')"
     );
     $st->execute([':du' => $du, ':au' => $au, ':x' => $sauf]);
     return (float)$st->fetchColumn();
@@ -315,7 +316,7 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
   <p>{$esc($activite['objectifs'])}</p>
   <div class="sign">
     <div class="box"><strong>Cachet &amp; Visa ADE</strong><br><small>Émis le {$esc(date('Y-m-d H:i:s'))}</small></div>
-    <div class="box"><strong>Visa Administration</strong><br><small>Validation de l'activité</small></div>
+    <div class="box"><strong>Visa Vice-Direction</strong><br><small>Validation de l'activité</small></div>
   </div>
 </body>
 </html>
@@ -505,7 +506,7 @@ function creerActivite(array $data, array|int $acteur, bool $brouillon = false):
 
 /**
  * Événement organisé directement par l'ADE : aucun club, aucun parrain, pas de vérification ADE.
- * Il part directement à l'Administration, puis au SG si la logistique est requise.
+ * Il part directement à la Responsable de la Vie Estudiantine, puis à la Vice-Direction, puis au SG si la logistique est requise.
  */
 function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): array
 {
@@ -529,7 +530,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
     $pdo->beginTransaction();
     try {
         $etapeCreation = get_etape_by_code($pdo, 'CREATION');
-        $etapeAdmin = get_etape_by_code($pdo, 'VALIDATION_ADMINISTRATION');
+        $etapeResp = get_etape_by_code($pdo, 'CONTROLE_RESPONSABLE');
         $logi = !empty($data['logistique_requise']) ? 1 : 0;
 
         $pdo->prepare(
@@ -541,7 +542,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
              VALUES
                 (:titre, :type, :description, :objectifs, :public_cible, :dd, :df,
                  :hd, :hf, :np, :budget, :intervenants, :lieu_autre,
-                 :logi, :logi_detail, 'EN_ATTENTE_ADMINISTRATION', CURDATE(), CURDATE(),
+                 :logi, :logi_detail, 'EN_ATTENTE_RESPONSABLE', CURDATE(), CURDATE(),
                  'ADE', NULL, :idp, :etape)"
         )->execute([
             ':titre' => $titre, ':type' => $type,
@@ -552,7 +553,7 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
             ':budget' => max(0, (float)($data['budget_prevu'] ?? 0)),
             ':intervenants' => $data['intervenants'] ?? null, ':lieu_autre' => lieu_autre($data),
             ':logi' => $logi, ':logi_detail' => $logi ? ($data['logistique_detail'] ?? null) : null,
-            ':idp' => (int)$acteur['id_personnel'], ':etape' => (int)$etapeAdmin['id_etape'],
+            ':idp' => (int)$acteur['id_personnel'], ':etape' => (int)$etapeResp['id_etape'],
         ]);
         $idActivite = (int)$pdo->lastInsertId();
         assurerReference($pdo, $idActivite);
@@ -571,16 +572,16 @@ function creerActiviteADE(array $data, array $acteur, bool $brouillon = false): 
         $pdo->prepare(
             "INSERT INTO Validation (decision, motif_refus, date_decision, ancien_statut, nouveau_statut,
                                      id_activite, id_etape, id_personne, id_club)
-             VALUES ('ACCEPTE', NULL, NOW(), NULL, 'EN_ATTENTE_ADMINISTRATION', :a, :e, :p, NULL)"
+             VALUES ('ACCEPTE', NULL, NOW(), NULL, 'EN_ATTENTE_RESPONSABLE', :a, :e, :p, NULL)"
         )->execute([':a' => $idActivite, ':e' => (int)$etapeCreation['id_etape'], ':p' => (int)$acteur['id_personne']]);
 
         $stAct = $pdo->prepare('SELECT * FROM Activite WHERE id_activite = :id');
         $stAct->execute([':id' => $idActivite]);
         $doc = genererDocumentFicheActivite($pdo, $stAct->fetch(), (int)$acteur['id_personnel']);
-        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_ADMINISTRATION');
+        notifier_transition($pdo, $idActivite, 'EN_ATTENTE_RESPONSABLE');
 
         $pdo->commit();
-        return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'EN_ATTENTE_ADMINISTRATION', 'document' => $doc];
+        return ['ok' => true, 'id_activite' => $idActivite, 'statut' => 'EN_ATTENTE_RESPONSABLE', 'document' => $doc];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -835,8 +836,23 @@ function changerStatut(
                         ->execute([':s' => $subvention, ':m' => $materiel !== '' ? $materiel : null, ':a' => $idActivite]);
                     $activite['subvention_accordee'] = $subvention;
                     $activite['materiel_ade'] = $materiel;
-                    // L'ADE ne confirme aucune salle : les réservations restent EN_ATTENTE pour l'Administration.
+                    // L'ADE ne confirme aucune salle : les réservations restent EN_ATTENTE pour la Vice-Direction.
                     $docGenere = genererDocumentFicheActivite($pdo, $activite, (int)$acteur['id_personnel']);
+                    $nouveauStatut = 'EN_ATTENTE_RESPONSABLE';
+                    $prochaineEtapeId = (int)get_etape_by_code($pdo, 'CONTROLE_RESPONSABLE')['id_etape'];
+                }
+                break;
+
+            case 'CONTROLE_RESPONSABLE':
+                if (($acteur['role_workflow'] ?? null) !== 'RVE') {
+                    throw new RuntimeException('Action réservée à la Responsable de la Vie Estudiantine.');
+                }
+                $idClub = null;
+                if ($decision === 'REFUSE') {
+                    $pdo->prepare("UPDATE Reserver SET statut_reservation = 'ANNULEE' WHERE id_activite = :a")
+                        ->execute([':a' => $idActivite]);
+                    $nouveauStatut = 'REFUSEE_RESPONSABLE';
+                } else {
                     $nouveauStatut = 'EN_ATTENTE_ADMINISTRATION';
                     $prochaineEtapeId = (int)get_etape_by_code($pdo, 'VALIDATION_ADMINISTRATION')['id_etape'];
                 }
@@ -844,7 +860,7 @@ function changerStatut(
 
             case 'VALIDATION_ADMINISTRATION':
                 if (($acteur['role_workflow'] ?? null) !== 'ADMINISTRATION') {
-                    throw new RuntimeException('Action réservée à l\'Administration.');
+                    throw new RuntimeException('Action réservée à la Vice-Direction.');
                 }
                 $idClub = null;
 
@@ -949,7 +965,7 @@ function listerActivitesPourActeur(array $acteur): array
     if (in_array('ADE', $roles, true)) {
         // À traiter : EN_ATTENTE_ADE ; puis suivi de tout ce qui a passé la vérification ADE (et ses propres événements).
         return $pdo->query(
-            $base . " WHERE a.statut IN ('EN_ATTENTE_ADE', 'REFUSEE_ADE', 'EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION',
+            $base . " WHERE a.statut IN ('EN_ATTENTE_ADE', 'REFUSEE_ADE', 'EN_ATTENTE_RESPONSABLE', 'REFUSEE_RESPONSABLE', 'EN_ATTENTE_ADMINISTRATION', 'REFUSEE_ADMINISTRATION',
                                          'EN_ATTENTE_SG', 'REFUSEE_SG', 'ACCEPTEE', 'CLOTUREE')
               ORDER BY (a.statut = 'EN_ATTENTE_ADE') DESC, a.date_soumission ASC, a.id_activite DESC"
         )->fetchAll();
@@ -971,9 +987,11 @@ function listerActivitesPourActeur(array $acteur): array
     }
 
     if (in_array('RVE', $roles, true)) {
-        // Le RVE ne décide pas dans le circuit : il consulte le registre de toutes les activités soumises.
+        // La Responsable contrôle les dossiers de sa boîte d'activités (EN_ATTENTE_RESPONSABLE) et consulte
+        // le registre de toutes les activités soumises.
         return $pdo->query(
-            $base . " WHERE a.statut <> 'BROUILLON' ORDER BY a.date_debut DESC, a.id_activite DESC"
+            $base . " WHERE a.statut <> 'BROUILLON'
+              ORDER BY (a.statut = 'EN_ATTENTE_RESPONSABLE') DESC, a.date_debut DESC, a.id_activite DESC"
         )->fetchAll();
     }
 

@@ -123,8 +123,8 @@ INSERT INTO `Parrain` (`id_parrain`,`id_personne`,`grade`,`departement`,`bureau`
 
 INSERT INTO `Personnel_administratif` (`id_personnel`,`id_personne`,`fonction`,`service`,`bureau`,`telephone_interne`,`role_workflow`) VALUES
 (1,6,'Trésorier / Logistique ADE','ADE ENSET','ADE-01','4101','ADE'),
-(2,7,'Responsable Vie Estudiantine','Direction Vie Estudiantine','VE-01','4100','RVE'),
-(3,8,'Responsable Administration','Administration ENSET','ADM-01','4102','ADMINISTRATION'),
+(2,7,'Responsable de la Vie Estudiantine (activités para-universitaires)','Vie Estudiantine','VE-01','4100','RVE'),
+(3,8,'Vice-Directeur Vie Étudiante, Entrepreneuriat et Inclusion','Vice-Direction VEEI','ADM-01','4102','ADMINISTRATION'),
 (4,9,'Secrétaire générale','Secrétariat général','SG-01','4001','SG');
 
 -- ---------- 8.5 Clubs, parrainages ----------
@@ -213,7 +213,7 @@ INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`
 (2,'ACT-2026-002','Hackathon IA 48h','Hackathon','48 heures pour concevoir un prototype d’IA au service du campus.','Encourager le travail en équipe et la culture data.','Tous niveaux',CURDATE() + INTERVAL 20 DAY,CURDATE() + INTERVAL 21 DAY,'09:00:00','18:00:00',80,12000.00,7000,'Ingénieurs partenaires, jury externe',1,'Branchements électriques pour 80 postes, 80 repas par jour, connexion Internet renforcée','ACCEPTEE',CURDATE() - INTERVAL 38 DAY,CURDATE() - INTERVAL 37 DAY,11,5),
 (3,'ACT-2026-003','Atelier Arduino','Atelier','Initiation à la programmation de microcontrôleurs.','Maîtriser les bases d’Arduino.','1A-2A',CURDATE() + INTERVAL 25 DAY,CURDATE() + INTERVAL 25 DAY,'14:00:00','17:00:00',40,1500.00,NULL,'Membres du club Robotique',0,NULL,'EN_ATTENTE_PARRAINS',CURDATE() - INTERVAL 3 DAY,CURDATE() - INTERVAL 2 DAY,1,2),
 (4,'ACT-2026-004','Conférence Cybersécurité','Conférence','Conférence sur les menaces actuelles et les bonnes pratiques.','Sensibiliser aux risques numériques.','Tous niveaux',CURDATE() + INTERVAL 14 DAY,CURDATE() + INTERVAL 14 DAY,'10:00:00','12:00:00',150,2000.00,NULL,'M. Karim Tazi, expert sécurité',0,NULL,'EN_ATTENTE_ADE',CURDATE() - INTERVAL 8 DAY,CURDATE() - INTERVAL 7 DAY,11,3),
-(5,'ACT-2026-005','Soirée culturelle de fin de semestre','Soirée','Musique, théâtre et projections organisés par le club Arts & Culture.','Rassembler la communauté étudiante.','Tous niveaux',CURDATE() + INTERVAL 12 DAY,CURDATE() + INTERVAL 12 DAY,'18:00:00','22:00:00',200,6000.00,NULL,'Troupe de théâtre du club',0,NULL,'EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 14 DAY,CURDATE() - INTERVAL 13 DAY,19,4),
+(5,'ACT-2026-005','Soirée culturelle de fin de semestre','Soirée','Musique, théâtre et projections organisés par le club Arts & Culture.','Rassembler la communauté étudiante.','Tous niveaux',CURDATE() + INTERVAL 12 DAY,CURDATE() + INTERVAL 12 DAY,'18:00:00','22:00:00',200,6000.00,NULL,'Troupe de théâtre du club',0,NULL,'EN_ATTENTE_RESPONSABLE',CURDATE() - INTERVAL 14 DAY,CURDATE() - INTERVAL 13 DAY,19,6),
 (6,'ACT-2026-006','Tournoi e-sport inter-filières','Compétition','Tournoi amical entre filières (brouillon non encore soumis).','Favoriser la cohésion entre filières.','Tous niveaux',CURDATE() + INTERVAL 18 DAY,CURDATE() + INTERVAL 18 DAY,'13:00:00','19:00:00',60,1800.00,NULL,'Arbitres du club',0,NULL,'BROUILLON',CURDATE() - INTERVAL 1 DAY,NULL,2,1),
 (7,'ACT-2026-007','Gala annuel ENSET','Gala','Soirée de gala avec remise de prix et dîner.','Valoriser les réussites de l’année.','Étudiants et invités',CURDATE() + INTERVAL 30 DAY,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00',250,15000.00,NULL,'Présentateur professionnel, traiteur',1,'Traiteur (250 couverts), sécurité, sonorisation et éclairage de scène','EN_ATTENTE_SG',CURDATE() - INTERVAL 25 DAY,CURDATE() - INTERVAL 24 DAY,20,5),
 (8,'ACT-2026-008','Collecte de dons solidaire','Action sociale','Collecte de vêtements et de fournitures scolaires.','Soutenir des associations locales.','Tous niveaux',CURDATE() + INTERVAL 8 DAY,CURDATE() + INTERVAL 8 DAY,'10:00:00','16:00:00',40,300.00,NULL,'Bénévoles du club',0,NULL,'REFUSEE_PARRAIN',CURDATE() - INTERVAL 6 DAY,CURDATE() - INTERVAL 5 DAY,19,2),
@@ -242,12 +242,14 @@ INSERT INTO `Organiser` (`id_club`,`id_activite`,`est_initiateur`) VALUES
 INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statut`,`nouveau_statut`,`id_activite`,`id_etape`,`id_personne`,`id_club`) VALUES
 ('ACCEPTE',NULL,NOW() - INTERVAL 61 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',1,1,1,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 60 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',1,2,3,1),
-('ACCEPTE',NULL,NOW() - INTERVAL 59 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',1,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 59 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',1,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 59 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',1,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 57 DAY,'EN_ATTENTE_ADMINISTRATION','ACCEPTEE',1,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 37 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',2,1,18,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 36 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_PARRAINS',2,2,4,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 35 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',2,2,3,1),
-('ACCEPTE',NULL,NOW() - INTERVAL 34 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',2,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 34 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',2,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 34 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',2,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 32 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',2,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 30 DAY,'EN_ATTENTE_SG','ACCEPTEE',2,5,9,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',3,1,1,1),
@@ -256,10 +258,11 @@ INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statu
 ('ACCEPTE',NULL,NOW() - INTERVAL 6 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',4,2,4,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',5,1,26,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 12 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',5,2,5,3),
-('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',5,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',5,3,6,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 24 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',7,1,27,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 23 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',7,2,5,3),
-('ACCEPTE',NULL,NOW() - INTERVAL 22 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',7,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 22 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',7,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 22 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',7,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 20 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',7,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 5 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',8,1,26,3),
 ('REFUSE','Calendrier chargé : proposer une date après la période des examens.',NOW() - INTERVAL 4 DAY,'EN_ATTENTE_PARRAINS','REFUSEE_PARRAIN',8,2,5,3),
@@ -267,14 +270,17 @@ INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statu
 ('ACCEPTE',NULL,NOW() - INTERVAL 10 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',9,2,3,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 19 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',10,1,18,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 18 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',10,2,4,2),
-('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',10,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',10,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',10,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_ADMINISTRATION','ACCEPTEE',10,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',11,1,26,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 16 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',11,2,5,3),
-('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',11,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',11,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',11,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',12,1,27,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 14 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',12,2,5,3),
-('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',12,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_RESPONSABLE',12,3,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_ADMINISTRATION',12,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',12,4,8,NULL),
 ('REFUSE','Sécurité et sonorisation indisponibles à cette date.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_SG','REFUSEE_SG',12,5,9,NULL),
 ('REFUSE','Budget supérieur à l’enveloppe disponible : réduire la demande ou la répartir sur le semestre suivant.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_ADE','REFUSEE_ADE',9,3,6,NULL),
@@ -342,9 +348,9 @@ INSERT INTO `Photo` (`id_activite`,`fichier`,`legende`,`mime`,`taille`,`date_ajo
 
 -- ---------- Événement organisé directement par l'ADE (sans club ni parrain) ----------
 INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`organisateur_type`,`id_etudiant_createur`,`id_personnel_createur`,`id_etape_courante`) VALUES
-(13,'ACT-2026-013','Journée d’intégration des nouveaux étudiants','Journée d’intégration','Journée d’accueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter l’intégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de l’ADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,4);
+(13,'ACT-2026-013','Journée d’intégration des nouveaux étudiants','Journée d’intégration','Journée d’accueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter l’intégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de l’ADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_RESPONSABLE',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,6);
 INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statut`,`nouveau_statut`,`id_activite`,`id_etape`,`id_personne`,`id_club`) VALUES
-('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_ADMINISTRATION',13,1,6,NULL);
+('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_RESPONSABLE',13,1,6,NULL);
 INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
 (13,4,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00','EN_ATTENTE');
 INSERT INTO `Document` (`type`,`fichier`,`mime`,`taille`,`date_generation`,`version`,`recu_papier`,`id_activite`,`id_personnel_emetteur`) VALUES
@@ -355,11 +361,11 @@ INSERT INTO `Notification` (`id_personne`,`id_activite`,`type`,`message`,`lu`,`d
 (4,3,'workflow','Nouvelle activité à examiner : « Atelier Arduino » (club Robotique).',0,NOW() - INTERVAL 3 DAY),
 (1,3,'workflow','Le parrain du club Robotique a accepté « Atelier Arduino » ; l’avis du club Informatique & IA est attendu.',0,NOW() - INTERVAL 2 DAY),
 (6,4,'workflow','Nouvelle activité à vérifier : « Conférence Cybersécurité ».',0,NOW() - INTERVAL 6 DAY),
-(8,5,'workflow','« Soirée culturelle de fin de semestre » attend la validation de l’Administration.',0,NOW() - INTERVAL 12 DAY),
+(7,5,'workflow','« Soirée culturelle de fin de semestre » est dans la boîte d’activités : contrôle du dossier attendu.',0,NOW() - INTERVAL 12 DAY),
 (9,7,'workflow','Visa logistique requis pour « Gala annuel ENSET » (traiteur, sécurité, sonorisation).',0,NOW() - INTERVAL 4 DAY),
 (26,8,'refus','« Collecte de dons solidaire » a été refusée par le parrain : calendrier chargé.',0,NOW() - INTERVAL 5 DAY),
 (1,9,'refus','« Sortie au salon de la robotique » a été refusée par l’ADE : budget supérieur à l’enveloppe.',1,NOW() - INTERVAL 9 DAY),
-(26,11,'refus','« Exposition photo du campus » a été refusée par l’Administration : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
+(26,11,'refus','« Exposition photo du campus » a été refusée par la Vice-Direction : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
 (27,12,'refus','« Soirée jeux de société » a été refusée par le Secrétariat général.',0,NOW() - INTERVAL 13 DAY),
 (18,2,'validation','« Hackathon IA 48h » est validée. Vous pouvez imprimer l’autorisation.',1,NOW() - INTERVAL 26 DAY),
 (1,1,'bilan','Le bilan de « Journée Portes Ouvertes Robotique » a été archivé.',1,NOW() - INTERVAL 43 DAY);

@@ -2,7 +2,7 @@
 """Démonstration automatisée de N7SL ENSET : la VRAIE application, pilotée pas à pas.
 
 Scénario (étapes connues) : un club crée une activité -> le parrain la vise -> l'ADE la vise ->
-l'Administration l'accepte (salle confirmée) -> elle apparaît au calendrier public -> on tente de
+la Responsable VE puis la Vice-Direction l'acceptent (salle confirmée) -> elle apparaît au calendrier public -> on tente de
 violer une règle d'intégrité directement en SQL (le trigger refuse).
 
 À chaque étape, un bandeau explique ce qui se passe et un panneau montre la base de données en direct.
@@ -127,15 +127,21 @@ def main():
         click('[data-pick]:has-text("%s")' % TITLE); page.wait_for_selector('[data-panel]'); pause(1200)
         click('[data-act=approve]'); confirm(); panel('Table Validation : une ligne datée par décision', hist)
 
-        # ---- 4. L'Administration
-        hide(); cap('Étape 4 · L’Administration prend la décision finale')
+        # ---- 4. La Responsable de la Vie Estudiantine (boîte d'activités)
+        hide(); cap('Étape 4 · La Responsable de la Vie Estudiantine contrôle le dossier dans la boîte d’activités')
+        login('rve@enset-media.ac.ma'); go('vie-etudiante.html#boite-activites'); page.wait_for_selector('[data-pick]')
+        click('[data-pick]:has-text("%s")' % TITLE); page.wait_for_selector('[data-act=approve]'); pause(1200)
+        click('[data-act=approve]'); confirm(); panel('Table Validation : étape CONTROLE_RESPONSABLE', hist)
+
+        # ---- 5. La Vice-Direction
+        hide(); cap('Étape 5 · La Vice-Direction réserve la salle et prend la décision finale')
         login('admin@enset-media.ac.ma'); go('direction.html#validation-finale'); page.wait_for_selector('[data-pick]')
         click('[data-pick]:has-text("%s")' % TITLE); pause(1200)
         click('[data-act=accept]'); confirm()
         cap('Acceptée : la salle est confirmée automatiquement', 800)
         panel('Validation + Reserver : salle confirmée', hist + "\nSELECT id_salle, date_reservation, statut_reservation FROM Reserver WHERE id_activite=%s;" % ref)
 
-        # ---- 5. Calendrier public
+        # ---- 6. Calendrier public
         hide(); cap('Résultat · l’activité apparaît au calendrier public, sans connexion', 400)
         ctx.clear_cookies(); go('public.html'); pause(2500 if not A.fast else 0)
         try: page.locator('text=%s' % TITLE).first.scroll_into_view_if_needed(timeout=4000)
