@@ -42,10 +42,31 @@ with sync_playwright() as p:
     with page.expect_download(timeout=30000) as d2: page.click('[data-act=pdf]')
     f = d2.value; assert f.suggested_filename.startswith('rapport-annuel-') and f.suggested_filename.endswith('.pdf'), f.suggested_filename
     assert open(f.path(), 'rb').read(5) == b'%PDF-'
+    # Excel : un classeur avec synthèse, activités et un onglet par club ; rapport d'un seul club depuis la synthèse
+    go()
+    with page.expect_download(timeout=30000) as dx: page.click('[data-act=xlsx]')
+    assert dx.value.suggested_filename.endswith('.xlsx'); assert open(dx.value.path(), 'rb').read(2) == b'PK'
+    with page.expect_download(timeout=30000) as dc: page.click('[data-list] ~ *, [data-act=clubpdf]')
+    assert dc.value.suggested_filename.startswith('rapport-annuel-Club-') and dc.value.suggested_filename.endswith('.pdf'), dc.value.suggested_filename
     # ouverture du dossier et du bilan depuis l'archive
     go('?s=done'); page.click('[data-list] [data-act=bilan]'); page.wait_for_selector('text=Participants'); assert 'details-bilan-activite' in page.url
     go('?s=refused'); page.click('[data-list] [data-act=open]'); page.wait_for_selector('[data-status-banner]'); assert 'refus' in page.inner_text('[data-status-banner]').lower()
     # la boîte d'activités reste limitée aux dossiers acceptés par la Vice-Direction
     page.goto(B + '/vie-etudiante.html#boite-activites?t=all'); page.wait_for_selector('[data-pick]'); page.wait_for_timeout(400)
     assert page.locator('[data-pick]:has-text("Atelier Arduino")').count() == 0
+    # le président du club a son propre rapport (son club uniquement)
+    c2 = br.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True); pg = c2.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(B + '/auth.html'); pg.fill('#login-email', 'y.bennani@enset-media.ac.ma'); pg.fill('#login-password', 'Demo@2026')
+    pg.click('#login-form button[type=submit]'); pg.wait_for_function("!location.pathname.endsWith('auth.html')")
+    pg.goto(B + '/club.html#rapport-club'); pg.wait_for_selector('[data-filters]'); pg.wait_for_timeout(500)
+    assert 'Rapport du club' in pg.inner_text('main h1')
+    assert pg.locator('a[data-spa-nav=rapport-club]').count() >= 1
+    txt = pg.inner_text('main'); assert 'Dossiers par mois' in txt or 'Issue des dossiers' in txt, txt[:300]
+    with pg.expect_download(timeout=30000) as e1: pg.click('[data-act=pdf]')
+    assert e1.value.suggested_filename.startswith('rapport-annuel-') and e1.value.suggested_filename.endswith('.pdf')
+    with pg.expect_download(timeout=30000) as e2: pg.click('[data-act=xlsx]')
+    assert e2.value.suggested_filename.endswith('.xlsx')
+    with pg.expect_download(timeout=30000) as e3: pg.click('[data-act=csv]')
+    body = open(e3.value.path(), 'rb').read().decode('utf-8-sig'); clubs_col = {l.split(';')[5] for l in body.split('\r\n')[1:] if l}
+    assert clubs_col and all('Robotique' in x for x in clubs_col), clubs_col
     print('ERR', errs); assert not errs; br.close()

@@ -53,6 +53,13 @@
             </span>
             
           </a>
+          <a href="#rapport-club" data-spa-nav="rapport-club" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">analytics</span>
+              <span class="font-label text-label-lg truncate">Rapport du club</span>
+            </span>
+            
+          </a>
           <a href="#agenda-global" data-spa-nav="agenda-global" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">calendar_month</span>
@@ -591,6 +598,9 @@
         </article>
 
       </section>
+  </template>
+  <template data-view="rapport-club" data-nav="rapport-club" data-title="Portail Club — Rapport du club — N7SL ENSET">
+    <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Rapport du club</h1>
   </template>
   <template data-view="bilans-presences" data-nav="bilans-presences" data-title="Portail Club — Bilans &amp; Présences — N7SL ENSET">
     <!-- Header -->
@@ -1181,9 +1191,11 @@
   <script src="./js/store.js"></script>
   <script src="./js/core-ui.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/report.js"></script>
   <script src="./js/cal-grid.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/club-views.js"></script>
+  <script src="./js/views/club-report-views.js"></script>
   <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>
