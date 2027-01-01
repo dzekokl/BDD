@@ -53,7 +53,7 @@ function notifier_clubs(PDO $pdo, int $idActivite, string $message): void
                 AND dc.date_debut_poste <= CURDATE()
                 AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())
            JOIN Etudiant e ON e.id_etudiant = dc.id_etudiant
-          WHERE o.id_activite = ?"
+          WHERE o.reponse = 'ACCEPTEE' AND o.id_activite = ?"
     );
     $st->execute([$idActivite]);
     $ins = $pdo->prepare("INSERT INTO Notification (id_personne, id_activite, type, message, lu, date_creation)

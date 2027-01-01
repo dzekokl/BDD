@@ -20,11 +20,21 @@
     else if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
     if (init.method !== 'GET' && state.csrf) init.headers['X-CSRF-Token'] = state.csrf;
     let res;
-    try { res = await fetch(`${API}/${path}`, init); } catch (e) { return { ok: false, error: 'Connexion au serveur impossible.' }; }
-    if (res.status === 401) { global.location.replace('./auth.html'); return { ok: false, error: 'Session expirée.' }; }
+    try { res = await fetch(`${API}/${path}`, init); } catch (e) { return { ok: false, error: 'Connexion au serveur impossible : vérifiez votre réseau puis réessayez.' }; }
+    if (res.status === 401) { global.location.replace(`./auth.html?expired=1&next=${encodeURIComponent((global.location.pathname.split('/').pop() || '') + (global.location.hash || ''))}`); return { ok: false, error: 'Session expirée.' }; }
     let data;
-    try { data = await res.json(); } catch (e) { return { ok: false, error: `Réponse invalide du serveur (${res.status}).` }; }
+    try { data = await res.json(); } catch (e) { return { ok: false, error: httpMessage(res.status) }; }
+    if (data && data.ok === false && !data.error) data.error = httpMessage(res.status);
     return data;
+  }
+  /** Message clair selon le code HTTP quand le serveur ne renvoie pas de JSON exploitable. */
+  function httpMessage(status) {
+    if (status === 403) return 'Accès refusé : votre rôle ne permet pas cette action.';
+    if (status === 404) return 'Le service demandé est introuvable. Rechargez la page ; si le problème persiste, prévenez l’administrateur.';
+    if (status === 413) return 'Fichier trop volumineux pour le serveur.';
+    if (status === 429) return 'Trop de demandes : patientez quelques instants.';
+    if (status >= 500) return 'Le serveur a rencontré une erreur. Réessayez dans un instant ; si elle persiste, prévenez l’administrateur.';
+    return `Réponse inattendue du serveur (${status}).`;
   }
 
   /* --------------------------------------------------------------- helpers */
@@ -60,10 +70,12 @@
     });
     const status = STATUS[a.statut] || a.statut;
     const created = ms(a.date_creation + ' 12:00:00');
+    const collab = {}; clubs.forEach((c) => { collab[String(c.id_club)] = { reponse: c.reponse || 'ACCEPTEE', motif: c.motif_reponse || '' }; });
     return {
       id, dbId: Number(a.id_activite), organizer: a.organisateur_type || 'CLUB',
       clubId: init ? String(init.id_club) : 'ADE',
-      clubIds: clubs.length ? clubs.map((c) => String(c.id_club)) : ['ADE'],
+      clubIds: clubs.length ? clubs.filter((c) => (c.reponse || 'ACCEPTEE') !== 'REFUSEE').map((c) => String(c.id_club)) : ['ADE'],
+      collab, invitedIds: clubs.filter((c) => c.reponse === 'EN_ATTENTE').map((c) => String(c.id_club)), refusedIds: clubs.filter((c) => c.reponse === 'REFUSEE').map((c) => String(c.id_club)),
       parrainApprovals: approvals,
       title: a.titre, type: a.type || 'Autre',
       roomWishId: wish ? String(wish.id_salle) : null, roomId: confirmed ? String(confirmed.id_salle) : null, place: a.lieu_autre || '',
@@ -217,6 +229,9 @@
       ressources: (data.resources || []).map((x) => ({ id_materiel: Number(x.id), quantite: Number(x.qty) || 1 })),
     };
   };
+  const FIELD = { titre: 'title', type: 'type', description: 'description', objectifs: 'objectives', public_cible: 'audience', intervenants: 'speakers', lieu_autre: 'place',
+    date_debut: 'date', date_fin: 'endDate', heure_debut: 'start', heure_fin: 'end', nb_participants_prevus: 'attendance', budget_prevu: 'budget', roomWishId: 'roomWishId', logistique_detail: 'logiDetail' };
+  const mapErrors = (errs) => { const o = {}; Object.keys(errs || {}).forEach((k) => { o[FIELD[k] || k] = errs[k]; }); return o; };
   const dbIdOf = (id) => { const r = state.byId[id]; return r ? r.dbId : 0; };
 
   const requests = {
@@ -226,7 +241,7 @@
       if (!opts.draft && Object.keys(errors).length) return fail('Le dossier est incomplet ou invalide.', { errors });
       if (opts.draft && (String(data.title || '').trim().length < 3 || !data.date)) return fail('Un brouillon doit au moins avoir un titre et une date.', { errors: { title: String(data.title || '').trim().length < 3 ? 'Titre requis.' : undefined, date: data.date ? undefined : 'Date requise.' } });
       const r = await call('activites.php', { body: Object.assign({ action: opts.draft ? 'save_draft' : 'submit' }, toPayload(data, clubId)) });
-      if (!r.ok) return fail(r.error);
+      if (!r.ok) return fail(r.error, r.errors ? { errors: mapErrors(r.errors) } : undefined);
       await refresh();
       return { ok: true, request: state.byId[Object.keys(state.byId).find((k) => state.byId[k].dbId === r.id_activite)] };
     },
@@ -237,7 +252,7 @@
       const merged = Object.assign({}, cur, patch, { logistics: patch.logistics || cur.logistics });
       const errors = N7SL.requests.validate(merged);
       const r = await call('activites.php', { body: Object.assign({ action: 'update_draft', id_activite: cur.dbId }, toPayload(merged, cur.clubId)) });
-      if (!r.ok) return fail(r.error);
+      if (!r.ok) return fail(r.error, r.errors ? { errors: mapErrors(r.errors) } : undefined);
       await refresh();
       return { ok: true, request: state.byId[id], errors };
     },
@@ -494,5 +509,27 @@
   workflow.submitBilan = submitBilan;
   workflow.saveAttendance = async () => ({ ok: true });
 
+  /** Réponse d'un club invité à une demande de collaboration. */
+  const collab = {
+    async respond(id, clubId, decision, motif) {
+      const cur = state.byId[id];
+      if (!cur) return fail('Dossier introuvable.');
+      const r = await call('collaboration.php', { body: { id_activite: cur.dbId, id_club: Number(clubId), decision: decision === 'accept' ? 'ACCEPTE' : 'REFUSE', motif: motif || '' } });
+      if (!r.ok) return fail(r.error);
+      await refresh();
+      return { ok: true, result: r };
+    },
+  };
+  /** Réouverture exceptionnelle d'un bilan clôturé (Responsable de la Vie Estudiantine). */
+  workflow.reopenBilan = async (id, motif) => {
+    const cur = state.byId[id];
+    if (!cur) return fail('Dossier introuvable.');
+    const r = await call('bilan.php', { body: { action: 'rouvrir', id_activite: cur.dbId, motif: String(motif || '').trim() } });
+    if (!r.ok) return fail(r.error);
+    await refresh();
+    return { ok: true };
+  };
+
+  N7SL.collab = collab;
   N7SL.api = { catalog, roomBlocks, csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

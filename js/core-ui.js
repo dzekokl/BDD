@@ -90,6 +90,7 @@
     if (portal === 'direction' && navId === 'validation-finale') return w.inbox(user).filter((r) => r.status === 'pending_direction').length;
     if (portal === 'direction' && navId === 'logistique-achats') return N.requests.list({ status: 'pending_logistics' }).length;
     if (portal === 'vie-etudiante' && navId === 'boite-activites') return w.inboxCount(user);
+    if (portal === 'club' && navId === 'mon-club') return N.requests.list({ clubId: user.clubId }).filter((r) => (r.invitedIds || []).includes(user.clubId)).length;
     if (portal === 'club' && navId === 'bureau-club') { const k = c.get(user.clubId); return k ? (k.bureau || []).length : 0; }
     return null;
   }

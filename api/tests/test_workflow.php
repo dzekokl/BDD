@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Tests automatisés du circuit de validation :
+ * Tests automatisés du circuit de validation (voir README pour le détail) :
  *   Club -> Parrain(s) -> ADE -> Responsable VE -> Vice-Direction -> SG (seulement si logistique requise) -> ACCEPTEE
  *   ADE (événement propre) -> Responsable VE -> Vice-Direction -> SG (si logistique) -> ACCEPTEE
  * Les salles sont confirmées à l'acceptation finale.
@@ -59,7 +59,20 @@ function activiteClub(string $titre, array $clubs, array $salles, int $dans, boo
         'logistique_requise' => $logi ? 1 : 0, 'logistique_detail' => $logi ? 'Sonorisation' : null,
     ], $president);
     assert_true($r['ok'] === true, "Création « {$titre} »");
-    return (int)$r['id_activite'];
+    $id = (int)$r['id_activite'];
+    // Les clubs invités acceptent la collaboration (leur président répond), puis leur parrain pourra donner son avis.
+    foreach (array_slice($clubs, 1) as $c) {
+        $rep = repondreCollaboration($id, (int)$c, presidentDuClub((int)$c), 'ACCEPTE');
+        assert_true($rep['ok'] === true, "Le club {$c} accepte de collaborer à « {$titre} »");
+    }
+    return $id;
+}
+function presidentDuClub(int $idClub): int
+{
+    $st = db()->prepare("SELECT e.id_personne FROM Diriger_club d JOIN Etudiant e ON e.id_etudiant = d.id_etudiant
+                         WHERE d.id_club = ? AND d.poste = 'Président' AND d.date_fin_poste IS NULL LIMIT 1");
+    $st->execute([$idClub]);
+    return (int)$st->fetchColumn();
 }
 
 $president = personne('y.bennani');
@@ -74,6 +87,7 @@ assert_true($president && $ade && $admin && $sg && $rve && $parrain1 && $parrain
 echo "\n=== S1 : un parrain refuse -> REFUSEE_PARRAIN ===\n";
 $a1 = activiteClub('S1 refus parrain', [1, 2], [2], 60, false, $president);
 assert_true(changerStatut($a1, $parrain1, 'REFUSE', '', 1)['ok'] === false, 'Refus sans motif rejeté');
+assert_true(changerStatut($a1, $parrain1, 'REFUSE', 'court', 1)['ok'] === false, 'Refus avec un motif trop court (moins de 10 caractères) rejeté');
 assert_true(changerStatut($a1, $parrain1, 'ACCEPTE', null, 1)['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', 'Parrain 1 accepte -> attend le parrain 2');
 assert_true(changerStatut($a1, $parrain2, 'REFUSE', 'Période d\'examens.', 2)['nouveau_statut'] === 'REFUSEE_PARRAIN', 'Parrain 2 refuse -> REFUSEE_PARRAIN');
 
@@ -138,10 +152,14 @@ assert_true($r['ok'] && $r['nouveau_statut'] === 'REFUSEE_ADMINISTRATION' && sta
 
 echo "\n=== S5 : conflit de salle à la confirmation par la Vice-Direction ===\n";
 $a6 = activiteClub('S5 occupe la salle', [1], [1], 65, false, $president, '09:00:00', '12:00:00');
+// Deux demandes simultanées pour la même salle sont acceptées tant qu'aucune n'est confirmée (le conflit se tranche à la confirmation)
+$a7 = activiteClub('S5 meme salle', [1], [1], 65, false, $president, '10:00:00', '11:00:00');
 changerStatut($a6, $parrain1, 'ACCEPTE', null, 1);
 changerStatut($a6, $ade, 'ACCEPTE');
 assert_true(changerStatut($a6, $admin, 'ACCEPTE')['nouveau_statut'] === 'EN_ATTENTE_RESPONSABLE', 'Première activité acceptée, salle 1 confirmée');
-$a7 = activiteClub('S5 meme salle', [1], [1], 65, false, $president, '10:00:00', '11:00:00');
+$r = creerActivite(['titre' => 'S5 trop tard', 'type' => 'Atelier', 'description' => 'Demande faite après la confirmation de la salle.', 'date_debut' => jour(65), 'date_fin' => jour(65),
+    'heure_debut' => '10:00', 'heure_fin' => '11:00', 'clubs' => [1], 'id_club_initiateur' => 1, 'salles' => [1]], $president);
+assert_true($r['ok'] === false && str_contains($r['error'], 'pas libre') && str_contains($r['error'], 'Salles libres'), 'Une salle déjà confirmée est refusée dès la demande, avec des salles libres proposées : ' . ($r['error'] ?? ''));
 changerStatut($a7, $parrain1, 'ACCEPTE', null, 1);
 changerStatut($a7, $ade, 'ACCEPTE');
 $r = changerStatut($a7, $admin, 'ACCEPTE');
@@ -217,5 +235,82 @@ changerStatut($a11, $ade, 'ACCEPTE');
 changerStatut($a11, $admin, 'ACCEPTE');
 $r = changerStatut($a11, $rve, 'REFUSE', 'Affiche non conforme au règlement.');
 assert_true($r['ok'] && $r['nouveau_statut'] === 'REFUSEE_RESPONSABLE' && statutsSalles($a11) === ['ANNULEE'], 'Responsable VE refuse -> REFUSEE_RESPONSABLE, salle annulée');
+
+echo "\n=== S9 : collaboration entre clubs (invitation, acceptation, parrains de chaque club) ===\n";
+$pres2 = presidentDuClub(2);
+$pres3 = presidentDuClub(3);
+$parrain3 = parrainDuClub(3);
+$mk = static fn(array $over = []) => creerActivite(array_merge([
+    'titre' => 'S9 collaboration', 'type' => 'Atelier', 'description' => 'Activité de test de collaboration entre clubs.',
+    'date_debut' => jour(80), 'date_fin' => jour(80), 'heure_debut' => '09:00', 'heure_fin' => '12:00',
+    'budget_prevu' => 100, 'clubs' => [1, 2, 3], 'id_club_initiateur' => 1, 'salles' => [],
+], $over), $president);
+$x = $mk(['clubs' => [2, 3], 'id_club_initiateur' => 2]);
+assert_true($x['ok'] === false, 'Un président ne peut pas lancer une activité au nom d\'un club qu\'il ne dirige pas');
+$r = $mk();
+assert_true($r['ok'] === true, 'Création avec deux clubs invités');
+$a9c = (int)$r['id_activite'];
+$org = static function (int $id): array {
+    $st = db()->prepare('SELECT id_club, reponse FROM Organiser WHERE id_activite = ? ORDER BY id_club');
+    $st->execute([$id]);
+    return array_column($st->fetchAll(), 'reponse', 'id_club');
+};
+assert_true($org($a9c) === [1 => 'ACCEPTEE', 2 => 'EN_ATTENTE', 3 => 'EN_ATTENTE'], 'Le club initiateur est accepté, les deux autres sont en attente');
+assert_true(!changerStatut($a9c, $parrain2, 'ACCEPTE', null, 2)['ok'], 'Le parrain d\'un club invité ne peut pas donner son avis avant l\'acceptation de son club');
+assert_true(!in_array($a9c, array_map(fn($a) => (int)$a['id_activite'], listerActivitesPourActeur(load_actor_by_personne_id($parrain2))), true), 'L\'invitation n\'apparaît pas dans la boîte du parrain du club invité');
+assert_true(in_array($a9c, array_map(fn($a) => (int)$a['id_activite'], listerActivitesPourActeur(load_actor_by_personne_id($pres2))), true), 'Le club invité voit l\'invitation');
+assert_true(!repondreCollaboration($a9c, 2, $president, 'ACCEPTE')['ok'], 'Le président d\'un autre club ne répond pas à la place du club invité');
+assert_true(!repondreCollaboration($a9c, 2, $pres2, 'REFUSE', 'non')['ok'], 'Refus de collaboration sans vrai motif rejeté');
+assert_true(changerStatut($a9c, $parrain1, 'ACCEPTE', null, 1)['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', 'Le parrain du club initiateur accepte : le dossier attend les clubs invités');
+assert_true(repondreCollaboration($a9c, 2, $pres2, 'ACCEPTE')['ok'], 'Le club 2 accepte de collaborer');
+assert_true(!repondreCollaboration($a9c, 2, $pres2, 'ACCEPTE')['ok'], 'Impossible de répondre deux fois');
+assert_true(changerStatut($a9c, $parrain2, 'ACCEPTE', null, 2)['nouveau_statut'] === 'EN_ATTENTE_PARRAINS', 'Le parrain du club 2 accepte : le club 3 n\'a pas encore répondu');
+$rf = repondreCollaboration($a9c, 3, $pres3, 'REFUSE', 'Nous ne sommes pas disponibles à cette date.');
+assert_true($rf['ok'] && $rf['statut'] === 'EN_ATTENTE_ADE', 'Le club 3 refuse : le dossier poursuit avec les clubs restants et passe à l\'ADE');
+assert_true($org($a9c)[3] === 'REFUSEE', 'Le club 3 est marqué refusé');
+assert_true(!in_array($a9c, array_map(fn($a) => (int)$a['id_activite'], listerActivitesPourActeur(load_actor_by_personne_id($pres3))), true), 'Le club qui a refusé ne voit plus le dossier');
+
+$r = $mk(['titre' => 'S9 tous acceptent']);
+$b9 = (int)$r['id_activite'];
+repondreCollaboration($b9, 2, $pres2, 'ACCEPTE');
+repondreCollaboration($b9, 3, $pres3, 'ACCEPTE');
+changerStatut($b9, $parrain1, 'ACCEPTE', null, 1);
+changerStatut($b9, $parrain2, 'ACCEPTE', null, 2);
+assert_true(statut($b9) === 'EN_ATTENTE_PARRAINS', 'Les trois parrains sont requis : deux avis ne suffisent pas');
+assert_true(changerStatut($b9, $parrain3, 'ACCEPTE', null, 3)['nouveau_statut'] === 'EN_ATTENTE_ADE', 'Le troisième parrain accepte : le dossier passe à l\'ADE');
+
+echo "\n=== S10 : validation des données et messages d'erreur ===\n";
+$cas = [
+    'titre trop long' => ['titre' => str_repeat('x', 300)],
+    'date inexistante' => ['date_debut' => '2027-02-30', 'date_fin' => '2027-02-30'],
+    'date passée' => ['date_debut' => '2020-01-01', 'date_fin' => '2020-01-01'],
+    'date très lointaine' => ['date_debut' => '2099-01-01', 'date_fin' => '2099-01-01'],
+    'heure invalide' => ['heure_debut' => '25:99'],
+    'fin avant début' => ['heure_debut' => '15:00', 'heure_fin' => '10:00'],
+    'budget négatif' => ['budget_prevu' => -5],
+    'budget énorme' => ['budget_prevu' => 1e30],
+    'budget texte' => ['budget_prevu' => 'abc'],
+    'participants négatifs' => ['nb_participants_prevus' => -3],
+    'titre tableau' => ['titre' => ['a' => 1]],
+    'club inexistant' => ['clubs' => [1, 9999]],
+    'salle inexistante' => ['salles' => [9999]],
+    'salle trop petite' => ['salles' => [1], 'nb_participants_prevus' => 5000],
+    'hors horaires' => ['salles' => [1], 'heure_debut' => '05:00', 'heure_fin' => '06:30'],
+];
+foreach ($cas as $nom => $over) {
+    $r = $mk(array_merge(['titre' => 'S10 ' . $nom, 'clubs' => [1], 'id_club_initiateur' => 1], $over));
+    $msg = (string)($r['error'] ?? '');
+    assert_true($r['ok'] === false && $msg !== '' && !preg_match('/SQLSTATE|Column|constraint|n7sl|`/i', $msg), "Rejeté proprement : {$nom} — {$msg}");
+}
+$motifs = changerStatut($a10, $admin, 'REFUSE', str_repeat('m', 2000));
+assert_true($motifs['ok'] === false, 'Motif de refus de plus de 1000 caractères rejeté');
+
+echo "\n=== S11 : confidentialité du snapshot (co-clubs) ===\n";
+require_once __DIR__ . '/../src/snapshot.php';
+$snap = @build_snapshot(load_actor_by_personne_id($president));
+$mesMembres = array_column($snap['adhesions'], 'id_etudiant');
+$etrangers = array_filter($snap['etudiants'], fn($e) => !in_array($e['id_etudiant'], $mesMembres));
+$fuite = array_filter($etrangers, fn($e) => $e['cin'] !== null || $e['email'] !== null || $e['date_naissance'] !== null || $e['cne'] !== null || $e['telephone'] !== null);
+assert_true(count($fuite) === 0, 'Un club ne reçoit ni e-mail, ni téléphone, ni CNE, ni CIN, ni date de naissance des étudiants d\'autres clubs (' . count($etrangers) . ' étudiants concernés, noms seuls)');
 
 echo "\nTous les tests du workflow ont réussi !\n";

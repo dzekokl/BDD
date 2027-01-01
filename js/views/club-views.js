@@ -27,7 +27,9 @@
   /* ---------------- mon-club ---------------- */
   N.views.register('mon-club', (main, ctx) => {
     const u = ctx.user, c = club(u), st = N.stats.club(u.clubId);
-    const rs = N.requests.list({ clubId: u.clubId, sort: 'date-desc' });
+    const allRs = N.requests.list({ clubId: u.clubId, sort: 'date-desc' });
+    const invites = allRs.filter((r) => (r.invitedIds || []).includes(u.clubId));
+    const rs = allRs.filter((r) => !(r.invitedIds || []).includes(u.clubId));
     const notifs = N.notifications.list(u, { limit: 5 });
     const rowActions = (r) => {
       const a = [];
@@ -37,7 +39,18 @@
       a.unshift(K.btn('Détails', `data-act="detail" data-id="${e(r.id)}"`, 'sm', 'visibility'));
       return a.join('');
     };
-    const card = (r) => `<article class="${cls.card} flex flex-col gap-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="font-mono text-label-sm">#${e(r.id)}</span><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">${e(K.when(r))} · ${e(K.where(r))}</p></div>${N.ui.statusBadge(r.status)}</div>
+    /* Collaboration : qui organise, qui a accepté, qui est encore invité */
+    const collabLine = (r) => {
+      const ids = (r.clubIds || []).concat(r.refusedIds || []);
+      if (ids.length < 2) return '';
+      const st = (id) => { const c = (r.collab || {})[id] || {}; return id === r.clubId ? ['Initiateur', 'bg-light-primary-container text-light-on-primary-container'] : c.reponse === 'EN_ATTENTE' ? ['Invitation en attente', 'bg-light-tertiary-container text-light-on-tertiary-container'] : c.reponse === 'REFUSEE' ? ['A refusé', 'bg-light-error-container text-light-on-error-container'] : ['A accepté', 'bg-light-secondary-container text-light-on-secondary-container']; };
+      return `<div class="flex flex-wrap items-center gap-1.5" aria-label="Clubs organisateurs"><span class="font-label text-label-sm text-light-on-surface-variant">Collaboration :</span>${ids.map((id) => { const x = st(id); return `<span class="inline-flex items-center gap-1 px-2 py-0.5 border-2 border-light-outline rounded-sm font-label text-label-sm ${x[1]}" ${((r.collab || {})[id] || {}).motif ? `title="${e(r.collab[id].motif)}"` : ''}>${e(K.clubName(id))} · ${e(x[0])}</span>`; }).join('')}</div>`;
+    };
+    const inviteCard = (r) => `<article class="${cls.card} flex flex-col gap-3 !border-light-tertiary"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="inline-flex items-center gap-1 px-2 py-0.5 border-2 border-light-outline rounded-sm font-label text-label-sm bg-light-tertiary-container text-light-on-tertiary-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">handshake</span>Invitation à collaborer</span><h3 class="font-headline text-headline-sm mt-1">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">Proposée par <strong>${e(K.clubName(r.clubId))}</strong> · ${e(K.when(r))} · ${e(K.where(r))}</p></div></div>
+      ${r.description ? `<p class="font-body text-body-md line-clamp-3">${e(r.description)}</p>` : ''}${collabLine(r)}
+      <p class="font-body text-label-sm text-light-on-surface-variant">Si vous acceptez, l'activité est ajoutée à votre club et votre parrain devra donner son avis avant le passage à l'ADE.</p>
+      <div class="flex flex-wrap gap-2 justify-end">${K.btn('Détails', `data-act="detail" data-id="${e(r.id)}"`, 'sm', 'visibility')}${K.btn('Refuser', `data-act="collab-no" data-id="${e(r.id)}"`, 'd', 'close')}${K.btn('Accepter la collaboration', `data-act="collab-yes" data-id="${e(r.id)}"`, 'p', 'handshake')}</div></article>`;
+    const card = (r) => `<article class="${cls.card} flex flex-col gap-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><span class="font-mono text-label-sm">#${e(r.id)}</span><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md text-light-on-surface-variant">${e(K.when(r))} · ${e(K.where(r))}</p></div>${N.ui.statusBadge(r.status)}</div>${collabLine(r)}
       ${r.status === 'revision' || r.status === 'refused' ? `<p class="p-3 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-body text-body-md"><strong>Motif :</strong> ${e(r.note)}</p>` : ''}
       <details><summary class="font-label text-label-md cursor-pointer">Circuit de validation</summary><div class="mt-2">${K.timeline(r)}</div></details>
       <div class="flex flex-wrap gap-2 justify-end">${rowActions(r)}</div></article>`;
@@ -45,6 +58,7 @@
     const root = K.mount(main, K.page(c ? c.name : 'Mon club', 'Tableau de bord du club', K.btn('Nouvelle demande', 'data-act="new"', 'p', 'add_circle'),
       K.kpis([['Dossiers en cours', String(st.active), 'dans le circuit de validation'], ['Activités validées', String(st.validated), 'à venir ou à clôturer'], ['Bilans à déposer', String(st.bilanDue), st.bilanDue ? 'activités passées sans bilan' : 'aucun en retard'], ['Activités archivées', String(st.archived), `${st.present} présences enregistrées`]])
       + (notifs.length ? `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications récentes</h2><ul class="flex flex-col gap-1.5">${notifs.map((n) => `<li class="font-body text-body-md ${n.read[u.id] ? 'text-light-on-surface-variant' : 'text-light-on-surface font-semibold'}">${e(N.dates.ts(n.at))} — <span class="font-label text-label-sm uppercase">${e(NOTIF[n.type] || 'Info')}</span> · ${e(n.text)}</li>`).join('')}</ul><div class="mt-3">${K.btn('Tout marquer comme lu', 'data-act="read"', 'sm')}</div></section>` : '')
+      + (invites.length ? `<section class="flex flex-col gap-3" aria-label="Invitations à collaborer"><h2 class="font-headline text-headline-md">Invitations à collaborer (${invites.length})</h2>${invites.map(inviteCard).join('')}</section>` : '')
       + `<section class="flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Mes dossiers</h2><div class="flex flex-nowrap items-center gap-2 w-full sm:w-auto"><div class="relative flex-1 sm:w-80 min-w-0"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input} pl-9"></div><button type="button" data-sort class="${cls.sm} !py-2.5 shrink-0" aria-label="Changer l'ordre de tri"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_vert</span><span data-sort-label>Plus récents</span></button></div></div><div data-dossiers>${DOSSIERS(rs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)))}</div></section>`));
     let sortDir = 'desc';
     const qInput = root.querySelector('[data-q]');
@@ -64,6 +78,8 @@
       edit: (b) => ctx.go('nouvelle-demande', { id: b.dataset.id }),
       bilan: (b) => ctx.go('depot-bilan-photos', { id: b.dataset.id }),
       read: async () => { await N.notifications.markRead(u); ctx.refresh(); },
+      'collab-yes': (b) => N.ui.ask({ title: 'Accepter la collaboration ?', text: 'L\'activité sera ajoutée à votre club et votre parrain sera invité à donner son avis.', submit: 'Accepter', icon: 'handshake' }, async () => { const r = await N.collab.respond(b.dataset.id, u.clubId, 'accept'); if (N.ui.report(r, 'Collaboration acceptée : votre parrain est sollicité.')) { N.ui.updateBadges(); ctx.refresh(); } return r; }),
+      'collab-no': (b) => N.ui.ask({ title: 'Refuser la collaboration ?', text: 'Le club initiateur en sera informé avec votre motif ; le dossier poursuit sans votre club.', submit: 'Refuser', danger: true, icon: 'close', field: { label: 'Motif du refus (10 caractères minimum)', required: true, minlength: 10, maxlength: 255 } }, async (v) => { const r = await N.collab.respond(b.dataset.id, u.clubId, 'refuse', v.note); if (N.ui.report(r, 'Refus transmis au club initiateur.')) { N.ui.updateBadges(); ctx.refresh(); } return r; }),
       submit: (b) => N.ui.ask({ title: 'Confirmer la transmission ?', text: 'Le dossier sera transmis à votre parrain.', submit: 'Transmettre', icon: 'send' }, async () => { const r = await N.workflow.submit(b.dataset.id, u); if (N.ui.report(r, 'Dossier soumis à votre parrain.')) { N.ui.updateBadges(); ctx.refresh(); } }),
       del: (b) => N.ui.ask({ title: 'Supprimer ce brouillon ?', text: 'Cette action est définitive.', submit: 'Supprimer', danger: true }, async () => { const r = await N.requests.remove(b.dataset.id, u); if (r.ok) { N.toast('Brouillon supprimé.', 'success'); ctx.refresh(); } return r; }),
     });
@@ -92,10 +108,10 @@
         ${field('Public cible', 'audience', I('audience', 'text', v.audience, 'maxlength="100" placeholder="Ex. étudiants de 2ᵉ année"'))}
         ${field('Début *', 'start', I('start', 'time', v.start, 'required'))}
         ${field('Fin *', 'end', I('end', 'time', v.end, 'required'))}
-        <div class="md:col-span-2">${block('Clubs co-organisateurs <span class="font-body text-label-sm text-light-on-surface-variant">(optionnel — leurs parrains devront tous accepter)</span>', 'coClubIds', K.combo({ name: 'coClubIds', multi: true, values: (v.clubIds || []).filter((id) => id !== u.clubId), placeholder: 'Rechercher et ajouter un club…', searchPlaceholder: 'Nom ou sigle du club…', options: N.clubs.list().filter((cl) => cl.id !== u.clubId).map((cl) => ({ value: cl.id, label: cl.name, sub: cl.short || '' })) }))}</div>
+        <div class="md:col-span-2">${block('Clubs co-organisateurs <span class="font-body text-label-sm text-light-on-surface-variant">(optionnel — chaque club invité doit accepter la collaboration, puis son parrain donne son avis)</span>', 'coClubIds', K.combo({ name: 'coClubIds', multi: true, values: (v.clubIds || []).filter((id) => id !== u.clubId), placeholder: 'Rechercher et ajouter un club…', searchPlaceholder: 'Nom ou sigle du club…', options: N.clubs.list().filter((cl) => cl.id !== u.clubId).map((cl) => ({ value: cl.id, label: cl.name, sub: cl.short || '' })) }))}</div>
         <div class="md:col-span-2">${block('Salle souhaitée', 'roomWishId', '<div data-rooms></div>')}</div>
         <div class="md:col-span-2">${field('Autre lieu (si pas de salle)', 'place', I('place', 'text', v.place, 'maxlength="120"'))}</div>
-        <p data-avail class="md:col-span-2 font-body text-body-md" role="status"></p>
+        <div data-avail class="md:col-span-2" role="status" aria-live="polite"></div>
         <div class="md:col-span-2">${field('Description * (20 caractères minimum)', 'description', `<textarea name="description" rows="4" maxlength="1500" class="${cls.input}">${e(v.description || '')}</textarea>`)}</div>
         <div class="md:col-span-2">${field('Objectifs', 'objectives', `<textarea name="objectives" rows="2" maxlength="800" class="${cls.input}">${e(v.objectives || '')}</textarea>`)}</div>
         <div class="md:col-span-2 flex flex-col gap-3 p-4 border-2 border-light-outline rounded bg-light-surface-container-low"><div><h3 class="font-headline text-headline-sm">Ressources nécessaires</h3><p class="font-body text-label-sm text-light-on-surface-variant">Choisissez dans le catalogue de l'établissement et précisez la quantité. L'ADE retiendra les éléments qu'elle peut fournir ; toute ressource logistique ajoute le visa du Secrétariat général.</p></div><div data-res class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>${field('Autres besoins logistiques (hors catalogue)', 'logiDetail', I('logiDetail', 'text', logiFree, 'maxlength="300" placeholder="Ex. accès parking pour un invité"'))}</div>
@@ -112,27 +128,57 @@
       return { title: fd.title, type: fd.type, attendance: fd.attendance, date: fd.date, endDate: fd.endDate || fd.date, audience: fd.audience, objectives: fd.objectives, speakers: fd.speakers, start: fd.start, end: fd.end, budget: fd.budget === '' ? 0 : Number(fd.budget), roomWishId: fd.roomWishId || null, place: fd.place, description: fd.description, clubIds: [u.clubId].concat(coClubIds), resources: picker.get().map((x) => ({ id: x.id, qty: x.qty })), logistics: { needed: logiNeeded(free), detail: [free, items].filter(Boolean).join(' — ') } };
     };
     const picker = K.resPicker(root.querySelector('[data-res]'), v.resources || []);
-    /* --- salles (liste issue de la base, indisponibilités calculées sur le créneau) --- */
-    const isRoomBusy = (roomId, d) => {
-      if (!d.date || !d.start || !d.end || d.end <= d.start || (d.endDate && d.endDate < d.date)) return false;
-      const days = d.endDate && d.endDate >= d.date ? N.dates.range(d.date, d.endDate) : [d.date];
-      return days.some((day) => N.bookings.conflicts(roomId, day, d.start, d.end, ex && ex.id).length > 0);
+    /* --- salles : état réel sur le créneau (réservée, bloquée, déjà demandée) et propositions les plus proches --- */
+    const T = (x) => String(x || '').slice(0, 5);
+    const state = (r, d, att) => {
+      const valid = d.date && d.start && d.end && d.end > d.start;
+      if (r.available === false) return { kind: 'off', sub: 'Salle indisponible', disabled: true };
+      if (att > 0 && att > r.capacity) return { kind: 'small', sub: `Trop petite : ${r.capacity} places pour ${att} participants`, disabled: true };
+      if (valid) {
+        const s = N.bookings.situation(r.id, d.date, d.start, d.end, ex && ex.id);
+        if (s.confirmed.length) return { kind: 'taken', sub: `Réservée de ${T(s.confirmed[0].start)} à ${T(s.confirmed[0].end)}`, disabled: true };
+        if (s.blocked.length) return { kind: 'blocked', sub: `Bloquée de ${T(s.blocked[0].start)} à ${T(s.blocked[0].end)}${s.blocked[0].reason ? ' (' + s.blocked[0].reason + ')' : ''}`, disabled: true };
+        if (s.pending.length) return { kind: 'pending', sub: `Déjà demandée de ${T(s.pending[0].start)} à ${T(s.pending[0].end)} par un autre dossier`, disabled: false };
+      }
+      return { kind: 'free', sub: 'Disponible', disabled: false };
     };
-    let roomSel = v.roomWishId || '', lastRooms = '';
+    let roomSel = v.roomWishId || '', lastRooms = '', lostRoom = '';
     const renderRooms = () => {
       const d = data(), box = root.querySelector('[data-rooms]'), el = root.querySelector('[data-avail]');
       const live = box.querySelector('.n7-combo'); if (live) roomSel = K.comboVal(live)[0] || '';
       const att = Number(d.attendance) || 0;
-      const opts = [{ value: '', label: 'Aucune / autre lieu' }].concat(roomOpts.map((r) => {
-        const busy = r.available === false || isRoomBusy(r.id, d), small = att > 0 && att > r.capacity;
-        return { value: r.id, label: `${r.name} (${r.capacity} places)`, sub: busy ? 'Indisponible sur ce créneau' : small ? `Capacité insuffisante pour ${att} participants` : 'Disponible', disabled: busy || small };
-      }));
-      if (roomSel && (opts.find((o) => o.value === roomSel) || {}).disabled) roomSel = '';
+      const valid = d.date && d.start && d.end && d.end > d.start;
+      const states = {}; roomOpts.forEach((r) => { states[r.id] = state(r, d, att); });
+      const opts = [{ value: '', label: 'Aucune / autre lieu' }].concat(roomOpts.map((r) => ({ value: r.id, label: `${r.name} (${r.capacity} places)`, sub: states[r.id].sub, disabled: states[r.id].disabled })));
+      if (roomSel && states[roomSel] && states[roomSel].disabled) { lostRoom = roomSel; roomSel = ''; } else if (roomSel) lostRoom = '';
       const key = JSON.stringify(opts) + '|' + roomSel;
       if (key !== lastRooms) { lastRooms = key; box.innerHTML = K.combo({ name: 'roomWishId', value: roomSel, options: opts, placeholder: 'Choisir une salle…', searchPlaceholder: 'Rechercher une salle…' }); }
-      el.className = 'md:col-span-2 font-body text-body-md text-light-secondary';
-      el.textContent = roomSel ? '✓ Salle disponible sur ce créneau.' : '';
+      el.className = 'md:col-span-2 flex flex-col gap-2 font-body text-body-md';
+      const chip = (t, a, ic) => `<button type="button" ${a} class="${cls.sm}"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ic}</span><span>${e(t)}</span></button>`;
+      const box2 = (tone, ic, body) => `<div class="p-3 border-2 border-light-outline rounded flex items-start gap-2 ${tone}"><span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">${ic}</span><div class="flex flex-col gap-2 min-w-0">${body}</div></div>`;
+      let html = '';
+      if (lostRoom && valid) {
+        const lr = N.rooms.get(lostRoom), why = states[lostRoom] ? states[lostRoom].sub : 'indisponible';
+        const slots = states[lostRoom] && ['taken', 'blocked'].includes(states[lostRoom].kind) ? N.bookings.nearestFree(lostRoom, d.date, d.start, d.end, ex && ex.id, 3) : [];
+        const alt = N.bookings.freeRooms(d.date, d.start, d.end, att, ex && ex.id, lostRoom).slice(0, 3);
+        html = box2('bg-light-error-container text-light-on-error-container', 'event_busy', `<p><strong>${e(lr ? lr.name : 'Cette salle')}</strong> n'est pas disponible à ce créneau : ${e(why.charAt(0).toLowerCase() + why.slice(1))}.</p>`
+          + (slots.length ? `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-sm">Créneaux libres les plus proches dans cette salle :</span>${slots.map((x) => chip(`${x.start}–${x.end}`, `data-slot="${x.start}|${x.end}"`, 'schedule')).join('')}</div>` : '')
+          + (alt.length ? `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-sm">Salles libres sur votre créneau :</span>${alt.map((x) => chip(`${x.name} (${x.capacity})`, `data-room="${e(x.id)}"`, 'meeting_room')).join('')}</div>` : '<p class="font-label text-label-sm">Aucune autre salle libre sur ce créneau : modifiez l\'horaire ou la date.</p>'));
+      } else if (roomSel && states[roomSel] && states[roomSel].kind === 'pending') {
+        html = box2('bg-light-tertiary-container text-light-on-tertiary-container', 'warning', `<p>${e(states[roomSel].sub)}. Votre demande reste possible, mais la salle sera attribuée au dossier confirmé en premier par la Vice-Direction.</p>`);
+      } else if (roomSel) {
+        html = box2('bg-light-secondary-container text-light-on-secondary-container', 'check_circle', '<p>Salle disponible sur ce créneau.</p>');
+      } else if (valid && !String(d.place || '').trim()) {
+        const alt = N.bookings.freeRooms(d.date, d.start, d.end, att, ex && ex.id).slice(0, 3);
+        html = alt.length ? `<div class="flex flex-wrap items-center gap-2"><span class="font-label text-label-sm text-light-on-surface-variant">Salles libres sur ce créneau :</span>${alt.map((x) => chip(`${x.name} (${x.capacity})`, `data-room="${e(x.id)}"`, 'meeting_room')).join('')}</div>` : '<p class="font-label text-label-sm text-light-on-error-container">Aucune salle n\'est libre sur ce créneau.</p>';
+      }
+      if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
     };
+    root.querySelector('[data-avail]').addEventListener('click', (ev) => {
+      const sl = ev.target.closest('[data-slot]'), rm = ev.target.closest('[data-room]');
+      if (sl) { const [a, b2] = sl.dataset.slot.split('|'); f.elements.start.value = a; f.elements.end.value = b2; lostRoom = ''; renderRooms(); }
+      if (rm) { roomSel = rm.dataset.room; lostRoom = ''; root.querySelector('[data-rooms]').innerHTML = ''; lastRooms = ''; renderRooms(); }
+    });
     f.addEventListener('input', renderRooms); f.addEventListener('change', renderRooms); renderRooms();
     const form0 = root.querySelector('form[data-f="req"]');
     let dirty = false;
@@ -232,6 +278,7 @@
     const u = ctx.user, today = N.dates.todayISO();
     const tab = ['presences', 'prix', 'documents'].includes(ctx.params.tab) ? ctx.params.tab : 'presences';
     const past = r.date <= today;
+    const locked = r.status === 'archived';
     const att = N.participation.list(r.id);
     const sum = N.stats.attendance({ requestId: r.id });
     const members = N.adhesions.list({ clubId: u.clubId, status: 'active' });
@@ -239,22 +286,23 @@
     let body = '';
     if (tab === 'presences') {
       body = !past ? N.ui.emptyState('Le pointage est ouvert à partir du jour de l’activité.', 'schedule')
-        : `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher (nom, CNE)…" class="${cls.input} max-w-xs">${K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload')}${K.btn('Pointer par CNE', 'data-act="byc"', 's', 'badge')}${K.btn('Charger les adhérents', 'data-act="load"', 's', 'groups')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}</div><div data-att></div>`;
+        : `<div class="flex flex-wrap items-center gap-3"><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher (nom, CNE)…" class="${cls.input} max-w-xs">${locked ? '' : K.btn('Importer CSV / XLSX', 'data-act="import"', 's', 'upload') + K.btn('Pointer par CNE', 'data-act="byc"', 's', 'badge') + K.btn('Charger les adhérents', 'data-act="load"', 's', 'groups')}${K.btn('Exporter', 'data-act="export"', 's', 'download')}${K.btn('Modèle CSV', 'data-act="model"', 's', 'description')}</div><div data-att></div>`;
     } else if (tab === 'prix') {
       const pz = N.prizes.list({ requestId: r.id });
-      body = `<div class="flex justify-end">${K.btn('Ajouter un prix', 'data-act="pz"', 'p', 'emoji_events')}</div>` + K.table(['Rang', 'Prix', 'Lauréat', 'Montant', ''], pz.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—', K.actions(K.btn('Supprimer', `data-act="pzrm" data-id="${e(p.id)}"`, 'smd', 'delete'))]), 'Aucun prix décerné pour cette activité.');
+      body = (locked ? '' : `<div class="flex justify-end">${K.btn('Ajouter un prix', 'data-act="pz"', 'p', 'emoji_events')}</div>`) + K.table(['Rang', 'Prix', 'Lauréat', 'Montant', ''], pz.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—', locked ? '' : K.actions(K.btn('Supprimer', `data-act="pzrm" data-id="${e(p.id)}"`, 'smd', 'delete'))]), 'Aucun prix décerné pour cette activité.');
     } else {
       const docs = N.documents.list({ requestId: r.id });
       body = `<div class="flex flex-col gap-1.5"><div class="flex items-center gap-3">${K.btn('Téléverser un document', 'data-act="up"', 'p', 'upload_file')}</div><p class="font-body text-[12px] leading-snug text-light-on-surface-variant">PDF, images ou Office · 10 Mo max · un nouveau dépôt du même type crée une nouvelle version.</p></div>` + K.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], K.docsRows(docs, { remove: true }), 'Aucun document pour cette activité.');
     }
     const right = `${K.btn('Retour', 'data-act="back"', 's', 'arrow_back')}${r.status === 'validated' && past ? K.btn('Déposer le bilan', 'data-act="bilan"', 'p', 'upload_file') : ''}`;
-    const root = K.mount(main, K.page(r.title, `${K.when(r)} · ${K.where(r)}`, right, kp + K.tabs([['presences', 'Présences'], ['prix', 'Prix'], ['documents', 'Documents']], tab) + body));
+    const lockBanner = locked ? `<div role="status" class="p-3 border-2 border-light-outline rounded bg-light-tertiary-container text-light-on-tertiary-container flex items-start gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span><p class="font-body text-body-md"><strong>Bilan clôturé.</strong> Les présences, les prix et le bilan sont verrouillés pour garantir la fiabilité des rapports. Pour une correction, demandez à la Responsable de la Vie Estudiantine de rouvrir le bilan.</p></div>` : '';
+    const root = K.mount(main, K.page(r.title, `${K.when(r)} · ${K.where(r)}`, right, lockBanner + kp + K.tabs([['presences', 'Présences'], ['prix', 'Prix'], ['documents', 'Documents']], tab) + body));
     root.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => ctx.go('bilans-presences', { id: r.id, tab: t.dataset.tab })));
     if (tab === 'presences' && past) {
       const box = root.querySelector('[data-att]');
       const draw = (q) => {
         const l = q ? att.filter((a) => `${a.name} ${a.cne}`.toLowerCase().includes(q)) : att;
-        box.innerHTML = K.table(['Nom', 'CNE', 'Filière', 'Niveau', 'Statut', ''], l.map((a) => [`<strong>${e(a.name)}</strong>`, e(a.cne), e(a.filiere || '—'), e(a.niveau || '—'), a.present ? '<span class="font-label text-label-md text-light-secondary">Présent</span>' : '<span class="font-label text-label-md text-light-on-error-container">Absent</span>', K.actions(`${K.btn(a.present ? 'Marquer absent' : 'Marquer présent', `data-act="tg" data-id="${e(a.studentId)}" data-p="${a.present ? 0 : 1}"`, a.present ? 'warn' : 'ok', a.present ? 'person_off' : 'how_to_reg')}${K.btn('Retirer', `data-act="prm" data-id="${e(a.studentId)}"`, 'smd', 'delete')}`)]), 'Aucun étudiant pointé. Importez une liste, pointez par CNE ou chargez les adhérents du club.');
+        box.innerHTML = K.table(['Nom', 'CNE', 'Filière', 'Niveau', 'Statut', ''], l.map((a) => [`<strong>${e(a.name)}</strong>`, e(a.cne || '—'), e(a.filiere || '—'), e(a.niveau || '—'), a.present ? '<span class="font-label text-label-md text-light-secondary">Présent</span>' : '<span class="font-label text-label-md text-light-on-error-container">Absent</span>', locked ? '' : K.actions(`${K.btn(a.present ? 'Marquer absent' : 'Marquer présent', `data-act="tg" data-id="${e(a.studentId)}" data-p="${a.present ? 0 : 1}"`, a.present ? 'warn' : 'ok', a.present ? 'person_off' : 'how_to_reg')}${K.btn('Retirer', `data-act="prm" data-id="${e(a.studentId)}"`, 'smd', 'delete')}`)]), 'Aucun étudiant pointé. Importez une liste, pointez par CNE ou chargez les adhérents du club.');
       };
       root.querySelector('[data-q]').addEventListener('input', (ev) => draw(ev.target.value.trim().toLowerCase()));
       draw('');

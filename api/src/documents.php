@@ -45,7 +45,7 @@ function m6_donnees_activite(int $idActivite): ?array
     $st = $pdo->prepare(
         'SELECT c.id_club, c.nom_club, c.sigle, o.est_initiateur
            FROM Organiser o JOIN Club c ON c.id_club = o.id_club
-          WHERE o.id_activite = :id
+          WHERE o.id_activite = :id AND o.reponse = \'ACCEPTEE\'
           ORDER BY o.est_initiateur DESC, c.nom_club'
     );
     $st->execute([':id' => $idActivite]);
@@ -176,7 +176,7 @@ function genererDocument(int $idActivite, array|int $acteur, string $type): arra
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     if (!in_array($type, M6_TYPES_GENERABLES, true)) {
         return ['ok' => false, 'error' => 'Type invalide (AFFICHE, BILAN, DEMANDE ou AUTORISATION).'];
@@ -207,7 +207,7 @@ function genererDocument(int $idActivite, array|int $acteur, string $type): arra
     try {
         $doc = m6_enregistrer_document($idActivite, $type, $html, $acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     return ['ok' => true, 'document' => $doc];
 }
@@ -257,7 +257,7 @@ function deposerDocument(int $idActivite, array|int $acteur, string $cheminTmp, 
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     $typeSpa = strtoupper(trim($typeSpa));
     if (!in_array($typeSpa, M6_TYPES_DEPOT, true)) {
@@ -325,7 +325,7 @@ function deposerDocument(int $idActivite, array|int $acteur, string $cheminTmp, 
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     return ['ok' => true, 'document' => ['id_document' => $idDoc, 'type' => $type, 'version' => $version]];
 }
@@ -336,7 +336,7 @@ function supprimerDocument(int $idDocument, array|int $acteur): array
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     $st = db()->prepare('SELECT id_document, id_activite, type, fichier, id_etudiant_deposant FROM Document WHERE id_document = :d');
     $st->execute([':d' => $idDocument]);

@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'SELECT c.id_club, c.nom_club, c.sigle, o.est_initiateur
            FROM Organiser o
            JOIN Club c ON c.id_club = o.id_club
-          WHERE o.id_activite = :id
+          WHERE o.id_activite = :id AND o.reponse <> \'REFUSEE\'
           ORDER BY o.est_initiateur DESC, c.nom_club'
     );
     $stSalles = $pdo->prepare(

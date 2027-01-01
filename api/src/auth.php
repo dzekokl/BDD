@@ -102,7 +102,8 @@ function load_actor_by_personne_id(int $idPersonne): ?array
     return $actor;
 }
 
-const LOGIN_MAX_ECHECS = 5;      // échecs consécutifs avant verrouillage du compte
+const LOGIN_MAX_ECHECS = 5;      // échecs depuis une même adresse IP sur un même compte avant verrouillage (pour cette adresse seulement)
+const LOGIN_MAX_ECHECS_GLOBAL = 30; // échecs cumulés toutes adresses confondues avant verrouillage complet du compte
 const LOGIN_VERROU_MIN = 15;     // durée du verrouillage (minutes)
 const RL_FENETRE_MIN = 10;       // fenêtre du limiteur par adresse IP (minutes)
 const RL_LOGIN_MAX = 20;         // échecs de connexion par IP dans la fenêtre
@@ -178,6 +179,11 @@ function login_detail(string $email, string $password): array
     $st->execute([':e' => trim($email)]);
     $u = $st->fetch();
 
+    // Verrouillage par couple (compte, adresse IP) : un tiers ne peut pas bloquer l'accès du titulaire depuis une autre adresse.
+    if ($u && ($w = rate_limit_attente('c' . $u['id_personne'], LOGIN_MAX_ECHECS, LOGIN_VERROU_MIN)) > 0) {
+        return ['error' => 'Trop d\'essais incorrects depuis cet appareil. Réessayez dans ' . max(1, (int)ceil($w / 60)) . ' minute(s) ou réinitialisez votre mot de passe.',
+                'status' => 423, 'retry' => $w];
+    }
     if ($u && (int)$u['verrou_restant'] > 0) {
         return ['error' => 'Compte temporairement verrouillé après plusieurs échecs. Réessayez dans '
                 . max(1, (int)ceil((int)$u['verrou_restant'] / 60)) . ' minute(s) ou réinitialisez votre mot de passe.',
@@ -193,8 +199,9 @@ function login_detail(string $email, string $password): array
     if (!$u || !(int)$u['actif'] || !$ok) {
         rate_limit_noter('login');
         if ($u && (int)$u['actif']) {
+            rate_limit_noter('c' . $u['id_personne']);
             $n = (int)$u['tentatives_echec'] + 1;
-            if ($n >= LOGIN_MAX_ECHECS) {
+            if ($n >= LOGIN_MAX_ECHECS_GLOBAL) {
                 $pdo->prepare('UPDATE Personne SET tentatives_echec = 0, verrouille_jusqua = NOW() + INTERVAL ' . LOGIN_VERROU_MIN . ' MINUTE WHERE id_personne = :i')
                     ->execute([':i' => $u['id_personne']]);
                 journal_securite((int)$u['id_personne'], 'auth.verrouillage', $n . ' échecs consécutifs');
@@ -217,6 +224,7 @@ function login_detail(string $email, string $password): array
     $_SESSION = ['uid' => $actor['id_personne'], 'id_personne' => $actor['id_personne'],
                  'id_compte' => $actor['id_compte'], 'roles' => $actor['roles']];
 
+    $pdo->prepare('DELETE FROM Limite_connexion WHERE ip = :ip AND type = :t')->execute([':ip' => client_ip(), ':t' => 'c' . $actor['id_personne']]);
     $pdo->prepare('UPDATE Personne SET derniere_connexion = NOW(), tentatives_echec = 0, verrouille_jusqua = NULL WHERE id_personne = :i')
         ->execute([':i' => $actor['id_personne']]);
 

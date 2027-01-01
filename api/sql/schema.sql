@@ -330,6 +330,11 @@ CREATE TABLE `Organiser` (
   `id_club`        INT UNSIGNED NOT NULL,
   `id_activite`    INT UNSIGNED NOT NULL,
   `est_initiateur` TINYINT(1)   NOT NULL DEFAULT 0,
+  -- Collaboration : le club initiateur invite les autres clubs ; chacun doit accepter avant d'être consulté (parrain) et compté.
+  `reponse`        ENUM('ACCEPTEE', 'EN_ATTENTE', 'REFUSEE') NOT NULL DEFAULT 'ACCEPTEE',
+  `date_reponse`   DATETIME     NULL,
+  `id_personne_reponse` INT UNSIGNED NULL,
+  `motif_reponse`  VARCHAR(255) NULL,
   PRIMARY KEY (`id_club`, `id_activite`),
   CONSTRAINT `fk_organiser_club`
     FOREIGN KEY (`id_club`) REFERENCES `Club` (`id_club`)
@@ -565,7 +570,7 @@ CREATE TABLE `Notification` (
   `id_notification` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `id_personne`     INT UNSIGNED NOT NULL,
   `id_activite`     INT UNSIGNED NULL,
-  `type`            ENUM('workflow', 'revision', 'refus', 'validation', 'bilan') NOT NULL DEFAULT 'workflow',
+  `type`            ENUM('workflow','revision','refus','validation','bilan','collaboration') NOT NULL DEFAULT 'workflow',
   `message`         VARCHAR(255) NOT NULL,
   `lu`              TINYINT(1)   NOT NULL DEFAULT 0,
   `date_creation`   DATETIME     NOT NULL,

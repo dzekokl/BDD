@@ -1032,6 +1032,7 @@
         });
       });
       const loginErr = (() => { let e = root.querySelector('#login-error'); if (!e) { e = document.createElement('p'); e.id = 'login-error'; e.setAttribute('role', 'alert'); e.className = 'hidden p-2.5 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-label text-label-md'; loginForm.insertBefore(e, loginForm.firstChild); } return e; })();
+      if (new URLSearchParams(location.search).get('expired') === '1') { loginErr.textContent = 'Votre session a expiré (inactivité ou déconnexion depuis un autre appareil). Reconnectez-vous pour reprendre là où vous étiez.'; loginErr.classList.remove('hidden'); }
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         loginErr.classList.add('hidden');

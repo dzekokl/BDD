@@ -914,6 +914,31 @@
     conflicts(roomId, date, start, end, excludeRequestId, excludeBookingId) {
       return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
     },
+    /** Situation d'une salle sur un créneau : réservations confirmées, demandes en cours de validation et blocages qui se chevauchent. */
+    situation(roomId, date, start, end, excludeRequestId) {
+      const all = bookings.conflicts(roomId, date, start, end, excludeRequestId);
+      return { confirmed: all.filter((b) => b.status === 'confirmed'), pending: all.filter((b) => b.status === 'preBooked'), blocked: all.filter((b) => b.status === 'blocked') };
+    },
+    /** Plages libres les plus proches (même durée, entre 07:00 et 22:00) pour une salle : au plus une avant et une après l'horaire souhaité. */
+    nearestFree(roomId, date, start, end, excludeRequestId, limit) {
+      const toMin = (t) => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+      const toHm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      const OPEN = 7 * 60, CLOSE = 22 * 60, dur = toMin(end) - toMin(start);
+      if (!(dur > 0)) return [];
+      const busy = load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).map((b) => [toMin(b.start), toMin(b.end)]).sort((a, b) => a[0] - b[0]);
+      const gaps = []; let cur = OPEN;
+      busy.forEach((iv) => { if (iv[0] > cur) gaps.push([cur, iv[0]]); cur = Math.max(cur, iv[1]); });
+      if (cur < CLOSE) gaps.push([cur, CLOSE]);
+      const want = toMin(start), out = [];
+      gaps.forEach((g) => { if (g[1] - g[0] >= dur) { const s0 = Math.min(Math.max(want, g[0]), g[1] - dur); out.push({ start: toHm(s0), end: toHm(s0 + dur), gap: Math.abs(s0 - want) }); } });
+      return out.sort((a, b) => a.gap - b.gap).slice(0, limit || 3);
+    },
+    /** Salles sans réservation confirmée ni blocage sur le créneau, de capacité suffisante, les plus proches de la capacité demandée d'abord. */
+    freeRooms(date, start, end, attendance, excludeRequestId, exceptRoomId) {
+      return roomList().filter((r) => r.available !== false && r.id !== exceptRoomId && !(attendance > 0 && attendance > r.capacity))
+        .filter((r) => { const s = bookings.situation(r.id, date, start, end, excludeRequestId); return !s.confirmed.length && !s.blocked.length; })
+        .sort((a, b) => Math.abs(a.capacity - (attendance || 0)) - Math.abs(b.capacity - (attendance || 0)));
+    },
     block(data, by) {
       if (store.serverMode) return N7SL.api.roomBlocks.block(data, by);
       if (!roomList().some((r) => r.id === data.roomId)) return fail('Salle inconnue.');
@@ -1292,6 +1317,8 @@
       return ok({ request: result, complete: true });
     },
     /** club deposits the post-event bilan. Allowed once the activity date has been reached. */
+    /** Réouverture exceptionnelle d'un bilan clôturé (Responsable de la Vie Estudiantine, serveur uniquement). */
+    reopenBilan(id, motif) { return store.serverMode ? N7SL.api.workflow.reopenBilan(id, motif) : fail('La réouverture nécessite le serveur.'); },
     submitBilan(id, user, bilan) {
       if (store.serverMode) return N7SL.api.workflow.submitBilan(id, user, bilan);
       const d = load();

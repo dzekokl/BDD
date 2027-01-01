@@ -33,6 +33,12 @@ function build_snapshot(array $actor): array
            JOIN Personne p ON p.id_personne = pa.id_personne
           WHERE pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE()"
     )->fetchAll();
+    $voitTout = in_array('RVE', $actor['roles'] ?? [], true) || in_array('ADE', $actor['roles'] ?? [], true);
+    $miens = array_map(fn($c) => (int)$c['id_club'], $actor['clubs_diriges'] ?? []);
+    foreach ($bureau as &$bb) {
+        if (!$voitTout && !in_array((int)$bb['id_club'], $miens, true)) $bb['cne'] = null;
+    }
+    unset($bb);
     foreach ($clubs as &$c) {
         $c['bureau']   = array_values(array_filter($bureau, fn($b) => (int)$b['id_club'] === (int)$c['id_club']));
         $c['parrains'] = array_values(array_filter($parrains, fn($b) => (int)$b['id_club'] === (int)$c['id_club']));
@@ -50,7 +56,7 @@ function build_snapshot(array $actor): array
             "SELECT DISTINCT a.*, e.code_etape, e.libelle_etape
                FROM Activite a
                JOIN Etape e ON e.id_etape = a.id_etape_courante
-               JOIN Organiser o ON o.id_activite = a.id_activite
+               JOIN Organiser o ON o.id_activite = a.id_activite AND o.reponse = 'ACCEPTEE'
                JOIN Parrainer pr ON pr.id_club = o.id_club AND pr.id_parrain = :idp
                     AND (pr.date_fin_parrainage IS NULL OR pr.date_fin_parrainage >= CURDATE())
               WHERE a.statut <> 'BROUILLON'
@@ -65,7 +71,7 @@ function build_snapshot(array $actor): array
     $byAct = ['clubs' => [], 'salles' => [], 'validations' => [], 'besoins' => []];
     if ($ids) {
         $in = implode(',', $ids);
-        foreach ($pdo->query("SELECT o.id_activite, c.id_club, c.nom_club, c.sigle, o.est_initiateur FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
+        foreach ($pdo->query("SELECT o.id_activite, c.id_club, c.nom_club, c.sigle, o.est_initiateur, o.reponse, o.motif_reponse FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
             $byAct['clubs'][(int)$r['id_activite']][] = $r;
         }
         foreach ($pdo->query("SELECT id_activite, id_salle, date_reservation, heure_debut_res, heure_fin_res, statut_reservation FROM Reserver WHERE id_activite IN ($in) ORDER BY date_reservation, heure_debut_res") as $r) {
@@ -161,8 +167,22 @@ function build_snapshot(array $actor): array
         $where = $ids ? 'e.id_etudiant IN (' . implode(',', $ids) . ')' : '0=1';
     }
     if ($isRve || $mesClubs || $isAde) {
+        // Minimisation des données : un club ne reçoit le détail (e-mail, téléphone, CNE, CIN, naissance) que de ses propres membres.
+        // Les étudiants d'un club co-organisateur n'apparaissent que par leur nom (pointage des présences d'une activité commune).
+        $propres = $isRve || $isAde ? null : array_flip(array_map('intval', array_merge(array_column($adhesions, 'id_etudiant'), array_column($bureauHist, 'id_etudiant'))));
+        foreach ($bureau as $b) {
+            if ($propres !== null && in_array((int)$b['id_club'], $mesClubs, true)) $propres[(int)$b['id_etudiant']] = true;
+        }
         $etudiants = $pdo->query("SELECT e.id_etudiant, e.cne, e.filiere, e.niveau, e.annee_universitaire, p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.sexe, p.date_naissance, p.cin, p.actif
                                     FROM Etudiant e JOIN Personne p ON p.id_personne = e.id_personne WHERE $where ORDER BY p.nom, p.prenom")->fetchAll();
+        if ($propres !== null) {
+            foreach ($etudiants as &$et) {
+                if (!isset($propres[(int)$et['id_etudiant']])) {
+                    foreach (['cne', 'filiere', 'niveau', 'annee_universitaire', 'email', 'telephone', 'sexe', 'date_naissance', 'cin'] as $k) $et[$k] = null;
+                }
+            }
+            unset($et);
+        }
     }
     if ($isRve) {
         $comptes = $pdo->query("SELECT p.id_personne, p.nom, p.prenom, p.email, p.telephone, p.actif, p.derniere_connexion, p.doit_changer_mdp,

@@ -12,6 +12,8 @@ if (($d['action'] ?? '') === 'supprimer') {
     $ida = (int)$s->fetchColumn();
     if (!$ida) repondre(['ok' => false, 'error' => 'Prix introuvable.'], 404);
     if (!m6_peut_ecrire_activite($u, $ida)) repondre(['ok' => false, 'error' => 'Action réservée au bureau du club organisateur.'], 403);
+    $sa = $pdo->prepare('SELECT statut FROM Activite WHERE id_activite = ?'); $sa->execute([$ida]);
+    if ($sa->fetchColumn() === 'CLOTUREE') repondre(['ok' => false, 'error' => 'Le bilan est clôturé : les prix ne peuvent plus être modifiés.'], 409);
     $pdo->prepare('DELETE FROM Prix WHERE id_prix = ?')->execute([(int)$d['id_prix']]);
     repondre(['ok' => true]);
 }
@@ -19,7 +21,9 @@ if (($d['action'] ?? '') !== 'ajouter') repondre(['ok' => false, 'error' => 'Act
 $ida = (int)($d['id_activite'] ?? 0);
 if (!m6_peut_ecrire_activite($u, $ida)) repondre(['ok' => false, 'error' => 'Action réservée au bureau du club organisateur.'], 403);
 $s = $pdo->prepare('SELECT statut FROM Activite WHERE id_activite = ?'); $s->execute([$ida]);
-if (!in_array($s->fetchColumn(), ['ACCEPTEE', 'CLOTUREE'], true)) repondre(['ok' => false, 'error' => 'Seules les activités acceptées ou archivées peuvent recevoir un prix.'], 409);
+$st0 = $s->fetchColumn();
+if ($st0 === 'CLOTUREE') repondre(['ok' => false, 'error' => 'Le bilan est clôturé : les prix ne peuvent plus être modifiés.'], 409);
+if ($st0 !== 'ACCEPTEE') repondre(['ok' => false, 'error' => 'Seules les activités acceptées peuvent recevoir un prix.'], 409);
 $titre = trim((string)($d['intitule'] ?? ''));
 if (mb_strlen($titre) < 3) repondre(['ok' => false, 'error' => 'Intitulé du prix requis.', 'field' => 'title'], 422);
 $rang = ($d['rang'] ?? '') === '' || $d['rang'] === null ? null : (int)$d['rang'];

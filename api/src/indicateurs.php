@@ -28,7 +28,7 @@ function m6_filtre_activites(array $actor, ?int $idClub, ?string $annee): ?array
         if ($visibles !== null && !in_array($idClub, $visibles, true)) {
             return null;
         }
-        $where[] = 'a.id_activite IN (SELECT o.id_activite FROM Organiser o WHERE o.id_club = :club)';
+        $where[] = 'a.id_activite IN (SELECT o.id_activite FROM Organiser o WHERE o.id_club = :club AND o.reponse = \'ACCEPTEE\')';
         $params[':club'] = $idClub;
     } elseif ($visibles !== null) {
         if (!$visibles) {
@@ -39,7 +39,7 @@ function m6_filtre_activites(array $actor, ?int $idClub, ?string $annee): ?array
             $in[] = ":v{$i}";
             $params[":v{$i}"] = $id;
         }
-        $where[] = 'a.id_activite IN (SELECT o.id_activite FROM Organiser o WHERE o.id_club IN (' . implode(',', $in) . '))';
+        $where[] = 'a.id_activite IN (SELECT o.id_activite FROM Organiser o WHERE o.reponse = \'ACCEPTEE\' AND o.id_club IN (' . implode(',', $in) . '))';
     }
 
     if ($annee !== null && $annee !== '') {
@@ -66,7 +66,7 @@ function listerArchives(array $actor, ?int $idClub = null, ?string $annee = null
                     {$anneeSql} AS annee_universitaire,
                     (SELECT GROUP_CONCAT(c.sigle ORDER BY o.est_initiateur DESC, c.sigle SEPARATOR ', ')
                        FROM Organiser o JOIN Club c ON c.id_club = o.id_club
-                      WHERE o.id_activite = a.id_activite) AS clubs,
+                      WHERE o.id_activite = a.id_activite AND o.reponse = 'ACCEPTEE') AS clubs,
                     b.nb_participants_reel, b.nb_invites, b.budget_reel,
                     (SELECT COUNT(*) FROM Document d WHERE d.id_activite = a.id_activite) AS nb_documents,
                     (SELECT COUNT(*) FROM Photo ph WHERE ph.id_activite = a.id_activite) AS nb_photos
@@ -179,7 +179,7 @@ function calculerIndicateurs(array $actor, ?int $idClub = null, ?string $annee =
                 COALESCE(SUM(b.nb_participants_reel), 0) AS participants_reels,
                 COALESCE(SUM(b.budget_reel), 0) AS budget_reel
            FROM Club c
-           JOIN Organiser o ON o.id_club = c.id_club
+           JOIN Organiser o ON o.id_club = c.id_club AND o.reponse = 'ACCEPTEE'
            JOIN Activite a ON a.id_activite = o.id_activite
       LEFT JOIN Bilan b ON b.id_activite = a.id_activite
           WHERE {$R} AND {$W} {$condClub}

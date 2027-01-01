@@ -28,7 +28,7 @@ if (!$a) {
 }
 $id = (int)$a['id_activite'];
 
-$q = $pdo->prepare("SELECT c.nom_club, c.sigle, c.domaine, o.est_initiateur FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite = ? ORDER BY o.est_initiateur DESC, c.nom_club");
+$q = $pdo->prepare("SELECT c.nom_club, c.sigle, c.domaine, o.est_initiateur FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite = ? AND o.reponse = 'ACCEPTEE' ORDER BY o.est_initiateur DESC, c.nom_club");
 $q->execute([$id]);
 $clubs = array_map(static fn($r) => ['nom' => $r['nom_club'], 'sigle' => $r['sigle'], 'domaine' => $r['domaine'], 'initiateur' => (int)$r['est_initiateur'] === 1], $q->fetchAll());
 

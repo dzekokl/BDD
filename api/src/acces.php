@@ -20,7 +20,7 @@ function m6_est_personnel(array $actor): bool
 /** Identifiants des clubs organisateurs d'une activité. */
 function m6_clubs_activite(int $idActivite): array
 {
-    $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = :a');
+    $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = :a AND reponse = \'ACCEPTEE\'');
     $st->execute([':a' => $idActivite]);
     return array_map('intval', array_column($st->fetchAll(), 'id_club'));
 }
