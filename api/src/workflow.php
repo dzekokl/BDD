@@ -1084,10 +1084,10 @@ function listerActivitesPourActeur(array $acteur): array
     }
 
     if (in_array('RVE', $roles, true)) {
-        // La Responsable ne voit que les dossiers déjà acceptés par la Vice-Direction : ceux qui attendent sa décision
-        // (EN_ATTENTE_RESPONSABLE) puis ceux qu'elle a traités ou qui ont suivi leur cours.
+        // La Responsable a la vue d'ensemble (archives, statistiques, rapports) : tous les dossiers déposés, hors brouillons.
+        // Sa boîte d'activités reste limitée aux dossiers acceptés par la Vice-Direction (filtre côté interface et action réservée à EN_ATTENTE_RESPONSABLE).
         return $pdo->query(
-            $base . " WHERE a.statut IN ('EN_ATTENTE_RESPONSABLE', 'REFUSEE_RESPONSABLE', 'EN_ATTENTE_SG', 'REFUSEE_SG', 'ACCEPTEE', 'CLOTUREE')
+            $base . " WHERE a.statut <> 'BROUILLON'
               ORDER BY (a.statut = 'EN_ATTENTE_RESPONSABLE') DESC, a.date_debut DESC, a.id_activite DESC"
         )->fetchAll();
     }

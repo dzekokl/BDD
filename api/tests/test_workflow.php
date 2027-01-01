@@ -204,11 +204,11 @@ assert_true(!in_array($a1, $ids($sg), true) && !in_array($a2, $ids($sg), true), 
 assert_true(in_array($a8, $ids($admin), true) && in_array($e1, $ids($admin), true), 'L\'Administration suit toutes les activités passées par elle');
 assert_true(in_array($e1, $ids($ade), true), 'L\'ADE voit ses propres événements');
 assert_true(in_array($a8, $ids($rve), true) && in_array($e1, $ids($rve), true), 'La Responsable VE voit les dossiers acceptés par la Vice-Direction');
-assert_true(!in_array($a1, $ids($rve), true), 'La Responsable VE ne voit pas un dossier refusé avant elle');
+assert_true(in_array($a1, $ids($rve), true), 'La Responsable VE a la vue d\'ensemble (archives et rapports), y compris les dossiers refusés avant elle');
 $a10 = activiteClub('S7 boîte d\'activités', [1], [], 67, false, $president);
 changerStatut($a10, $parrain1, 'ACCEPTE', null, 1);
 changerStatut($a10, $ade, 'ACCEPTE');
-assert_true(in_array($a10, $ids($admin), true) && !in_array($a10, $ids($rve), true), 'Un dossier chez la Vice-Direction n\'est pas encore visible de la Responsable VE');
+assert_true(in_array($a10, $ids($admin), true) && in_array($a10, $ids($rve), true), 'Un dossier chez la Vice-Direction apparaît dans les archives de la Responsable VE (lecture seule : sa décision n\'est possible qu\'après la Vice-Direction)');
 changerStatut($a10, $admin, 'ACCEPTE');
 assert_true(in_array($a10, $ids($rve), true), 'Une fois accepté par la Vice-Direction, il apparaît chez la Responsable VE');
 $a11 = activiteClub('S8 refus responsable', [1], [5], 68, false, $president);
