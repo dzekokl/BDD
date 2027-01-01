@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
-  <title>Une erreur est survenue — N7SL ENSET</title>
+  <title>Une erreur est survenue - N7SL ENSET</title>
   <!-- Page d'erreur autonome (aucune dépendance) : elle s'affiche même si le serveur ou les feuilles de style sont indisponibles. -->
   <style>
     *{box-sizing:border-box}
@@ -57,7 +57,7 @@
       document.getElementById('t').textContent = p[0];
       document.getElementById('msg').textContent = p[1];
       document.getElementById('hint').textContent = p[2];
-      document.title = p[0] + ' — N7SL ENSET';
+      document.title = p[0] + ' - N7SL ENSET';
       document.getElementById('when').textContent = new Date().toLocaleString('fr-FR');
       document.getElementById('back').addEventListener('click', function () { if (history.length > 1) history.back(); else location.href = document.getElementById('home').href; });
       if (code >= 500) { var r = document.getElementById('retry'); r.hidden = false; r.addEventListener('click', function () { location.reload(); }); }

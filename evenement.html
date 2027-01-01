@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Événement — N7SL ENSET</title>
+  <title>Événement - N7SL ENSET</title>
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
   <link rel="stylesheet" href="./css/tokens.css">
@@ -46,7 +46,7 @@
     if (!ref) return fail('Aucune référence d\'événement indiquée.');
     fetch('./api/public/evenement_public.php?ref=' + encodeURIComponent(ref), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
       if (!d.ok) return fail(d.error || 'Cet événement n\'est pas publié.');
-      var v = d.evenement; document.title = v.titre + ' — N7SL ENSET';
+      var v = d.evenement; document.title = v.titre + ' - N7SL ENSET';
       var fin = v.date_fin && v.date_fin !== v.date_debut ? ' → ' + long(v.date_fin) : '';
       var etat = { a_venir: ['À venir', 'bg-light-tertiary-container text-light-on-tertiary-container'], en_cours: ['En cours', 'bg-light-secondary-container text-light-on-secondary-container'], realisee: ['Réalisé', 'bg-light-surface-container-high'] }[v.etat];
       var clubs = v.clubs.map(function (c) { return esc(c.nom); }).join(' · ') || 'Association des Étudiants (ADE)';

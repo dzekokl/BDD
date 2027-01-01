@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL — store.js  (Phase 3 data layer)
+   N7SL - store.js  (Phase 3 data layer)
    --------------------------------------------------------------------------
    Client-side persistence (localStorage) + the approval workflow engine.
    Everything is synchronous except file blobs (IndexedDB).
@@ -159,19 +159,19 @@
   const STAGE_ORDER = ['parrain', 'ade', 'direction', 've', 'logistics'];
   const NIVEAUX = [{ value: '1A', label: '1ʳᵉ année' }, { value: '2A', label: '2ᵉ année' }, { value: '3A', label: '3ᵉ année' }];
   const FILIERE_LIST = [
-    { value: 'GLSID', label: 'GLSID — Logiciel et systèmes distribués', cycle: 'Cycle ingénieur' },
-    { value: 'II-BDCC', label: 'II-BDCC — Big data et cloud', cycle: 'Cycle ingénieur' },
-    { value: 'II-CCN', label: 'II-CCN — Cybersécurité', cycle: 'Cycle ingénieur' },
-    { value: 'GIL', label: 'GIL — Industriel et logistique', cycle: 'Cycle ingénieur' },
-    { value: 'GMSI', label: 'GMSI — Mécanique', cycle: 'Cycle ingénieur' },
-    { value: 'GECSI', label: 'GECSI — Électrique', cycle: 'Cycle ingénieur' },
-    { value: 'GEER', label: 'GEER — Électrique', cycle: 'Cycle ingénieur' },
-    { value: 'SDIA', label: 'SDIA — IA et systèmes distribués', cycle: 'Cycle master' },
-    { value: 'MRMI', label: 'MRMI — Robotique et matériaux', cycle: 'Cycle master' },
-    { value: 'GESII', label: 'GESII — Systèmes électriques intelligents', cycle: 'Cycle master' },
-    { value: 'ICMD', label: 'ICMD — Marketing digital', cycle: 'Cycle master' },
-    { value: 'TNPEIC', label: 'TNPEIC — Numérique éducatif', cycle: 'Cycle master' },
-    { value: 'SES-SEG', label: 'SES-SEG — Enseignement en économie et gestion', cycle: 'Licence d\'éducation' }];
+    { value: 'GLSID', label: 'GLSID - Logiciel et systèmes distribués', cycle: 'Cycle ingénieur' },
+    { value: 'II-BDCC', label: 'II-BDCC - Big data et cloud', cycle: 'Cycle ingénieur' },
+    { value: 'II-CCN', label: 'II-CCN - Cybersécurité', cycle: 'Cycle ingénieur' },
+    { value: 'GIL', label: 'GIL - Industriel et logistique', cycle: 'Cycle ingénieur' },
+    { value: 'GMSI', label: 'GMSI - Mécanique', cycle: 'Cycle ingénieur' },
+    { value: 'GECSI', label: 'GECSI - Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'GEER', label: 'GEER - Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'SDIA', label: 'SDIA - IA et systèmes distribués', cycle: 'Cycle master' },
+    { value: 'MRMI', label: 'MRMI - Robotique et matériaux', cycle: 'Cycle master' },
+    { value: 'GESII', label: 'GESII - Systèmes électriques intelligents', cycle: 'Cycle master' },
+    { value: 'ICMD', label: 'ICMD - Marketing digital', cycle: 'Cycle master' },
+    { value: 'TNPEIC', label: 'TNPEIC - Numérique éducatif', cycle: 'Cycle master' },
+    { value: 'SES-SEG', label: 'SES-SEG - Enseignement en économie et gestion', cycle: 'Licence d\'éducation' }];
   const FILIERES = FILIERE_LIST.map((f) => f.value);
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };
@@ -339,7 +339,7 @@
 
     // pending_parrain
     R(49, 'club-gi', 'Conférence IA & Industrie', 'Conférence', 'amphi-a', 30, '15:00', '18:00', 200, 2200, "Conférence sur l'intégration de l'IA dans les chaînes de production industrielles, avec trois intervenants du secteur.", 'pending_parrain');
-    R(50, 'club-gi', 'Visite Usine OCP Safi', 'Visite', null, 24, '08:00', '18:00', 40, 3200, "Visite d'un site de production phosphatier : sécurité industrielle, lean et maintenance.", 'pending_parrain', { place: 'Déplacement — OCP Safi', logistics: 'Transport universitaire aller-retour (autocar 50 places) et déjeuner.' });
+    R(50, 'club-gi', 'Visite Usine OCP Safi', 'Visite', null, 24, '08:00', '18:00', 40, 3200, "Visite d'un site de production phosphatier : sécurité industrielle, lean et maintenance.", 'pending_parrain', { place: 'Déplacement - OCP Safi', logistics: 'Transport universitaire aller-retour (autocar 50 places) et déjeuner.' });
     R(51, 'club-robo', 'Atelier Robotique ROS2', 'Atelier', 'b12', 10, '14:00', '17:30', 45, 1800, "Atelier pratique d'initiation à ROS2 et à la navigation autonome sur simulateur Gazebo, encadré par deux doctorants du laboratoire L2TI.", 'pending_parrain');
     // pending_ade
     R(46, 'club-enactus', 'Journée Portes Ouvertes', 'Événement', 'amphi-a', 12, '09:00', '17:00', 300, 4200, 'Présentation des clubs et des projets sociaux aux nouveaux étudiants et aux lycéens.', 'pending_ade', { adeNote: '' });
@@ -367,13 +367,13 @@
     // archived (past with bilan)
     R(10, 'club-gi', 'Forum Entreprises & Stages', 'Forum', 'hall', -85, '09:00', '18:00', 450, 4300, 'Forum de recrutement avec 28 entreprises.', 'archived', { paper: true, posters: 3, roomId: 'hall', subvention: 2500, bilan: bilan('Forum très réussi : 28 entreprises et 450 étudiants présents. 62 entretiens planifiés.', 450, 40, 4180, 450, prof(140, 190, 80, 40)) });
     R(11, 'club-gi', 'Atelier Lean Six Sigma', 'Atelier', 'b12', -60, '14:00', '17:30', 45, 500, 'Atelier pratique Lean Six Sigma.', 'archived', { paper: true, posters: 1, roomId: 'b12', subvention: 200, bilan: bilan("Atelier complet, jeux de simulation très appréciés.", 45, 0, 470, 45, prof(10, 25, 10, 0)) });
-    R(12, 'club-gi', 'Visite Usine Renault Tanger', 'Visite', null, -100, '07:00', '19:00', 40, 3000, "Visite de l'usine Renault Tanger Med.", 'archived', { place: 'Déplacement — Tanger', paper: true, posters: 1, subvention: 1500, bilan: bilan('Visite très instructive, accueil excellent.', 40, 0, 2950, 40, prof(0, 20, 20, 0)) });
+    R(12, 'club-gi', 'Visite Usine Renault Tanger', 'Visite', null, -100, '07:00', '19:00', 40, 3000, "Visite de l'usine Renault Tanger Med.", 'archived', { place: 'Déplacement - Tanger', paper: true, posters: 1, subvention: 1500, bilan: bilan('Visite très instructive, accueil excellent.', 40, 0, 2950, 40, prof(0, 20, 20, 0)) });
     R(13, 'club-robo', 'Workshop Arduino', 'Atelier', 'b12', -50, '14:00', '18:00', 40, 700, "Initiation à l'électronique et à Arduino.", 'archived', { paper: true, posters: 1, roomId: 'b12', subvention: 300, bilan: bilan('Workshop apprécié, kits distribués aux participants.', 40, 0, 690, 40, prof(30, 10, 0, 0)) });
     R(14, 'club-echecs', "Tournoi d'automne", 'Tournoi', 'hall', -45, '10:00', '18:00', 55, 400, "Tournoi d'automne en 7 rondes.", 'archived', { paper: true, posters: 1, roomId: 'hall', subvention: 200, bilan: bilan('52 joueurs, très bonne ambiance.', 52, 0, 380, 52, prof(20, 15, 12, 5)) });
     R(15, 'club-social', 'Collecte Hiver', 'Événement', 'hall', -20, '09:00', '15:00', 120, 600, 'Collecte de vêtements et de couvertures.', 'archived', { paper: true, posters: 1, roomId: 'hall', subvention: 300, bilan: bilan('Plus de 300 articles collectés.', 120, 0, 560, 120, prof(50, 40, 30, 0)) });
     R(16, 'club-arts', 'Nuit des Talents', 'Événement', 'amphi-a', -70, '18:00', '22:00', 230, 2100, 'Soirée de talents étudiants.', 'archived', { paper: true, posters: 2, roomId: 'amphi-a', subvention: 900, bilan: bilan('Salle comble, 14 prestations.', 230, 10, 2050, 230, prof(60, 100, 60, 10)) });
     // revision / refused / draft
-    R(53, 'club-gi', 'Visite Industrielle — Site OCP Jorf Lasfar', 'Visite', null, 25, '08:00', '18:00', 40, 3500, "Visite d'un site industriel : sécurité, procédés et logistique portuaire.", 'revision', { place: 'Déplacement — Jorf Lasfar', passedParrain: true, passedAde: false, returnTo: 'ade', by: 'u-ade1', revisionNote: "Merci de préciser le budget du transport et d'ajouter l'accord écrit de l'entreprise visitée." });
+    R(53, 'club-gi', 'Visite Industrielle - Site OCP Jorf Lasfar', 'Visite', null, 25, '08:00', '18:00', 40, 3500, "Visite d'un site industriel : sécurité, procédés et logistique portuaire.", 'revision', { place: 'Déplacement - Jorf Lasfar', passedParrain: true, passedAde: false, returnTo: 'ade', by: 'u-ade1', revisionNote: "Merci de préciser le budget du transport et d'ajouter l'accord écrit de l'entreprise visitée." });
     R(54, 'club-arts', "Soirée Gala Fin d'Année", 'Événement', 'amphi-a', 26, '18:00', '23:00', 250, 3000, "Gala de fin d'année.", 'refused', { by: 'p-bennani', stage: 'parrain', refusalNote: 'Date en conflit avec les examens de fin de semestre.' });
     R(55, 'club-gi', 'Atelier Lean Manufacturing & Six Sigma', 'Atelier', 'conf-c1', 28, '14:00', '17:30', 45, 800, '', 'draft');
     // blocks
@@ -383,7 +383,7 @@
     const notifications = [
       { id: 'n-1', to: ['p-elamrani'], text: 'Nouveau dossier à viser : « Atelier Robotique ROS2 ».', requestId: 'ACT-2026-051', type: 'workflow', at: now - 3600000, read: {} },
       { id: 'n-2', to: ['u-ade1'], text: 'Nouveau dossier à viser : « Journée Portes Ouvertes ».', requestId: 'ACT-2026-046', type: 'workflow', at: now - 7200000, read: {} },
-      { id: 'n-3', to: ['u-club-gi'], text: 'Votre dossier « Visite Industrielle — Site OCP Jorf Lasfar » doit être corrigé.', requestId: 'ACT-2026-053', type: 'revision', at: now - 86400000, read: {} },
+      { id: 'n-3', to: ['u-club-gi'], text: 'Votre dossier « Visite Industrielle - Site OCP Jorf Lasfar » doit être corrigé.', requestId: 'ACT-2026-053', type: 'revision', at: now - 86400000, read: {} },
     ];
     // --- extra activity fields (MCD: objectifs, public_cible, intervenants)
     const extras = {
@@ -737,7 +737,7 @@
       commit((dd) => { const c = dd.clubs.find((x) => x.id === id); ['name', 'short', 'category', 'description', 'status', 'email', 'logo'].forEach((k) => { if (patch[k] !== undefined) c[k] = k === 'email' ? String(patch[k]).trim().toLowerCase() : patch[k]; }); audit(dd, by, 'club.update', id); });
       return ok({ club: clubs.get(id) });
     },
-    /** m: {studentId | cne(+name,email,filiere,niveau for a new student), poste, year?} — becomes a Mandat_club. */
+    /** m: {studentId | cne(+name,email,filiere,niveau for a new student), poste, year?} - becomes a Mandat_club. */
     addBureauMember(clubId, m, by) {
       if (store.serverMode) return N7SL.api.bureau.add(clubId, m, by);
       const d = load();
@@ -799,7 +799,7 @@
     get ENVELOPE() { return budget.currentAmount(); },
     list(opts) { const d = load(); let l = d.adeMembers.map((m) => enrichMandate(d, m)); if (opts && opts.history) l = l.concat(d.adeHistory.map((m) => enrichMandate(d, m))); return l; },
     history() { const d = load(); return d.adeHistory.map((m) => enrichMandate(d, m)); },
-    /** m: {studentId | cne(+name,email,filiere,niveau), poste, year?, mandateStart?, invite?} — becomes a Mandat_ADE. */
+    /** m: {studentId | cne(+name,email,filiere,niveau), poste, year?, mandateStart?, invite?} - becomes a Mandat_ADE. */
     add(m, by) {
       if (store.serverMode) return N7SL.api.ade.add(m, by);
       const d = load();
@@ -1241,7 +1241,7 @@
               confirmBooking(dd, x);
             }
             genDoc(dd, x, 'fiche_activite', user.id);
-            notify(dd, { roles: ['vd', 'sg'] }, `Fiche émise par l'ADE pour « ${x.title} » (${club.name}) — en attente Administration.`, id);
+            notify(dd, { roles: ['vd', 'sg'] }, `Fiche émise par l'ADE pour « ${x.title} » (${club.name}) - en attente Administration.`, id);
             notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a franchi l’étape « ${STATUS[STAGE_STATUS[stage]].short} ».`, id);
           }
           else if (stage === 've') {
@@ -1285,7 +1285,7 @@
         dd.bookings = dd.bookings.filter((b) => b.requestId !== id);
         dayRange(x.date, x.endDate || x.date).forEach((dy, k) => dd.bookings.push({ id: k ? `bk-${id}-d${k + 1}` : `bk-${id}`, roomId, requestId: id, date: dy, start: x.start, end: x.end, status: 'preBooked', reason: x.title, createdBy: user.id, createdAt: clock.now().getTime() }));
         x.roomId = roomId;
-        pushLog(x, user, prev && prev !== roomId ? 'room.changed' : 'room.booked', (STATUS[x.status] || {}).stage, `${room.name}${note ? ` — ${note}` : ''}`);
+        pushLog(x, user, prev && prev !== roomId ? 'room.changed' : 'room.booked', (STATUS[x.status] || {}).stage, `${room.name}${note ? ` - ${note}` : ''}`);
         if (prev && prev !== roomId) notify(dd, { clubId: x.clubId }, `Salle modifiée pour « ${x.title} » : ${room.name}.${note ? ` Motif : ${note}` : ''}`, id);
       });
       return ok({ request: requests.get(id), room: clone(room) });
@@ -1310,7 +1310,7 @@
         x.updatedAt = clock.now().getTime();
         x.status = 'pending_ve';
         notify(dd, { clubId: x.clubId }, `Votre dossier « ${x.title} » a été validé par l'Administration et transmis au RVE.`, id);
-        notify(dd, { roles: ['ve'] }, `Dossier validé par l'Administration : « ${x.title} » — en attente de décision finale RVE.`, id);
+        notify(dd, { roles: ['ve'] }, `Dossier validé par l'Administration : « ${x.title} » - en attente de décision finale RVE.`, id);
         audit(dd, user, 'request.sign', id);
         result = clone(x);
       });
@@ -1602,7 +1602,7 @@
     counts() {
       const d = load();
       const byNiveau = {}; const byFiliere = {};
-      d.students.forEach((x) => { byNiveau[x.niveau || '—'] = (byNiveau[x.niveau || '—'] || 0) + 1; byFiliere[x.filiere || '—'] = (byFiliere[x.filiere || '—'] || 0) + 1; });
+      d.students.forEach((x) => { byNiveau[x.niveau || '-'] = (byNiveau[x.niveau || '-'] || 0) + 1; byFiliere[x.filiere || '-'] = (byFiliere[x.filiere || '-'] || 0) + 1; });
       return { total: d.students.length, byNiveau, byFiliere };
     },
   };
@@ -1886,7 +1886,7 @@
       if (f.by) l = l.filter((a) => a.by === f.by);
       if (f.from) l = l.filter((a) => a.at >= new Date(`${f.from}T00:00:00`).getTime());
       if (f.to) l = l.filter((a) => a.at <= new Date(`${f.to}T23:59:59`).getTime());
-      let out = l.map((a) => { const u = d.users.find((x) => x.id === a.by); return Object.assign(clone(a), { byName: u ? u.name : (a.by || '—'), byRole: u ? u.role : '' }); });
+      let out = l.map((a) => { const u = d.users.find((x) => x.id === a.by); return Object.assign(clone(a), { byName: u ? u.name : (a.by || '-'), byRole: u ? u.role : '' }); });
       if (f.q) { const q = String(f.q).toLowerCase(); out = out.filter((a) => `${a.action} ${a.target} ${a.detail} ${a.byName}`.toLowerCase().includes(q)); }
       out.sort((a, b) => b.at - a.at);
       return f.limit ? out.slice(0, f.limit) : out;

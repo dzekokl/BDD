@@ -146,11 +146,11 @@ try {
                 if (!$erreur) {
                     $resultat = ['statut' => $statut, 'id_salle' => $idN];
                     notifier_clubs($pdo, $idA, 'Salle modifiée pour « ' . $act['titre'] . ' » le ' . $date . ' : ' . $nouvelle['code']
-                        . ' remplace ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' — ' . $note : '') . '.');
+                        . ' remplace ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' - ' . $note : '') . '.');
                 }
             } else {
                 notifier_clubs($pdo, $idA, 'Salle suggérée pour « ' . $act['titre'] . ' » le ' . $date . ' : ' . $nouvelle['code']
-                    . ' au lieu de ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' — ' . $note : '') . '. Refaites une demande pour cette salle.');
+                    . ' au lieu de ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' - ' . $note : '') . '. Refaites une demande pour cette salle.');
                 $resultat = ['statut' => 'EN_ATTENTE', 'suggestion' => $nouvelle['code']];
             }
         }

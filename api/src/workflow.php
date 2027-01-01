@@ -275,7 +275,7 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
     $sallesHtml = '';
     foreach ($salles as $sa) {
         $sallesHtml .= sprintf(
-            '<li>%s (%s) — %s de %s à %s</li>',
+            '<li>%s (%s) - %s de %s à %s</li>',
             $esc($sa['nom_salle']),
             $esc($sa['code']),
             $esc($sa['date_reservation']),
@@ -305,7 +305,7 @@ function genererDocumentFicheActivite(PDO $pdo, array $activite, int $idPersonne
   <div class="print-bar no-print">
     <button type="button" class="print-btn" onclick="window.print()">Imprimer &amp; Cacheter (ADE)</button>
   </div>
-  <h1>ENSET — Fiche d'Activité Parauniversitaire #{$idActivite} (v{$version})</h1>
+  <h1>ENSET - Fiche d'Activité Parauniversitaire #{$idActivite} (v{$version})</h1>
   <div class="meta">
     <p><strong>Titre :</strong> {$esc($activite['titre'])}</p>
     <p><strong>Type :</strong> {$esc($activite['type'])}</p>
@@ -390,7 +390,7 @@ function enregistrerBesoins(PDO $pdo, int $idActivite, array $ressources): bool
     return $logi;
 }
 
-/** « 2 × Vidéoprojecteur, 1 × Micro » — pour une catégorie, éventuellement limité aux besoins approuvés par l'ADE. */
+/** « 2 × Vidéoprojecteur, 1 × Micro » - pour une catégorie, éventuellement limité aux besoins approuvés par l'ADE. */
 function texteBesoins(PDO $pdo, int $idActivite, string $categorie, bool $approuvesSeulement = false): string
 {
     $st = $pdo->prepare(
@@ -409,7 +409,7 @@ function synchroniserLogistique(PDO $pdo, int $idActivite, bool $logiRessources,
     $libre = trim((string)$texteLibre);
     // Le Secrétariat général n'intervient que pour la logistique (transport, accueil…), pas pour le matériel.
     $requise = $logiRessources || $libre !== '';
-    $detail = trim($libre . ($libre !== '' && $items !== '' ? ' — ' : '') . $items);
+    $detail = trim($libre . ($libre !== '' && $items !== '' ? ' - ' : '') . $items);
     $pdo->prepare('UPDATE Activite SET logistique_requise = ?, logistique_detail = ? WHERE id_activite = ?')
         ->execute([$requise ? 1 : 0, $requise && $detail !== '' ? mb_substr($detail, 0, 1000) : null, $idActivite]);
 }

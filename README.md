@@ -1,4 +1,4 @@
-# N7SL — Gestion des activités parauniversitaires (ENSET Mohammedia)
+# N7SL - Gestion des activités parauniversitaires (ENSET Mohammedia)
 
 **N7SL** (*ENSET Students Life*) est une application web qui gère, de bout en bout et sans papier, la vie des clubs étudiants de l'ENSET : de la demande d'une activité par un club jusqu'au bilan, aux archives et aux rapports de la Responsable de la Vie Estudiantine.
 
@@ -42,7 +42,7 @@ Si plusieurs clubs collaborent (2 à 6), chaque club invité accepte l'invitatio
 
 ### Démarrage en une commande
 
-**Windows (XAMPP)** — double-cliquez sur `start.bat`, ou dans PowerShell :
+**Windows (XAMPP)** - double-cliquez sur `start.bat`, ou dans PowerShell :
 
 ```powershell
 .\start.bat
@@ -109,7 +109,7 @@ Ces comptes n'imposent pas de changement de mot de passe (audit) ; pour l'impose
 index.html, auth.html, public.html, evenement.html   pages publiques et connexion
 club.html, parrain.html, ade.html, direction.html, vie-etudiante.html   espaces par rôle
 erreur.html            page d'erreur (400 à 503)
-router.php             routeur du serveur PHP (accès, pages d'erreur) — indispensable
+router.php             routeur du serveur PHP (accès, pages d'erreur) - indispensable
 install.php, start.bat, start.sh    installation et démarrage locaux
 js/                    application (api.js, store.js, core-ui.js, views/*.js, report.js, export.js)
 css/                   tokens, composants, tailwind.css précompilé

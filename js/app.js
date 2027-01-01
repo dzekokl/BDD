@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL-SPA — Dynamic UI Runtime (Re-binds cleanly on every SPA view swap)
+   N7SL-SPA - Dynamic UI Runtime (Re-binds cleanly on every SPA view swap)
    ========================================================================== */
 (function () {
   'use strict';
@@ -851,7 +851,7 @@
     root.querySelectorAll('[data-soon]').forEach((el) => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
-        N7SL.toast(`${el.getAttribute('data-soon')} — bientôt disponible.`, 'info');
+        N7SL.toast(`${el.getAttribute('data-soon')} - bientôt disponible.`, 'info');
       });
     });
 
@@ -933,7 +933,7 @@
             if (sp.textContent.trim() === 'Disponible') sp.textContent = 'Réservé';
           });
         }
-        N7SL.toast(`Salle réservée — ${label}`, 'success');
+        N7SL.toast(`Salle réservée - ${label}`, 'success');
       });
     });
 

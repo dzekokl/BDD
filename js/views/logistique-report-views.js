@@ -1,4 +1,4 @@
-/* Secrétariat général — rapport logistique : dossiers avec besoins logistiques, éléments demandés/accordés, décisions du SG, exports. */
+/* Secrétariat général - rapport logistique : dossiers avec besoins logistiques, éléments demandés/accordés, décisions du SG, exports. */
 (function () {
   'use strict';
   const N = window.N7SL, K = N.kit, e = N.esc, cls = K.cls, R = N.report, L = R.log;
@@ -23,7 +23,7 @@
     const items = L.itemRows(S);
     const itemTable = items.length ? K.table(['Élément', 'Demandé', 'Accordé', 'Non accordé', 'Dossiers'], items.map((x) => [`<strong>${e(x[0])}</strong>`, String(x[1]), String(x[2]), String(x[3]), String(x[4])]), '', { page: 8 }) : '';
     const rows = (q) => shown.filter((r) => !q || `${r.title} ${R.clubsOf(r).join(' ')} ${L.needsTxt(r)}`.toLowerCase().includes(q)).map((r) => [
-      `<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span>`, `<strong>${e(r.title)}</strong>`, e(R.clubsOf(r).join(', ')), e(L.needsTxt(r) || '—'),
+      `<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span>`, `<strong>${e(r.title)}</strong>`, e(R.clubsOf(r).join(', ')), e(L.needsTxt(r) || '-'),
       `${K.pill(L.label[L.group(r)])}${L.group(r) === 'refused' && R.refusalNote(r) ? `<span class="block font-label text-label-sm text-light-on-surface-variant mt-1">${e(R.refusalNote(r))}</span>` : ''}`,
       K.actions(K.btn('Voir le dossier', `data-act="open" data-id="${e(r.id)}"`, 'ic', 'visibility')),
     ]);
