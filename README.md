@@ -59,8 +59,8 @@ Au premier lancement, le script installe la base (`php install.php`), crée l'ut
 Variantes :
 
 ```sh
-php install.php                 # jeu de démonstration (par défaut)
-php install.php --production    # base vide de départ : club N7GD et 6 comptes, mot de passe à changer à la 1re connexion
+php install.php                 # (par défaut) base vide de départ : club N7GD et 6 comptes, mot de passe à changer à la 1re connexion
+php install.php --demo          # jeu de démonstration avec activités d'exemple (comptes y.bennani, s.elamrani…)
 php install.php --root-pass=MOTDEPASSE --port=3307   # si le compte root de MySQL a un mot de passe / un autre port
 php install.php --socket=/run/mysqld/mysqld.sock     # Linux : root authentifié par socket
 php -S 127.0.0.1:8080 router.php                      # démarrer le serveur seul
@@ -88,7 +88,7 @@ Mot de passe commun : **`Demo@2026`** (boutons d'accès rapide sur la page de co
 | `sg` | `sg` | Secrétariat général |
 | `rve` | `rve` | Responsable de la Vie Estudiantine |
 
-Avec la base de production, chaque compte doit changer son mot de passe à la première connexion.
+Avec la base de production, chaque compte doit changer son mot de passe à la première connexion. **Les boutons d'accès rapide de la page de connexion correspondent aux comptes N7GD** : si vous avez installé le jeu de démonstration (`--demo`), saisissez à la main `y.bennani@enset-media.ac.ma` ; si un compte N7GD est refusé, c'est que la base installée est celle de démonstration → relancez `php install.php`.
 
 ### Problèmes fréquents
 
@@ -104,7 +104,7 @@ Avec la base de production, chaque compte doit changer son mot de passe à la pr
 
 ### Lancer les tests
 
-Serveur et base de démonstration en place (`php install.php`), dans un autre terminal :
+Serveur et base de démonstration en place (`php install.php --demo`), dans un autre terminal :
 
 ```sh
 php api/tests/test_workflow.php    # circuit, collaboration, validations, confidentialité
@@ -132,7 +132,7 @@ storage/               fichiers déposés (ignoré par Git)
 
 ## Mise en production
 
-1. `php install.php --production` (ou importer `api/sql/production.sql`), puis `php -S` derrière Apache/Nginx (PHP-FPM) avec HTTPS.
+1. `php install.php` (ou importer `api/sql/production.sql`), puis `php -S` derrière Apache/Nginx (PHP-FPM) avec HTTPS.
 2. Dans `api/config/config.php` : `bilan_avant_fin_autorise => false`, `debug => false`, `mail.base_url` réel (et `mail.mode => 'mail'` si un SMTP est configuré).
 3. Bloquer l'accès web à `api/config`, `api/sql`, `storage` (le `.htaccess` fourni le fait sous Apache) et sauvegarder la base et `storage/` régulièrement.
 4. Les clubs, parrains et bureaux sont ensuite créés depuis l'espace de la Responsable VE (*Clubs, ADE & Parrains*, *Comptes & Rôles*) ; le budget de l'ADE se saisit dans *Budget ADE*.

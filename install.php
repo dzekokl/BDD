@@ -2,8 +2,8 @@
 /**
  * Installation locale en une commande (aucun client mysql requis).
  *
- *   php install.php                 jeu de DÉMONSTRATION (comptes y.bennani@…, activités d'exemple)
- *   php install.php --production    base VIDE de départ (club N7GD + 6 comptes, mot de passe à changer)
+ *   php install.php                 base VIDE de départ (club N7GD + 6 comptes, mot de passe à changer)   [défaut]
+ *   php install.php --demo          jeu de DÉMONSTRATION (comptes y.bennani@…, activités d'exemple)
  *
  * Options : --root-user=root --root-pass= --host=127.0.0.1 --port=3306 --socket=/chemin/mysqld.sock (Linux) --yes (sans question)
  * Ce script : vérifie PHP, importe la base `n7sl` (ATTENTION : efface les données existantes),
@@ -18,7 +18,7 @@ foreach (array_slice($argv, 1) as $a) {
     if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $a, $m)) { $opt[$m[1]] = $m[2] ?? '1'; }
 }
 $root = __DIR__;
-$prod = isset($opt['production']);
+$prod = !isset($opt['demo']);   // défaut = base de production (comptes N7GD, aucune donnée d'exemple)
 $host = $opt['host'] ?? '127.0.0.1';
 $port = (int)($opt['port'] ?? 3306);
 $ru   = $opt['root-user'] ?? 'root';
@@ -37,7 +37,7 @@ say('✓ PHP ' . PHP_VERSION);
 $sqlFile = $root . '/api/sql/' . ($prod ? 'production.sql' : 'schema.sql');
 if (!is_file($sqlFile)) { fail("Fichier SQL introuvable : $sqlFile"); }
 if (!$yes && stream_isatty(STDIN)) {
-    say("\nCette opération EFFACE la base « n7sl » si elle existe (" . ($prod ? 'base vide de production' : 'données de démonstration') . ').');
+    say("\nCette opération EFFACE la base « n7sl » si elle existe (" . ($prod ? 'base vide de production N7GD' : 'données de démonstration') . ').');
     echo 'Continuer ? [o/N] ';
     $r = strtolower(trim((string)fgets(STDIN)));
     if (!in_array($r, ['o', 'oui', 'y', 'yes'], true)) { say('Annulé.'); exit(0); }
