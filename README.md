@@ -59,7 +59,7 @@ Au premier lancement, le script installe la base (`php install.php`), crée l'ut
 Variantes :
 
 ```sh
-php install.php                 # (par défaut) base vide de départ : club N7GD et 6 comptes, mot de passe à changer à la 1re connexion
+php install.php                 # (par défaut) base vide de départ : club N7GD et 6 comptes, sans changement de mot de passe imposé
 php install.php --demo          # jeu de démonstration avec activités d'exemple (comptes y.bennani, s.elamrani…)
 php install.php --root-pass=MOTDEPASSE --port=3307   # si le compte root de MySQL a un mot de passe / un autre port
 php install.php --socket=/run/mysqld/mysqld.sock     # Linux : root authentifié par socket
@@ -88,7 +88,7 @@ Mot de passe commun : **`Demo@2026`** (boutons d'accès rapide sur la page de co
 | `sg` | `sg` | Secrétariat général |
 | `rve` | `rve` | Responsable de la Vie Estudiantine |
 
-Avec la base de production, chaque compte doit changer son mot de passe à la première connexion. **Les boutons d'accès rapide de la page de connexion correspondent aux comptes N7GD** : si vous avez installé le jeu de démonstration (`--demo`), saisissez à la main `y.bennani@enset-media.ac.ma` ; si un compte N7GD est refusé, c'est que la base installée est celle de démonstration → relancez `php install.php`.
+Ces comptes n'imposent pas de changement de mot de passe (audit et tests) ; pour l'imposer en usage réel : `UPDATE Personne SET doit_changer_mdp = 1;`. **Les boutons d'accès rapide de la page de connexion correspondent aux comptes N7GD** : si vous avez installé le jeu de démonstration (`--demo`), saisissez à la main `y.bennani@enset-media.ac.ma` ; si un compte N7GD est refusé, c'est que la base installée est celle de démonstration → relancez `php install.php`.
 
 ### Problèmes fréquents
 
@@ -254,4 +254,4 @@ Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est généri
 - **Connexion** : verrou de 5 échecs par compte *et* par adresse IP (un tiers ne peut plus bloquer un compte à distance).
 - **Mise en page adaptative** : les tableaux passent en boutons-icônes (info-bulle conservée) quand la place manque, puis en fiches « libellé : valeur » sur petit écran ; aucun débordement horizontal de 375 à 1366 px (test `api/tests/browser/responsive.py`).
 - **Production** : mettre `bilan_avant_fin_autorise` à `false` dans `api/config/config.php` (la valeur `true` de l'exemple sert aux démonstrations).
-- **Mise en production** : `api/sql/production.sql` (généré par `sh api/sql/build_schema.sh` = structure + `03_production_data.sql`) ne contient AUCUNE donnée de démonstration : six comptes (président du club N7GD `president.n7gd@…`, parrain `parrain.n7gd@…`, `ade@`, `rve@`, `admin@` = Vice-Direction, `sg@`), le club N7GD, six salles et le catalogue matériel/logistique. Mot de passe initial `Demo@2026`, **changement obligatoire à la première connexion**. Import : `mysql -u root -p --default-character-set=utf8mb4 < api/sql/production.sql` (efface les données existantes). Le budget de l'ADE est à saisir dans l'application. `schema.sql` reste le jeu de démonstration utilisé par les tests (comptes `y.bennani@…`, etc.). Penser à `mail.mode`, `bilan_avant_fin_autorise=false` et aux réglages de `config.php`.
+- **Mise en production** : `api/sql/production.sql` (généré par `sh api/sql/build_schema.sh` = structure + `03_production_data.sql`) ne contient AUCUNE donnée de démonstration : six comptes (président du club N7GD `president.n7gd@…`, parrain `parrain.n7gd@…`, `ade@`, `rve@`, `admin@` = Vice-Direction, `sg@`), le club N7GD, six salles et le catalogue matériel/logistique. Mot de passe `Demo@2026`, sans changement imposé (comptes de démonstration pour audit et tests ; `UPDATE Personne SET doit_changer_mdp = 1;` pour l'imposer). Import : `mysql -u root -p --default-character-set=utf8mb4 < api/sql/production.sql` (efface les données existantes). Le budget de l'ADE est à saisir dans l'application. `schema.sql` reste le jeu de démonstration utilisé par les tests (comptes `y.bennani@…`, etc.). Penser à `mail.mode`, `bilan_avant_fin_autorise=false` et aux réglages de `config.php`.
