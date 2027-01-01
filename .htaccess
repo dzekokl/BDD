@@ -1,0 +1,14 @@
+# Pages d'erreur personnalisées (Apache / XAMPP).
+# Si le site est installé dans un sous-dossier (ex. http://localhost/BDD/), remplacez /erreur.html par /BDD/erreur.html.
+ErrorDocument 400 /erreur.html?code=400
+ErrorDocument 401 /erreur.html?code=401
+ErrorDocument 403 /erreur.html?code=403
+ErrorDocument 404 /erreur.html?code=404
+ErrorDocument 500 /erreur.html?code=500
+ErrorDocument 503 /erreur.html?code=503
+
+# Jamais de listing de dossier ni d'accès aux fichiers internes.
+Options -Indexes
+<FilesMatch "^(config\.php|config\.example\.php|.*\.sql|.*\.md|package(-lock)?\.json|router\.php)$">
+  Require all denied
+</FilesMatch>

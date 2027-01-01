@@ -20,11 +20,21 @@
     else if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
     if (init.method !== 'GET' && state.csrf) init.headers['X-CSRF-Token'] = state.csrf;
     let res;
-    try { res = await fetch(`${API}/${path}`, init); } catch (e) { return { ok: false, error: 'Connexion au serveur impossible.' }; }
-    if (res.status === 401) { global.location.replace('./auth.html'); return { ok: false, error: 'Session expirée.' }; }
+    try { res = await fetch(`${API}/${path}`, init); } catch (e) { return { ok: false, error: 'Connexion au serveur impossible : vérifiez votre réseau puis réessayez.' }; }
+    if (res.status === 401) { global.location.replace(`./auth.html?expired=1&next=${encodeURIComponent((global.location.pathname.split('/').pop() || '') + (global.location.hash || ''))}`); return { ok: false, error: 'Session expirée.' }; }
     let data;
-    try { data = await res.json(); } catch (e) { return { ok: false, error: `Réponse invalide du serveur (${res.status}).` }; }
+    try { data = await res.json(); } catch (e) { return { ok: false, error: httpMessage(res.status) }; }
+    if (data && data.ok === false && !data.error) data.error = httpMessage(res.status);
     return data;
+  }
+  /** Message clair selon le code HTTP quand le serveur ne renvoie pas de JSON exploitable. */
+  function httpMessage(status) {
+    if (status === 403) return 'Accès refusé : votre rôle ne permet pas cette action.';
+    if (status === 404) return 'Le service demandé est introuvable. Rechargez la page ; si le problème persiste, prévenez l’administrateur.';
+    if (status === 413) return 'Fichier trop volumineux pour le serveur.';
+    if (status === 429) return 'Trop de demandes : patientez quelques instants.';
+    if (status >= 500) return 'Le serveur a rencontré une erreur. Réessayez dans un instant ; si elle persiste, prévenez l’administrateur.';
+    return `Réponse inattendue du serveur (${status}).`;
   }
 
   /* --------------------------------------------------------------- helpers */
@@ -60,10 +70,12 @@
     });
     const status = STATUS[a.statut] || a.statut;
     const created = ms(a.date_creation + ' 12:00:00');
+    const collab = {}; clubs.forEach((c) => { collab[String(c.id_club)] = { reponse: c.reponse || 'ACCEPTEE', motif: c.motif_reponse || '' }; });
     return {
       id, dbId: Number(a.id_activite), organizer: a.organisateur_type || 'CLUB',
       clubId: init ? String(init.id_club) : 'ADE',
-      clubIds: clubs.length ? clubs.map((c) => String(c.id_club)) : ['ADE'],
+      clubIds: clubs.length ? clubs.filter((c) => (c.reponse || 'ACCEPTEE') !== 'REFUSEE').map((c) => String(c.id_club)) : ['ADE'],
+      collab, invitedIds: clubs.filter((c) => c.reponse === 'EN_ATTENTE').map((c) => String(c.id_club)), refusedIds: clubs.filter((c) => c.reponse === 'REFUSEE').map((c) => String(c.id_club)),
       parrainApprovals: approvals,
       title: a.titre, type: a.type || 'Autre',
       roomWishId: wish ? String(wish.id_salle) : null, roomId: confirmed ? String(confirmed.id_salle) : null, place: a.lieu_autre || '',
@@ -71,6 +83,7 @@
       objectives: a.objectifs || '', audience: a.public_cible || '', speakers: a.intervenants || '',
       attendance: Number(a.nb_participants_prevus) || 0, budget: Number(a.budget_prevu) || 0, description: a.description || '',
       logistics: { needed: Number(a.logistique_requise) === 1, detail: a.logistique_detail || '' }, files: [],
+      resources: (a.besoins || []).map((b) => ({ id: String(b.id_materiel), name: b.designation, kind: b.categorie, qty: Number(b.quantite), approved: b.approuve == null ? null : Number(b.approuve) === 1, qtyApproved: b.quantite_approuvee == null ? null : Number(b.quantite_approuvee), adminApproved: b.approuve_admin == null ? null : Number(b.approuve_admin) === 1 })),
       status, rawStatus: a.statut, returnTo: null, note: status === 'refused' ? note : '',
       createdBy: null, createdAt: created, updatedAt: log.length ? log[log.length - 1].at : created,
       ade: { subvention: Number(a.subvention_accordee) || 0, material: a.materiel_ade || '', note: '' },
@@ -185,6 +198,7 @@
     return {
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)).map((m) => Object.assign({}, m, { end: m.end < m.start ? m.start : m.end })), adeProfile: adeProfile,
+      catalog: (snap.catalogue || []).map((m) => ({ id: String(m.id_materiel), kind: m.categorie, name: m.designation, active: Number(m.actif) === 1 })),
       budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
@@ -212,8 +226,12 @@
       nb_participants_prevus: Number(data.attendance) || null, budget_prevu: Number(data.budget) || 0, intervenants: data.speakers || '', lieu_autre: data.roomWishId ? '' : (data.place || ''),
       clubs, id_club_initiateur: initiateur, salles: data.roomWishId ? [Number(data.roomWishId)] : [],
       logistique_requise: logi.needed ? 1 : 0, logistique_detail: logi.needed ? (logi.detail || '') : null,
+      ressources: (data.resources || []).map((x) => ({ id_materiel: Number(x.id), quantite: Number(x.qty) || 1 })),
     };
   };
+  const FIELD = { titre: 'title', type: 'type', description: 'description', objectifs: 'objectives', public_cible: 'audience', intervenants: 'speakers', lieu_autre: 'place',
+    date_debut: 'date', date_fin: 'endDate', heure_debut: 'start', heure_fin: 'end', nb_participants_prevus: 'attendance', budget_prevu: 'budget', roomWishId: 'roomWishId', logistique_detail: 'logiDetail' };
+  const mapErrors = (errs) => { const o = {}; Object.keys(errs || {}).forEach((k) => { o[FIELD[k] || k] = errs[k]; }); return o; };
   const dbIdOf = (id) => { const r = state.byId[id]; return r ? r.dbId : 0; };
 
   const requests = {
@@ -223,7 +241,7 @@
       if (!opts.draft && Object.keys(errors).length) return fail('Le dossier est incomplet ou invalide.', { errors });
       if (opts.draft && (String(data.title || '').trim().length < 3 || !data.date)) return fail('Un brouillon doit au moins avoir un titre et une date.', { errors: { title: String(data.title || '').trim().length < 3 ? 'Titre requis.' : undefined, date: data.date ? undefined : 'Date requise.' } });
       const r = await call('activites.php', { body: Object.assign({ action: opts.draft ? 'save_draft' : 'submit' }, toPayload(data, clubId)) });
-      if (!r.ok) return fail(r.error);
+      if (!r.ok) return fail(r.error, r.errors ? { errors: mapErrors(r.errors) } : undefined);
       await refresh();
       return { ok: true, request: state.byId[Object.keys(state.byId).find((k) => state.byId[k].dbId === r.id_activite)] };
     },
@@ -234,7 +252,7 @@
       const merged = Object.assign({}, cur, patch, { logistics: patch.logistics || cur.logistics });
       const errors = N7SL.requests.validate(merged);
       const r = await call('activites.php', { body: Object.assign({ action: 'update_draft', id_activite: cur.dbId }, toPayload(merged, cur.clubId)) });
-      if (!r.ok) return fail(r.error);
+      if (!r.ok) return fail(r.error, r.errors ? { errors: mapErrors(r.errors) } : undefined);
       await refresh();
       return { ok: true, request: state.byId[id], errors };
     },
@@ -267,6 +285,7 @@
       const note = String((opts && opts.note) || '').trim();
       if (decision === 'refuse' && note.length < 10) return fail('Un motif de 10 caractères minimum est obligatoire.', { field: 'motif' });
       const body = { id_activite: cur.dbId, decision: decision === 'approve' ? 'ACCEPTE' : 'REFUSE', motif: note, subvention: Number((opts && opts.subvention) || 0), materiel: String((opts && opts.material) || '') };
+      if (opts && Array.isArray(opts.needs)) body.besoins = opts.needs.map((n) => ({ id_materiel: Number(n.id), approuve: !!n.approved, quantite: Number(n.qty) || 1 }));
       if (cur.status === 'pending_parrain') body.id_club = Number(opts.clubId);
       const r = await call('changer_statut.php', { body });
       if (!r.ok) return fail(r.error);
@@ -300,6 +319,12 @@
   const roomBody = (d) => ({ nom_salle: d.name, type: d.type, capacite: Number(d.capacity), batiment: d.building || '', equipements: d.equipment || '', disponible: d.available !== false });
   rooms.create = (data) => act('gestion_salles.php', Object.assign({ action: 'creer' }, roomBody(data)));
   rooms.update = (id, patch) => { const cur = (N7SL.rooms.get(id)) || {}; return act('gestion_salles.php', Object.assign({ action: 'modifier', id_salle: Number(id) }, roomBody(Object.assign({}, cur, patch)))); };
+  rooms.createSeries = (d) => act('gestion_salles.php', { action: 'creer_serie', prefixe: d.prefix, de: Number(d.from), a: Number(d.to), capacite: Number(d.capacity), type: d.type || '', batiment: d.building || '', equipements: d.equipment || '', disponible: d.available !== false });
+  const catalog = {
+    create: (d) => act('gestion_materiel.php', { action: 'creer', categorie: d.kind, designation: d.name, actif: d.active !== false }),
+    update: (id, d) => act('gestion_materiel.php', { action: 'modifier', id_materiel: Number(id), categorie: d.kind, designation: d.name, actif: d.active !== false }),
+    remove: (id) => act('gestion_materiel.php', { action: 'supprimer', id_materiel: Number(id) }),
+  };
   const budgetBody = (d) => ({ annee_universitaire: d.year, semestre: d.semester, montant: Number(d.amount), date_debut: d.from, date_fin: d.to });
   const budget = {
     create: (data) => act('budgets.php', Object.assign({ action: 'creer' }, budgetBody(data))),
@@ -366,7 +391,15 @@
     },
   };
   const bureau = {
-    add: (clubId, m) => act('gestion_bureau.php', Object.assign({ action: 'ajouter', id_club: Number(clubId), poste: toServerPoste(m.poste) }, studentRef(m))),
+    async add(clubId, m) {
+      const r = await act('gestion_bureau.php', Object.assign({ action: 'ajouter', id_club: Number(clubId), poste: toServerPoste(m.poste) }, studentRef(m)));
+      if (r.ok && m.photoBlob) {
+        const fd = new FormData(); fd.append('action', 'photo_etudiant'); fd.append('id_club', String(clubId)); fd.append('cne', String(m.cne || '').toUpperCase()); fd.append('image', m.photoBlob, 'membre.jpg');
+        const up = await call('profil.php', { form: fd });
+        if (up.ok) await refresh(); else r.photoError = up.error || true;
+      }
+      return r;
+    },
     remove: (clubId, memberId) => act('gestion_bureau.php', { action: 'terminer', id_club: Number(clubId), id_etudiant: Number(String(memberId).split('-b')[1]) }),
   };
   const adhesions = {
@@ -476,5 +509,27 @@
   workflow.submitBilan = submitBilan;
   workflow.saveAttendance = async () => ({ ok: true });
 
-  N7SL.api = { roomBlocks, csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
+  /** Réponse d'un club invité à une demande de collaboration. */
+  const collab = {
+    async respond(id, clubId, decision, motif) {
+      const cur = state.byId[id];
+      if (!cur) return fail('Dossier introuvable.');
+      const r = await call('collaboration.php', { body: { id_activite: cur.dbId, id_club: Number(clubId), decision: decision === 'accept' ? 'ACCEPTE' : 'REFUSE', motif: motif || '' } });
+      if (!r.ok) return fail(r.error);
+      await refresh();
+      return { ok: true, result: r };
+    },
+  };
+  /** Réouverture exceptionnelle d'un bilan clôturé (Responsable de la Vie Estudiantine). */
+  workflow.reopenBilan = async (id, motif) => {
+    const cur = state.byId[id];
+    if (!cur) return fail('Dossier introuvable.');
+    const r = await call('bilan.php', { body: { action: 'rouvrir', id_activite: cur.dbId, motif: String(motif || '').trim() } });
+    if (!r.ok) return fail(r.error);
+    await refresh();
+    return { ok: true };
+  };
+
+  N7SL.collab = collab;
+  N7SL.api = { catalog, roomBlocks, csrf: () => state.csrf, documents, participation, prizes, ade, bureau, adhesions, users, students, clubs, call, refresh, adapt, state, requests, workflow, rooms, budget, notifications, mapActivite };
 }(window));

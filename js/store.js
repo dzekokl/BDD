@@ -146,9 +146,9 @@
     draft: { label: 'Brouillon', tone: 'neutral', step: 0 },
     pending_parrain: { label: 'Chez la marraine / le parrain', short: 'Marraine / Parrain', tone: 'warning', step: 1, stage: 'parrain' },
     pending_ade: { label: 'Chez le Bureau ADE', short: 'Bureau ADE', tone: 'warning', step: 2, stage: 'ade' },
-    pending_direction: { label: 'Chez la Vice-Direction', short: 'Vice-Direction', tone: 'warning', step: 4, stage: 'direction' },
+    pending_direction: { label: 'Chez la Vice-Direction', short: 'Vice-Direction', tone: 'warning', step: 3, stage: 'direction' },
     pending_logistics: { label: 'Chez le Secrétariat général', short: 'SG', tone: 'warning', step: 5, stage: 'logistics' },
-    pending_ve: { label: 'Chez la Responsable Vie Estudiantine', short: 'Responsable VE', tone: 'warning', step: 3, stage: 've' },
+    pending_ve: { label: 'Chez la Responsable Vie Estudiantine', short: 'Responsable VE', tone: 'warning', step: 4, stage: 've' },
     validated: { label: 'Acceptée', tone: 'success', step: 6 },
     revision: { label: 'À corriger par le club', tone: 'error', step: 0 },
     refused: { label: 'Refusée', tone: 'error', step: 0 },
@@ -156,9 +156,23 @@
   };
   const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', direction: 'pending_direction', ve: 'pending_ve' };
   const DOC_TYPES = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
-  const STAGE_ORDER = ['parrain', 'ade', 've', 'direction'];
-  const NIVEAUX = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année', 'Cycle ingénieur 1', 'Cycle ingénieur 2'];
-  const FILIERES = ['Génie Industriel', 'Génie Informatique', 'Génie Électrique', 'Génie Mécanique', 'Génie Civil'];
+  const STAGE_ORDER = ['parrain', 'ade', 'direction', 've', 'logistics'];
+  const NIVEAUX = [{ value: '1A', label: '1ʳᵉ année' }, { value: '2A', label: '2ᵉ année' }, { value: '3A', label: '3ᵉ année' }];
+  const FILIERE_LIST = [
+    { value: 'GLSID', label: 'GLSID — Logiciel et systèmes distribués', cycle: 'Cycle ingénieur' },
+    { value: 'II-BDCC', label: 'II-BDCC — Big data et cloud', cycle: 'Cycle ingénieur' },
+    { value: 'II-CCN', label: 'II-CCN — Cybersécurité', cycle: 'Cycle ingénieur' },
+    { value: 'GIL', label: 'GIL — Industriel et logistique', cycle: 'Cycle ingénieur' },
+    { value: 'GMSI', label: 'GMSI — Mécanique', cycle: 'Cycle ingénieur' },
+    { value: 'GECSI', label: 'GECSI — Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'GEER', label: 'GEER — Électrique', cycle: 'Cycle ingénieur' },
+    { value: 'SDIA', label: 'SDIA — IA et systèmes distribués', cycle: 'Cycle master' },
+    { value: 'MRMI', label: 'MRMI — Robotique et matériaux', cycle: 'Cycle master' },
+    { value: 'GESII', label: 'GESII — Systèmes électriques intelligents', cycle: 'Cycle master' },
+    { value: 'ICMD', label: 'ICMD — Marketing digital', cycle: 'Cycle master' },
+    { value: 'TNPEIC', label: 'TNPEIC — Numérique éducatif', cycle: 'Cycle master' },
+    { value: 'SES-SEG', label: 'SES-SEG — Enseignement en économie et gestion', cycle: 'Licence d\'éducation' }];
+  const FILIERES = FILIERE_LIST.map((f) => f.value);
   const acadYear = (iso) => { const y = Number(String(iso).slice(0, 4)); const m = Number(String(iso).slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
   const semesterOf = (iso) => { const m = Number(String(iso).slice(5, 7)); return m >= 9 || m === 1 ? 'S1' : 'S2'; };
   const UNIQUE_POSTS = ['Président(e)', 'Vice-président(e)', 'Secrétaire général(e)', 'Trésorier(ère)'];
@@ -234,7 +248,7 @@
     const adhesions = [];
     let adhSeq = 0;
     const adh = (clubId, studentId, fonction, off, statut, endOff) => { adhSeq += 1; adhesions.push({ id: `adh-${String(adhSeq).padStart(3, '0')}`, clubId, studentId, fonction: fonction || '', date: T(off), endDate: endOff != null ? T(endOff) : null, status: statut || 'active' }); };
-    const NIV = ['1ʳᵉ année', '2ᵉ année', '3ᵉ année'];
+    const NIV = ['1A', '2A', '3A'];
     clubDefs.forEach((c, ci) => {
       const uidc = `u-${c[0]}`;
       const fil = FILIERES.includes(c[4]) ? c[4] : FILIERES[ci % FILIERES.length];
@@ -290,15 +304,15 @@
       const id = `ACT-2026-${String(num).padStart(3, '0')}`;
       seq = Math.max(seq, num);
       const log = [L('created', `u-${clubId}`, '', null, dOff < 0 ? dOff - 14 : -3)];
-      const steps = ['pending_parrain', 'pending_ade', 'pending_ve', 'pending_direction', 'pending_logistics', 'validated', 'archived'];
+      const steps = ['pending_parrain', 'pending_ade', 'pending_direction', 'pending_ve', 'pending_logistics', 'validated', 'archived'];
       const idx = steps.indexOf(status);
       const parrainId = club.parrainIds[0];
       if (status !== 'draft') log.push(L('submitted', `u-${clubId}`, '', null, dOff < 0 ? dOff - 13 : -3));
       if (idx > 0 || o.passedParrain) log.push(L('approved', parrainId, o.parrainNote || 'Avis favorable : activité alignée avec le projet pédagogique.', 'parrain', dOff < 0 ? dOff - 12 : -2));
       if (idx > 1 || o.passedAde) log.push(L('approved', who.ade, 'Visa ADE accordé.', 'ade', dOff < 0 ? dOff - 11 : -2));
-      if (idx > 2) log.push(L('approved', who.ve, 'Dossier papier conforme, transmis à la Direction.', 've', dOff < 0 ? dOff - 10 : -1));
-      if (o.vdSigned || idx > 3) log.push(L('signed', who.vd, '', 'direction', dOff < 0 ? dOff - 9 : -1));
-      if (o.sgSigned || idx > 3) log.push(L('signed', who.sg, '', 'direction', dOff < 0 ? dOff - 9 : -1));
+      if (o.vdSigned || idx > 2) log.push(L('signed', who.vd, '', 'direction', dOff < 0 ? dOff - 10 : -1));
+      if (o.sgSigned || idx > 2) log.push(L('signed', who.sg, '', 'direction', dOff < 0 ? dOff - 10 : -1));
+      if (idx > 3) log.push(L('approved', who.ve, 'Dossier accepté par la Vice-Direction : décision finale de la Responsable VE.', 've', dOff < 0 ? dOff - 9 : -1));
       if (idx > 4) log.push(L('approved', who.sg, 'Logistique validée.', 'logistics', dOff < 0 ? dOff - 8 : 0));
       const date = T(dOff);
       const r = {
@@ -308,7 +322,7 @@
         createdBy: `u-${clubId}`, createdAt: now + (dOff < 0 ? dOff - 14 : -3) * 86400000, updatedAt: now,
         ade: { subvention: o.subvention || 0, material: o.material || '', note: o.adeNote || '' },
         paper: { received: !!o.paper, posters: o.posters || 0, note: '' },
-        signatures: { vd: o.vdSigned || idx > 3 ? { by: who.vd, at: now } : null, sg: o.sgSigned || idx > 3 ? { by: who.sg, at: now } : null },
+        signatures: { vd: o.vdSigned || idx > 2 ? { by: who.vd, at: now } : null, sg: o.sgSigned || idx > 2 ? { by: who.sg, at: now } : null },
         roomId: null, bilan: o.bilan || null, log,
       };
       if (o.roomId) {
@@ -530,7 +544,7 @@
       const a = global.n7Actor;
       if (!a) return null;
       const base = {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
-        initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
+        initials:a.prenom[0]+a.nom[0], title:(a.role_workflow === 'SG' ? ROLES.sg : ROLES[a.portal]).label, email:a.email,
         firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active', mustChange: !!a.doit_changer_mdp,
         clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
       // Profil à jour (nom, téléphone, préférences, photo…) tel que le serveur l'a enregistré
@@ -730,7 +744,6 @@
       const c = d.clubs.find((x) => x.id === clubId);
       if (!c) return fail('Club introuvable.');
       if (!canManageClub(by, clubId)) return fail('Action non autorisée.');
-      if (c.bureau.length >= BUREAU_MAX) return fail(`Le bureau est complet (${BUREAU_MAX}/${BUREAU_MAX}). Retirez un membre avant d’en ajouter un autre.`);
       if (!String(m.poste || '').trim()) return fail('Le poste est obligatoire.', { field: 'poste' });
       m = Object.assign({}, m, { poste: canonPoste(m.poste) });
       const rs = resolveStudent(d, m);
@@ -845,6 +858,7 @@
     list(opts) { let l = roomList(); if (opts && opts.available) l = l.filter((r) => r.available !== false); return clone(l); },
     get(id) { return clone(roomList().find((r) => r.id === id)); },
     byLabel(label) { return clone(roomList().find((r) => r.label === label || r.name === label)); },
+    createSeries(data, by) { return store.serverMode ? N7SL.api.rooms.createSeries(data, by) : fail('Création en série réservée au serveur.'); },
     create(data, by) {
       if (store.serverMode) return N7SL.api.rooms.create(data, by);
       if (by && by.role && !['ve', 'vd', 'sg'].includes(by.role)) return fail('Action non autorisée.');
@@ -899,6 +913,31 @@
     },
     conflicts(roomId, date, start, end, excludeRequestId, excludeBookingId) {
       return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
+    },
+    /** Situation d'une salle sur un créneau : réservations confirmées, demandes en cours de validation et blocages qui se chevauchent. */
+    situation(roomId, date, start, end, excludeRequestId) {
+      const all = bookings.conflicts(roomId, date, start, end, excludeRequestId);
+      return { confirmed: all.filter((b) => b.status === 'confirmed'), pending: all.filter((b) => b.status === 'preBooked'), blocked: all.filter((b) => b.status === 'blocked') };
+    },
+    /** Plages libres les plus proches (même durée, entre 07:00 et 22:00) pour une salle : au plus une avant et une après l'horaire souhaité. */
+    nearestFree(roomId, date, start, end, excludeRequestId, limit) {
+      const toMin = (t) => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+      const toHm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      const OPEN = 7 * 60, CLOSE = 22 * 60, dur = toMin(end) - toMin(start);
+      if (!(dur > 0)) return [];
+      const busy = load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).map((b) => [toMin(b.start), toMin(b.end)]).sort((a, b) => a[0] - b[0]);
+      const gaps = []; let cur = OPEN;
+      busy.forEach((iv) => { if (iv[0] > cur) gaps.push([cur, iv[0]]); cur = Math.max(cur, iv[1]); });
+      if (cur < CLOSE) gaps.push([cur, CLOSE]);
+      const want = toMin(start), out = [];
+      gaps.forEach((g) => { if (g[1] - g[0] >= dur) { const s0 = Math.min(Math.max(want, g[0]), g[1] - dur); out.push({ start: toHm(s0), end: toHm(s0 + dur), gap: Math.abs(s0 - want) }); } });
+      return out.sort((a, b) => a.gap - b.gap).slice(0, limit || 3);
+    },
+    /** Salles sans réservation confirmée ni blocage sur le créneau, de capacité suffisante, les plus proches de la capacité demandée d'abord. */
+    freeRooms(date, start, end, attendance, excludeRequestId, exceptRoomId) {
+      return roomList().filter((r) => r.available !== false && r.id !== exceptRoomId && !(attendance > 0 && attendance > r.capacity))
+        .filter((r) => { const s = bookings.situation(r.id, date, start, end, excludeRequestId); return !s.confirmed.length && !s.blocked.length; })
+        .sort((a, b) => Math.abs(a.capacity - (attendance || 0)) - Math.abs(b.capacity - (attendance || 0)));
     },
     block(data, by) {
       if (store.serverMode) return N7SL.api.roomBlocks.block(data, by);
@@ -1278,6 +1317,8 @@
       return ok({ request: result, complete: true });
     },
     /** club deposits the post-event bilan. Allowed once the activity date has been reached. */
+    /** Réouverture exceptionnelle d'un bilan clôturé (Responsable de la Vie Estudiantine, serveur uniquement). */
+    reopenBilan(id, motif) { return store.serverMode ? N7SL.api.workflow.reopenBilan(id, motif) : fail('La réouverture nécessite le serveur.'); },
     submitBilan(id, user, bilan) {
       if (store.serverMode) return N7SL.api.workflow.submitBilan(id, user, bilan);
       const d = load();
@@ -1343,11 +1384,13 @@
       const r = typeof request === 'string' ? requests.get(request) : request;
       const d = load();
       const steps = [
-        { key: 'parrain', n: 1, label: 'Marraine / Parrain' },
-        { key: 'ade', n: 2, label: 'Bureau ADE' },
-        { key: 've', n: 3, label: 'Responsable Vie Estudiantine (contrôle)' },
-        { key: 'direction', n: 4, label: 'Vice-Direction (salles et décision)' },
-      ];
+        { key: 'parrain', label: 'Marraine / Parrain' },
+        { key: 'ade', label: 'Bureau ADE' },
+        { key: 'direction', label: 'Vice-Direction (matériel et salles)' },
+        { key: 've', label: 'Responsable Vie Estudiantine (décision)' },
+        { key: 'logistics', label: 'Secrétariat général (logistique)' },
+      ].filter((st) => !(r.organizer === 'ADE' && (st.key === 'parrain' || st.key === 'ade')) && !(st.key === 'logistics' && !(r.logistics && r.logistics.needed)))
+        .map((st, k) => Object.assign({ n: k + 1 }, st));
       const cur = (STATUS[r.status] || {}).stage || null;
       const curIdx = steps.findIndex((s) => s.key === cur);
       const doneAll = ['validated', 'archived'].includes(r.status);
@@ -1481,7 +1524,7 @@
     return o;
   };
   const students = {
-    NIVEAUX, FILIERES,
+    NIVEAUX, FILIERES, FILIERE_LIST,
     list(f) {
       f = f || {};
       const d = load();
@@ -1853,6 +1896,15 @@
   };
 
   /* ------------------------------------------------------------- exports */
-  Object.assign(N7SL, { clock, dates, money, store, auth, users, clubs, ade, rooms, bookings, notifications, requests, workflow, stats, csv, files, students, adhesions, participation, prizes, documents, budget, journal, ROLES, ROOMS, STATUS, ACTIVE_STATUSES, NIVEAUX, FILIERES, DOC_TYPES, UNIQUE_POSTS, acadYear, semesterOf, sha256: sha });
+  /* Catalogue matériel & logistique (liste de choix issue de la base) */
+  const catalog = {
+    list(opts) { const d = load(); let l = (d.catalog || []).slice(); if (!(opts && opts.all)) l = l.filter((x) => x.active !== false); if (opts && opts.kind) l = l.filter((x) => x.kind === opts.kind); return clone(l); },
+    get(id) { return clone((load().catalog || []).find((x) => String(x.id) === String(id))); },
+    create: (d, by) => (store.serverMode ? N7SL.api.catalog.create(d, by) : fail('Réservé au serveur.')),
+    update: (id, d, by) => (store.serverMode ? N7SL.api.catalog.update(id, d, by) : fail('Réservé au serveur.')),
+    remove: (id, by) => (store.serverMode ? N7SL.api.catalog.remove(id, by) : fail('Réservé au serveur.')),
+  };
+
+  Object.assign(N7SL, { catalog, clock, dates, money, store, auth, users, clubs, ade, rooms, bookings, notifications, requests, workflow, stats, csv, files, students, adhesions, participation, prizes, documents, budget, journal, ROLES, ROOMS, STATUS, ACTIVE_STATUSES, NIVEAUX, FILIERES, FILIERE_LIST, DOC_TYPES, UNIQUE_POSTS, acadYear, semesterOf, sha256: sha });
   N7SL._internal = { seedData, hashPassword, load, DATA_KEY, SESSION_KEY };
 }(typeof window !== 'undefined' ? window : globalThis));

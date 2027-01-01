@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Une erreur est survenue — N7SL ENSET</title>
+  <!-- Page d'erreur autonome (aucune dépendance) : elle s'affiche même si le serveur ou les feuilles de style sont indisponibles. -->
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FAF8FF;color:#1A1B23;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+    main{width:100%;max-width:560px;background:#fff;border:2px solid #1A1B23;border-radius:8px;box-shadow:6px 6px 0 #1A1B23;padding:32px}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;font-weight:800;letter-spacing:.02em}
+    .brand b{display:inline-grid;place-items:center;width:40px;height:40px;border:2px solid #1A1B23;border-radius:6px;background:#0037B0;color:#fff;font-size:14px}
+    .code{display:inline-block;padding:2px 10px;border:2px solid #1A1B23;border-radius:4px;background:#E0E1F4;font:700 14px/1.6 ui-monospace,Consolas,monospace}
+    h1{margin:12px 0 8px;font-size:28px;line-height:1.2}
+    p{margin:0 0 12px;color:#434655}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+    a.btn,button.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border:2px solid #1A1B23;border-radius:6px;background:#fff;color:#1A1B23;font:700 15px/1 inherit;text-decoration:none;cursor:pointer}
+    a.btn.primary{background:#0037B0;color:#fff}
+    a.btn:focus-visible,button.btn:focus-visible{outline:3px solid #0037B0;outline-offset:2px}
+    small{display:block;margin-top:20px;color:#434655}
+  </style>
+</head>
+<body>
+  <main role="main" aria-labelledby="t">
+    <div class="brand"><b aria-hidden="true">N7</b><span>N7SL · ENSET STUDENTS LIFE</span></div>
+    <span class="code" id="code" aria-hidden="true">Erreur</span>
+    <h1 id="t">Une erreur est survenue</h1>
+    <p id="msg">Le service a rencontré un problème inattendu. Réessayez dans un instant.</p>
+    <p id="hint"></p>
+    <div class="actions">
+      <a class="btn primary" id="home" href="auth.html">Retour à l'accueil</a>
+      <button class="btn" type="button" id="back">Page précédente</button>
+      <button class="btn" type="button" id="retry" hidden>Réessayer</button>
+    </div>
+    <small>Si le problème persiste, contactez l'administrateur de la plateforme en indiquant le code ci-dessus et l'heure : <span id="when"></span>.</small>
+  </main>
+  <script>
+    (function () {
+      var PAGES = {
+        400: ['Requête invalide', "La demande envoyée au serveur n'a pas pu être comprise.", 'Rechargez la page ; si cela se reproduit, prévenez l\'administrateur.'],
+        401: ['Connexion requise', 'Votre session a expiré ou vous n\'êtes pas connecté.', 'Reconnectez-vous pour continuer.'],
+        403: ['Accès refusé', 'Votre rôle ne vous permet pas d\'ouvrir cette page.', 'Retournez à votre espace ou connectez-vous avec un compte autorisé.'],
+        404: ['Page introuvable', 'La page demandée n\'existe pas ou a été déplacée.', 'Vérifiez l\'adresse saisie ou repartez de l\'accueil.'],
+        405: ['Action non autorisée', 'Cette opération n\'est pas acceptée par le serveur.', ''],
+        413: ['Fichier trop volumineux', 'Le fichier envoyé dépasse la taille acceptée par le serveur.', 'Réduisez sa taille (10 Mo maximum) puis recommencez.'],
+        429: ['Trop de demandes', 'Vous avez effectué trop de demandes en peu de temps.', 'Patientez quelques minutes avant de réessayer.'],
+        500: ['Erreur du serveur', 'Le service a rencontré un problème inattendu ; vos données n\'ont pas été perdues.', 'Réessayez dans un instant.'],
+        502: ['Service momentanément indisponible', 'Le serveur ne répond pas correctement.', 'Réessayez dans quelques minutes.'],
+        503: ['Service momentanément indisponible', 'La base de données ou le serveur est en maintenance ou surchargé.', 'Réessayez dans quelques minutes.']
+      };
+      var q = new URLSearchParams(location.search), code = parseInt(q.get('code'), 10);
+      if (!code) { var m = document.title; }
+      var p = PAGES[code] || PAGES[500];
+      document.getElementById('code').textContent = 'Erreur ' + (PAGES[code] ? code : 500);
+      document.getElementById('t').textContent = p[0];
+      document.getElementById('msg').textContent = p[1];
+      document.getElementById('hint').textContent = p[2];
+      document.title = p[0] + ' — N7SL ENSET';
+      document.getElementById('when').textContent = new Date().toLocaleString('fr-FR');
+      document.getElementById('back').addEventListener('click', function () { if (history.length > 1) history.back(); else location.href = document.getElementById('home').href; });
+      if (code >= 500) { var r = document.getElementById('retry'); r.hidden = false; r.addEventListener('click', function () { location.reload(); }); }
+      // Adresse de l'accueil : on cherche, du plus profond au plus haut, le dossier qui contient auth.html (fonctionne à la racine comme dans un sous-dossier XAMPP).
+      var segs = location.pathname.split('/').filter(Boolean), cands = [];
+      for (var i = segs.length; i >= 0; i--) cands.push('/' + segs.slice(0, i).join('/') + (i ? '/' : ''));
+      (function probe(k) {
+        if (k >= cands.length) return;
+        fetch(cands[k] + 'auth.html', { method: 'HEAD', credentials: 'same-origin' }).then(function (r) {
+          if (r.ok) document.getElementById('home').href = cands[k] + 'auth.html'; else probe(k + 1);
+        }).catch(function () { probe(k + 1); });
+      })(0);
+    })();
+  </script>
+</body>
+</html>

@@ -20,7 +20,7 @@
         </a>
         <div class="flex items-center gap-2">
           <a href="./public.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span><span>Agenda</span></a>
-          <a href="./auth.html" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span><span>Connexion</span></a>
+          <a href="./auth.html" data-session-login="header" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span><span>Connexion</span></a>
         </div>
       </div>
     </header>
@@ -75,5 +75,6 @@
     }).catch(function () { fail('Le serveur est momentanément injoignable.'); });
   })();
   </script>
+  <script defer src="./js/session-badge.js"></script>
 </body>
 </html>

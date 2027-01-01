@@ -27,6 +27,7 @@ if ($idActivite <= 0) {
 $res = changerStatut($idActivite, $actor, $decision, $motif, $idClub, [
     'subvention' => $body['subvention'] ?? 0,
     'materiel'   => $body['materiel'] ?? '',
+    'besoins'    => is_array($body['besoins'] ?? null) ? $body['besoins'] : null,
 ]);
 if (!$res['ok']) {
     json_error($res['error'], 400);

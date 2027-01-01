@@ -30,7 +30,7 @@
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
               <span class="font-label text-label-lg truncate">Mon Club</span>
             </span>
-            
+            <span role="status" title="Invitations à collaborer en attente" class="hidden inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-full tabular-nums shrink-0"><span class="font-label text-label-md">0</span></span>
           </a>
           <a href="#nouvelle-demande" data-spa-nav="nouvelle-demande" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
@@ -50,6 +50,13 @@
             <span class="flex items-center gap-3 min-w-0">
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
               <span class="font-label text-label-lg truncate">Bilans &amp; Présences</span>
+            </span>
+            
+          </a>
+          <a href="#rapport-club" data-spa-nav="rapport-club" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">analytics</span>
+              <span class="font-label text-label-lg truncate">Rapport du club</span>
             </span>
             
           </a>
@@ -592,6 +599,9 @@
 
       </section>
   </template>
+  <template data-view="rapport-club" data-nav="rapport-club" data-title="Portail Club — Rapport du club — N7SL ENSET">
+    <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Rapport du club</h1>
+  </template>
   <template data-view="bilans-presences" data-nav="bilans-presences" data-title="Portail Club — Bilans &amp; Présences — N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
@@ -1040,6 +1050,8 @@
   </template>
   <template data-view="agenda-global" data-nav="agenda-global" data-title="Agenda global — N7SL ENSET"></template>
 
+  <template data-view="activite-detail" data-nav="agenda-global" data-title="Détail de l'activité — N7SL ENSET"></template>
+
   <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
     <header>
         <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
@@ -1179,8 +1191,11 @@
   <script src="./js/store.js"></script>
   <script src="./js/core-ui.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/report.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/club-views.js"></script>
+  <script src="./js/views/club-report-views.js"></script>
   <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>

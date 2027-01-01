@@ -150,6 +150,23 @@ switch ($action) {
         }
         repondre(['ok' => true]);
 
+    case 'photo_etudiant':
+        // Photo d'un membre du bureau (trombinoscope) : RVE ou président / vice-président du club concerné
+        $idClub = (int)($d['id_club'] ?? 0);
+        if ($idClub <= 0 || !peut_gerer_club($u, $idClub)) repondre(['ok' => false, 'error' => 'Action non autorisée pour votre rôle.'], 403);
+        $cne = strtoupper(trim((string)($d['cne'] ?? '')));
+        $st = $pdo->prepare('SELECT e.id_personne, p.photo FROM Etudiant e JOIN Personne p ON p.id_personne = e.id_personne
+                              WHERE e.cne = ? AND (EXISTS (SELECT 1 FROM Diriger_club d WHERE d.id_etudiant = e.id_etudiant AND d.id_club = ?)
+                                                OR EXISTS (SELECT 1 FROM Adhesion a WHERE a.id_etudiant = e.id_etudiant AND a.id_club = ?))');
+        $st->execute([$cne, $idClub, $idClub]);
+        $row = $st->fetch();
+        if (!$row) repondre(['ok' => false, 'error' => 'Étudiant introuvable dans ce club.'], 404);
+        $chemin = enregistrer_image('profil' . (int)$row['id_personne']);
+        $pdo->prepare('UPDATE Personne SET photo = ? WHERE id_personne = ?')->execute([$chemin, (int)$row['id_personne']]);
+        supprimer_image($row['photo'] ?: null);
+        journaliser($u, 'club.photo_membre', (string)$idClub, $cne);
+        repondre(['ok' => true]);
+
     case 'logo_club':
     case 'logo_club_retirer':
         $idClub = (int)($d['id_club'] ?? 0);

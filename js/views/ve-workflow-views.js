@@ -12,12 +12,13 @@
     const upcoming = N.requests.list({ status: 'validated', from: N.dates.todayISO() }).slice(0, 6);
     const notifs = N.notifications.list(u, { limit: 6 });
     const perClub = N.clubs.list().map((c) => [c.short || c.name, N.requests.list({ clubId: c.id }).length]).sort((a, b) => b[1] - a[1]);
-    K.mount(main, K.page('Tableau de bord', 'Vue d\'ensemble de la vie étudiante', K.btn('Ouvrir la boîte', 'data-act="box"', 'p', 'inbox'),
+    K.mount(main, K.page('Tableau de bord', 'Vue d\'ensemble de la vie étudiante', `<div class="flex flex-wrap gap-2">${K.btn('Archives & rapports', 'data-act="arch"', 's', 'archive')}${K.btn('Ouvrir la boîte', 'data-act="box"', 'p', 'inbox')}</div>`,
       K.kpis([['Activités réalisées', String(g.archived), 'bilans déposés'], ['Activités validées', String(g.validated), 'à venir ou à clôturer'], ['Dossiers en cours', String(g.inFlight), 'dans le circuit'], ['Dossiers refusés', String(N.requests.list({ status: 'refused' }).length), 'au total'], ['Prix décernés', String(N.prizes.list().length), 'toutes activités'], ['Clubs actifs', String(g.clubs), `${N.money(env.used)} de subventions engagées`]])
       + `<section class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers par statut</h2>${bars(Object.keys(by).map((s) => [N.requests.statusMeta(s).short || N.requests.statusMeta(s).label, by[s]]))}</div><div class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers par club</h2>${bars(perClub)}</div></section>`
       + `<section class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Derniers prix décernés</h2>${K.table(['Activité', 'Prix', 'Rang', 'Lauréat'], N.prizes.list().slice(0, 5).map((p) => [e(p.activity), `<strong>${e(p.title)}</strong>`, p.rank ? String(p.rank) : '—', e(p.winner || '—')]), 'Aucun prix enregistré.')}</section>`
       + `<section class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Prochaines activités validées</h2>${upcoming.length ? `<ul class="flex flex-col gap-2">${upcoming.map((r) => `<li class="font-body text-body-md"><strong>${e(N.dates.dayMonth(r.date))}</strong> — ${e(r.title)} <span class="text-light-on-surface-variant">(${e(K.clubName(r.clubId))}, ${e(K.where(r))})</span></li>`).join('')}</ul>` : N.ui.emptyState('Aucune activité validée à venir.')}</div><div class="${cls.card}"><h2 class="font-headline text-headline-sm mb-2">Notifications</h2>${notifs.length ? `<ul class="flex flex-col gap-2">${notifs.map((n) => `<li class="font-body text-body-md">${e(N.dates.ts(n.at))} — ${e(n.text)}</li>`).join('')}</ul>` : N.ui.emptyState('Aucune notification.')}</div></section>`));
     main.querySelector('[data-act=box]').addEventListener('click', () => ctx.go('boite-activites', {}));
+    main.querySelector('[data-act=arch]').addEventListener('click', () => ctx.go('historique-archives', {}));
   });
 
   /* ---------- boite-activites ---------- */
@@ -26,7 +27,8 @@
     const tab = ctx.params.t || (ctx.user.wf === 'RVE' ? 'todo' : 'all');
     const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
     const todo = N.workflow.inbox(u);
-    const all = N.requests.list({});
+    const visibleHere = (r) => u.wf !== 'RVE' || ['pending_ve', 'pending_logistics', 'validated', 'archived'].includes(r.status) || (r.status === 'refused' && (!r.rawStatus || ['REFUSEE_RESPONSABLE', 'REFUSEE_SG'].includes(r.rawStatus)));
+    const all = N.requests.list({}).filter(visibleHere);
     const listing = (tab === 'todo' ? todo : tab === 'all' ? all : all.filter((r) => r.status === tab))
       .slice()
       .sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
@@ -35,9 +37,9 @@
     const mineStage = !!(cur && cur.status === 'pending_ve' && N.store.serverMode && u.wf === 'RVE');
     const panelExtra = cur ? (mineStage ? `
       <div class="pt-2 flex flex-col gap-3"><label class="font-label text-label-md" for="vnote">Motif (obligatoire pour un refus, 10 caractères minimum)</label><textarea id="vnote" rows="2" maxlength="600" class="${cls.input}"></textarea>
-        <div class="flex flex-wrap justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Valider et transmettre à la Vice-Direction', 'data-act="approve"', 'p', 'check_circle')}</div></div>` : '') : '';
-    const root = K.mount(main, K.page('Boîte d\'activités', 'Dossiers reçus après l\'ADE : contrôle puis transmission à la Vice-Direction', K.pill(`${all.length} dossiers`),
-      `${K.tabs([['todo', `À traiter (${todo.length})`], ['all', 'Tous'], ['pending_ade', 'Chez l’ADE'], ['pending_ve', 'À contrôler'], ['pending_direction', 'Vice-Direction'], ['pending_logistics', 'SG'], ['validated', 'Acceptées'], ['refused', 'Refusées']], tab)}
+        <div class="flex flex-wrap justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn(cur.logistics && cur.logistics.needed ? 'Accepter et envoyer au SG' : 'Accepter l\'activité', 'data-act="approve"', 'p', 'check_circle')}</div></div>` : '') : '';
+    const root = K.mount(main, K.page('Boîte d\'activités', 'Dossiers acceptés par la Vice-Direction : votre décision est la dernière, avec envoi au SG si la logistique l\'exige', K.pill(`${all.length} dossiers`),
+      `${K.tabs([['todo', `À traiter (${todo.length})`], ['all', 'Tous'], ['pending_ve', 'À décider'], ['pending_logistics', 'SG'], ['validated', 'Acceptées'], ['refused', 'Refusées']], tab)}
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><div class="flex gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm shrink-0">${sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'}</button><input type="search" data-q aria-label="Rechercher" placeholder="Rechercher une activité…" class="${cls.input}"></div><div data-queue class="flex flex-col gap-3">${listing.length ? listing.map((r) => `<div data-it>${K.item(r, r.id === pickId, N.requests.statusMeta(r.status).short || N.requests.statusMeta(r.status).label)}</div>`).join('') : N.ui.emptyState('Aucun dossier.', 'task_alt')}</div></div>
       ${cur ? `<article class="lg:col-span-7 ${cls.card} flex flex-col gap-5">${K.detail(cur, panelExtra && !mineStage ? '' : '')}${panelExtra}</article>` : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier.')}</div>`}</section>`));
     root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ctx.go('boite-activites', { t: b.dataset.tab, sort: sortDir })));
@@ -46,10 +48,10 @@
     if (sortBtn) sortBtn.addEventListener('click', () => ctx.go('boite-activites', { t: tab, sort: sortDir === 'desc' ? 'asc' : 'desc', id: pickId }));
     root.querySelector('[data-q]').addEventListener('input', (ev) => { const q = ev.target.value.trim().toLowerCase(); root.querySelectorAll('[data-it]').forEach((d) => { d.style.display = !q || d.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
     if (!cur || !mineStage) return;
-    const decide = (decision, msg) => { const r = N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#vnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('boite-activites', { t: tab }); } };
+    const decide = async (decision, msg) => { const r = await N.workflow.decide(cur.id, u, { decision, note: root.querySelector('#vnote').value }); if (N.ui.report(r, msg)) { N.ui.updateBadges(); ctx.go('boite-activites', { t: tab }); } };
     K.on(root, {
-      approve: () => N.ui.ask({ title: 'Transmettre à la Vice-Direction ?', text: `« ${cur.title} » sera transmis à la Vice-Direction pour les salles et la décision.`, submit: 'Valider et transmettre', icon: 'check_circle' }, () => { decide('approve', 'Dossier transmis à la Vice-Direction.'); }),
-      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le motif sera transmis au club.', submit: 'Refuser', danger: true }, () => { decide('refuse', 'Dossier refusé.'); }),
+      approve: () => N.ui.ask({ title: cur.logistics && cur.logistics.needed ? 'Accepter et envoyer au SG ?' : 'Accepter cette activité ?', text: cur.logistics && cur.logistics.needed ? `« ${cur.title} » est accepté et sera transmis au Secrétariat général pour la logistique.` : `« ${cur.title} » sera définitivement accepté.`, submit: 'Accepter', icon: 'check_circle' }, () => decide('approve', cur.logistics && cur.logistics.needed ? 'Activité acceptée et transmise au Secrétariat général.' : 'Activité acceptée.')),
+      refuse: () => N.ui.ask({ title: 'Refuser ce dossier ?', text: 'Le motif sera transmis au club.', submit: 'Refuser', danger: true }, () => decide('refuse', 'Dossier refusé.')),
     });
   });
 
@@ -73,20 +75,6 @@
       <section class="grid grid-cols-1 md:grid-cols-7 gap-2">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((d) => `<div class="hidden md:block font-label text-label-md text-center uppercase">${d}</div>`).join('')}${cells.join('')}</section>`));
     K.on(root, { prev: () => ctx.go('calendrier-salles', { m: shift(-1), room }), next: () => ctx.go('calendrier-salles', { m: shift(1), room }), today: () => ctx.go('calendrier-salles', { room }) });
     root.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => ctx.go('calendrier-salles', { m: ym, room: b.dataset.room })));
-  });
-
-  /* ---------- historique-archives ---------- */
-  N.views.register('historique-archives', (main, ctx) => {
-    const st = { s: 'all', q: '' };
-    const base = () => N.requests.list({ status: ['archived', 'refused'], sort: 'date-desc' });
-    const root = K.mount(main, K.page('Historique & archives', 'Activités archivées (bilan déposé) et dossiers refusés', K.btn('Exporter CSV', 'data-act="csv"', 's', 'download'),
-      `<div class="flex flex-wrap items-center gap-3">${K.tabs([['all', 'Tous'], ['archived', 'Archivés'], ['refused', 'Refusés']], 'all')}<input type="search" data-q aria-label="Rechercher" placeholder="Rechercher…" class="${cls.input} max-w-xs"></div><div data-list></div>`));
-    const view = () => base().filter((r) => (st.s === 'all' || r.status === st.s) && (!st.q || (r.title + K.clubName(r.clubId)).toLowerCase().includes(st.q)));
-    const draw = () => { root.querySelector('[data-list]').innerHTML = K.table(['Date', 'Activité', 'Club', 'Statut', 'Participants', ''], view().map((r) => [e(N.dates.short(r.date)), `<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), N.ui.statusBadge(r.status, true), r.bilan ? String(r.bilan.participants) : '—', r.status === 'archived' ? `<a href="#details-bilan-activite?id=${e(r.id)}" class="underline font-label text-label-md">Voir le bilan</a>` : '']), 'Aucun dossier.'); };
-    draw();
-    root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { st.s = b.dataset.tab; root.querySelectorAll('[data-tab]').forEach((t) => { const on = t === b; t.setAttribute('aria-selected', on); t.className = t.className.replace(/bg-light-secondary-container shadow-brutal-sm|bg-light-surface-container-lowest hover:bg-light-surface-container-low/, on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low'); }); draw(); }));
-    root.querySelector('[data-q]').addEventListener('input', (ev) => { st.q = ev.target.value.trim().toLowerCase(); draw(); });
-    K.on(root, { csv: () => { const v = view(); if (!v.length) return N.toast('Rien à exporter.', 'error'); N.export.csv('historique-archives', [['Date', 'Activité', 'Club', 'Statut', 'Participants', 'Budget réel']].concat(v.map((r) => [N.dates.short(r.date), r.title, K.clubName(r.clubId), N.requests.statusMeta(r.status).label, r.bilan ? r.bilan.participants : '', r.bilan ? r.bilan.budgetReal : '']))); } });
   });
 
   /* ---------- details-bilan-activite ---------- */

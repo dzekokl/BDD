@@ -24,7 +24,7 @@ $rows = $pdo->query(
 $clubs = []; $salles = []; $prix = [];
 if ($rows) {
     $in = implode(',', array_map(fn($r) => (int)$r['id_activite'], $rows));
-    foreach ($pdo->query("SELECT o.id_activite, c.nom_club FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
+    foreach ($pdo->query("SELECT o.id_activite, c.nom_club FROM Organiser o JOIN Club c ON c.id_club = o.id_club WHERE o.reponse = 'ACCEPTEE' AND o.id_activite IN ($in) ORDER BY o.est_initiateur DESC") as $r) {
         $clubs[(int)$r['id_activite']][] = $r['nom_club'];
     }
     foreach ($pdo->query("SELECT id_activite, COUNT(*) AS n FROM Prix WHERE id_activite IN ($in) GROUP BY id_activite") as $r) {

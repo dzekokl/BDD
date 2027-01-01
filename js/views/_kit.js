@@ -3,18 +3,29 @@
   'use strict';
   const N = window.N7SL;
   const e = (s) => N.esc(s);
-  const B = 'inline-flex items-center justify-center gap-2 border-2 border-light-outline rounded font-label';
+  const B = 'inline-flex items-center justify-center gap-2 border-2 border-light-outline rounded font-label whitespace-nowrap';
   const cls = {
     p: `${B} px-4 py-2.5 bg-light-primary text-light-on-primary shadow-brutal-sm text-label-lg`,
     s: `${B} px-4 py-2.5 bg-light-surface-container-lowest text-light-on-surface shadow-brutal-sm text-label-lg hover:bg-light-surface-container-low`,
     d: `${B} px-4 py-2.5 bg-light-error-container text-light-on-error-container shadow-brutal-sm text-label-lg`,
     sm: `${B} px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface text-label-md hover:bg-light-surface-container-low`,
+    smd: `${B} n7-danger px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface text-label-md`,
+    ok: `${B} n7-ok px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface text-label-md`,
+    warn: `${B} n7-warn px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface text-label-md`,
+    info: `${B} n7-info px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface text-label-md`,
+    ic: `${B} n7-ic bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low`,
+    icd: `${B} n7-ic n7-danger bg-light-surface-container-lowest text-light-on-surface`,
     card: 'bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 md:p-5 shadow-brutal',
     input: 'w-full bg-light-surface-container-lowest border-2 border-light-outline rounded px-3 py-2 font-body text-body-md text-light-on-surface',
   };
   const kit = {
     cls, e,
-    btn(label, attrs, kind, icon) { return `<button type="button" class="${cls[kind || 's']}" ${attrs || ''}>${icon ? `<span class="material-symbols-outlined text-[18px]" aria-hidden="true">${icon}</span>` : ''}<span>${e(label)}</span></button>`; },
+    btn(label, attrs, kind, icon) {
+      if (kind === 'ic' || kind === 'icd') return `<button type="button" class="${cls[kind]}" data-tip="${e(label)}" aria-label="${e(label)}" ${attrs || ''}><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${icon || 'more_horiz'}</span></button>`;
+      return `<button type="button" class="${cls[kind || 's']}" ${icon ? `aria-label="${e(label)}" data-tip-c="${e(label)}"` : ''} ${attrs || ''}>${icon ? `<span class="material-symbols-outlined text-[18px]" aria-hidden="true">${icon}</span>` : ''}<span${icon ? ' class="n7-lbl"' : ''}>${e(label)}</span></button>`;
+    },
+    /** buttons side by side on ONE line, right-aligned */
+    actions(html, align) { return `<div class="n7-act flex flex-nowrap items-center ${align === 'left' ? 'justify-start' : 'justify-end'} gap-2">${html}</div>`; },
     page(title, sub, right, body) {
       return `<header class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">${e(title)}</h1>${sub ? `<p class="font-body text-body-md md:text-body-lg text-light-on-surface-variant mt-1">${e(sub)}</p>` : ''}</div>${right ? `<div class="flex flex-wrap items-center gap-2 max-w-full">${right}</div>` : ''}</header>${body || ''}`;
     },
@@ -44,7 +55,7 @@
       const cids = Array.isArray(r.clubIds) && r.clubIds.length ? r.clubIds : [r.clubId];
       const clubsLabel = cids.map((cid) => { const cl = N.clubs.get(cid); return cl ? (cl.short || cl.name) + (cid === r.clubId ? ' (Initiateur)' : '') : cid; }).join(' · ');
       const approvals = r.parrainApprovals || {};
-      const coHtml = cids.length > 1 ? `<div class="p-2.5 border-2 border-light-outline rounded bg-light-surface-container-low text-sm"><strong>Co-organisation (${cids.length} clubs) :</strong> ${cids.map((cid) => { const cl = N.clubs.get(cid); const ok = !!approvals[cid]; return `<span class="inline-block ml-1.5 px-2 py-0.5 rounded border ${ok ? 'bg-emerald-100 border-emerald-700 text-emerald-900' : 'bg-amber-50 border-amber-600 text-amber-900'}">${e(cl ? (cl.short || cl.name) : cid)} : ${ok ? '✓ Parrain OK' : '⏳ En attente parrain'}</span>`; }).join('')}</div>` : '';
+      const coHtml = cids.length > 1 ? `<div class="p-2.5 border-2 border-light-outline rounded bg-light-surface-container-low text-sm"><strong>Co-organisation (${cids.length} clubs) :</strong> ${cids.map((cid) => { const cl = N.clubs.get(cid); const ok = !!approvals[cid]; const inv = ((r.collab || {})[cid] || {}).reponse === 'EN_ATTENTE'; return `<span class="inline-block ml-1.5 px-2 py-0.5 rounded border ${ok ? 'bg-emerald-100 border-emerald-700 text-emerald-900' : 'bg-amber-50 border-amber-600 text-amber-900'}">${e(cl ? (cl.short || cl.name) : cid)} : ${ok ? '✓ Parrain OK' : inv ? '⏳ Invitation en attente' : '⏳ En attente parrain'}</span>`; }).join('')}</div>` : '';
       return `<div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b-2 border-light-outline-variant"><div><span class="font-mono text-label-sm text-light-primary tabular-nums">#${e(r.id)}</span><h2 class="font-headline text-headline-md text-light-on-surface mt-1">${e(r.title)}</h2><p class="font-body text-body-md text-light-on-surface-variant">${e(clubsLabel)} · ${e(r.type)}</p></div>${N.ui.statusBadge(r.status)}</div>
       ${coHtml}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${kit.box('Date & horaire', kit.when(r))}${kit.box('Lieu', kit.where(r))}${kit.box('Budget estimé', N.money(r.budget))}${kit.box('Participants attendus', r.attendance + ' personnes')}${r.audience ? kit.box('Public cible', r.audience) : ''}${r.ade && r.ade.subvention ? kit.box('Subvention ADE', N.money(r.ade.subvention)) : ''}${r.logistics && r.logistics.needed ? kit.box('Logistique', r.logistics.items || 'Demandée') : ''}</div>
@@ -53,6 +64,7 @@
       ${r.speakers ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-1.5">Intervenants</h3><p class="font-body text-body-md text-light-on-surface-variant max-w-prose">${e(r.speakers)}</p></div>` : ''}
       ${r.note ? `<p class="p-3 border-2 border-light-outline bg-light-tertiary-container text-light-on-tertiary-container rounded font-body text-body-md"><strong>Dernier motif :</strong> ${e(r.note)}</p>` : ''}
       ${extra || ''}
+      ${(r.resources || []).length ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Ressources demandées</h3>${kit.table(['Ressource', 'Type', 'Demandé', 'ADE', 'Vice-Direction'], r.resources.map((x) => [`<strong>${e(x.name)}</strong>`, x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel', `× ${x.qty}`, x.approved == null ? '—' : (x.approved ? `✓ × ${x.qtyApproved || x.qty}` : 'Non retenu'), x.adminApproved == null ? 'En attente' : (x.adminApproved ? '✓ Accordé' : 'Non accordé')]), '', { page: 0 })}</div>` : ''}
       ${kit.docsBlock(r)}${kit.prizesBlock(r)}
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Circuit de validation</h3>${kit.timeline(r)}</div>
       <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}${r.dbId ? `<p class="mt-2"><a href="./historique.html?id=${e(r.dbId)}" target="_blank" rel="noopener" class="font-label text-label-md underline" data-histo>Ouvrir la page d’historique complète</a></p>` : ''}</div></details>`;
@@ -60,12 +72,12 @@
     /** Documents (Document entity) of a request: versioned, downloadable. opts.remove shows a delete button. */
     docsRows(list, opts) {
       opts = opts || {};
-      return list.map((d) => [`<strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong>`, `v${d.version}`, e(d.name), e(N.dates.ts(d.at)), e(d.byName || '—'), d.size ? e(`${Math.max(1, Math.round(d.size / 1024))} Ko`) : (d.generated ? 'PDF généré' : '—'), `<div class="flex flex-wrap gap-2">${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'sm', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'sm', 'delete') : ''}</div>`]);
+      return list.map((d) => [`<strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong>`, `<span class="font-mono text-label-md">v${d.version}</span>`, kit.fileChip(d.name, d.mime), `<span class="whitespace-nowrap">${e(N.dates.ts(d.at))}</span>`, e(d.byName || '—'), d.size ? e(`${Math.max(1, Math.round(d.size / 1024))} Ko`) : (d.generated ? 'PDF généré' : '—'), kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'sm', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'smd', 'delete') : ''}`)]);
     },
     docsBlock(r) {
       const l = N.documents.list({ requestId: r.id });
       if (!l.length) return '';
-      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Documents</h3>${kit.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], kit.docsRows(l))}</div>`;
+      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Documents</h3>${kit.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], kit.docsRows(l), '', { page: 0 })}</div>`;
     },
     prizesBlock(r) {
       const l = N.prizes.list({ requestId: r.id });
@@ -92,11 +104,26 @@
     },
     /** Compact selectable list item */
     item(r, active, sub) {
-      return `<button type="button" data-pick="${e(r.id)}" class="text-left w-full border-2 border-light-outline rounded-md p-4 flex flex-col gap-2 ${active ? 'bg-light-secondary-container shadow-brutal' : 'bg-light-surface-container-lowest shadow-brutal-sm hover:bg-light-surface-container-low'}"><div class="flex items-center justify-between gap-2"><span class="font-mono text-label-sm tabular-nums">#${e(r.id)}</span><span class="px-2 py-0.5 bg-light-surface-container-lowest border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums">${e(N.dates.short(r.date))}</span></div><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md">${e(kit.clubName(r.clubId))} · ${e(sub || kit.where(r))}</p></button>`;
+      return `<button type="button" data-pick="${e(r.id)}" class="n7-wrap text-left w-full border-2 border-light-outline rounded-md p-4 flex flex-col gap-2 ${active ? 'bg-light-secondary-container shadow-brutal' : 'bg-light-surface-container-lowest shadow-brutal-sm hover:bg-light-surface-container-low'}"><div class="flex items-center justify-between gap-2"><span class="font-mono text-label-sm tabular-nums">#${e(r.id)}</span><span class="px-2 py-0.5 bg-light-surface-container-lowest border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums">${e(N.dates.short(r.date))}</span></div><h3 class="font-headline text-headline-sm">${e(r.title)}</h3><p class="font-body text-body-md">${e(kit.clubName(r.clubId))} · ${e(sub || kit.where(r))}</p></button>`;
     },
-    table(cols, rows, empty) {
+    /** table(cols, rows, empty, {page}) : header cells that are '' = action column (kept on one line, right-aligned). Paginated (10 rows) beyond opts.page. */
+    table(cols, rows, empty, opts) {
       if (!rows.length) return N.ui.emptyState(empty || 'Aucun élément.');
-      return `<div class="overflow-x-auto w-0 min-w-full border-2 border-light-outline rounded-md bg-light-surface-container-lowest"><table class="w-full text-left"><thead class="bg-light-surface-container"><tr>${cols.map((c) => `<th class="px-3 py-2 font-label text-label-md uppercase border-b-2 border-light-outline whitespace-nowrap">${e(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr class="border-b border-light-outline-variant">${r.map((c) => `<td class="px-3 py-2 font-body text-body-md align-top">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const size = opts && opts.page != null ? opts.page : 10;
+      const act = cols.map((c) => c === '');
+      return `<div class="border-2 border-light-outline rounded-md bg-light-surface-container-lowest" ${size ? `data-paged="${size}"` : ''}><div class="n7-tablewrap"><table class="w-full text-left"><thead class="bg-light-surface-container"><tr>${cols.map((c, i) => `<th class="px-3 py-2.5 font-label text-label-md uppercase border-b-2 border-light-outline whitespace-nowrap ${act[i] ? 'text-right w-px' : ''}">${e(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr class="border-b border-light-outline-variant last:border-b-0 hover:bg-light-surface-container-low/60">${r.map((c, i) => `<td data-label="${e(cols[i])}" class="px-3 py-2.5 font-body text-body-md align-middle ${act[i] ? 'n7-td-act whitespace-nowrap text-right w-px' : 'break-words'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${size ? '<div data-pager></div>' : ''}</div>`;
+    },
+    /** vertical list of cards/blocks, paginated */
+    list(items, empty, opts) {
+      if (!items.length) return N.ui.emptyState(empty || 'Aucun élément.');
+      const size = opts && opts.page != null ? opts.page : 8;
+      return `<div ${size ? `data-paged="${size}" data-sel="[data-item]"` : ''}><div class="${(opts && opts.cls) || 'flex flex-col gap-4'}">${items.map((h) => `<div data-item class="contents">${h}</div>`).join('')}</div>${size ? '<div data-pager></div>' : ''}</div>`;
+    },
+    /** file type icon chip; the file name appears on hover / focus only */
+    fileChip(name, mime) {
+      const ext = String(name || '').split('.').pop().toLowerCase();
+      const m = { pdf: ['picture_as_pdf', 'n7-f-red'], png: ['image', 'n7-f-green'], jpg: ['image', 'n7-f-green'], jpeg: ['image', 'n7-f-green'], webp: ['image', 'n7-f-green'], doc: ['description', 'n7-f-blue'], docx: ['description', 'n7-f-blue'], xls: ['table_chart', 'n7-f-green'], xlsx: ['table_chart', 'n7-f-green'], csv: ['table_chart', 'n7-f-green'], ppt: ['slideshow', 'n7-f-amber'], pptx: ['slideshow', 'n7-f-amber'], html: ['article', 'n7-f-blue'], zip: ['folder_zip', 'n7-f-amber'] }[ext] || (/^image\//.test(mime || '') ? ['image', 'n7-f-green'] : ['draft', 'n7-f-blue']);
+      return `<span class="n7-file ${m[1]}" tabindex="0" role="img" data-tip="${e(name)}" aria-label="Fichier ${e(name)}"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">${m[0]}</span></span>`;
     },
     tabs(items, cur, attr) {
       return `<div role="tablist" class="flex flex-wrap gap-2">${items.map((t) => `<button type="button" role="tab" aria-selected="${t[0] === cur}" ${attr || 'data-tab'}="${e(t[0])}" class="px-3 py-1.5 border-2 border-light-outline rounded font-label text-label-md ${t[0] === cur ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low'}">${e(t[1])}</button>`).join('')}</div>`;
@@ -169,12 +196,14 @@
           <label class="flex items-center gap-3 font-body text-body-md"><input type="checkbox" name="digest" ${prefs.digest ? 'checked' : ''}> Recevoir un récapitulatif hebdomadaire</label>
           <div class="flex justify-end"><button type="submit" class="${cls.p}">Enregistrer les préférences</button></div></form></section>
       <section class="${cls.card} flex flex-col gap-4"><h2 class="font-headline text-headline-sm">Mot de passe</h2>
-        <form data-f="pwd" class="grid grid-cols-1 md:grid-cols-3 gap-4" novalidate>
-          <label class="flex flex-col gap-1 font-label text-label-md">Mot de passe actuel *<input type="password" name="cur" required autocomplete="current-password" class="${cls.input}"></label>
-          <label class="flex flex-col gap-1 font-label text-label-md">Nouveau *<input id="np" type="password" name="next" required data-strong autocomplete="new-password" class="${cls.input}"></label>
-          <label class="flex flex-col gap-1 font-label text-label-md">Confirmation *<input type="password" name="again" required data-match="#np" data-error="La confirmation ne correspond pas." autocomplete="new-password" class="${cls.input}"></label>
-          <p class="md:col-span-3 font-body text-label-sm text-light-on-surface-variant">8 caractères minimum, avec majuscule, minuscule et chiffre.</p>
-          <div class="md:col-span-3 flex justify-end"><button type="submit" class="${cls.p}">Changer le mot de passe</button></div></form></section>`));
+        <form data-f="pwd" class="flex flex-col gap-4 max-w-3xl" novalidate>
+          <label class="flex flex-col gap-1 font-label text-label-md md:max-w-sm">Mot de passe actuel *<input type="password" name="cur" required autocomplete="current-password" class="${cls.input}"></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1 font-label text-label-md">Nouveau mot de passe *<input id="np" type="password" name="next" required data-strong autocomplete="new-password" class="${cls.input}"></label>
+            <label class="flex flex-col gap-1 font-label text-label-md">Confirmation *<input type="password" name="again" required data-match="#np" data-error="La confirmation ne correspond pas." autocomplete="new-password" class="${cls.input}"></label>
+          </div>
+          <p class="font-body text-label-sm text-light-on-surface-variant">8 caractères minimum, avec majuscule, minuscule et chiffre.</p>
+          <div class="flex justify-end"><button type="submit" class="${cls.p}">Changer le mot de passe</button></div></form></section>`));
     const fd = (f) => Object.fromEntries(new FormData(f).entries());
     const av = root.querySelector('[data-avatar]');
     if (u.photo) N.files.url(u.photo).then((url) => { if (url) av.innerHTML = `<img alt="Photo de profil" src="${e(url)}" class="w-full h-full object-cover">`; });
@@ -249,5 +278,147 @@
     return N.export.trombinoscope({ title: 'Trombinoscope du bureau de l’ADE', subtitle: `${p.name || 'ADE'} · mandat ${p.year || ''}`.trim(), leadersLabel: 'Présidence', leaders: l.filter(isPres).map((m) => person(m, m.poste)),
       membersLabel: `Bureau (${l.filter((m) => !isPres(m)).length})`, members: l.filter((m) => !isPres(m)).map((m) => person(m, m.poste)), filename: 'trombinoscope-ade' });
   };
+
+  /* ---------- pagination (tables and lists) : markup carries data-paged="N" [data-sel], wired by a MutationObserver ---------- */
+  function initPager(box) {
+    if (box.getAttribute('data-pg')) return;
+    box.setAttribute('data-pg', '1');
+    const size = Number(box.getAttribute('data-paged')) || 10;
+    const sel = box.getAttribute('data-sel') || 'tbody > tr';
+    const items = Array.from(box.querySelectorAll(sel));
+    const pager = box.querySelector(':scope > [data-pager]');
+    if (!pager || items.length <= size) { if (pager) pager.remove(); return; }
+    const pages = Math.ceil(items.length / size);
+    let page = 1;
+    const win = () => { const a = [1]; for (let i = Math.max(2, page - 1); i <= Math.min(pages - 1, page + 1); i++) a.push(i); if (pages > 1) a.push(pages); return Array.from(new Set(a)); };
+    const draw = () => {
+      items.forEach((it, i) => it.classList.toggle('hidden', i < (page - 1) * size || i >= page * size));
+      const nums = win(); let prev = 0; let h = '';
+      nums.forEach((n) => { if (n - prev > 1) h += '<span class="px-1 text-light-on-surface-variant" aria-hidden="true">…</span>'; h += `<button type="button" data-pg-n="${n}" aria-label="Page ${n}" ${n === page ? 'aria-current="page"' : ''} class="min-w-[36px] h-9 px-2 border-2 border-light-outline rounded font-label text-label-md tabular-nums ${n === page ? 'bg-light-primary text-light-on-primary' : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low'}">${n}</button>`; prev = n; });
+      pager.className = 'flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 border-t-2 border-light-outline bg-light-surface-container-low';
+      pager.innerHTML = `<span class="font-label text-label-md text-light-on-surface-variant tabular-nums">${(page - 1) * size + 1}–${Math.min(items.length, page * size)} sur ${items.length}</span><nav class="flex items-center gap-1.5" aria-label="Pagination"><button type="button" data-pg-d="-1" aria-label="Page précédente" ${page === 1 ? 'disabled' : ''} class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest disabled:opacity-40"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>${h}<button type="button" data-pg-d="1" aria-label="Page suivante" ${page === pages ? 'disabled' : ''} class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest disabled:opacity-40"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button></nav>`;
+    };
+    pager.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.hasAttribute('data-pg-n')) page = Number(b.getAttribute('data-pg-n')); else page = Math.min(pages, Math.max(1, page + Number(b.getAttribute('data-pg-d'))));
+      draw();
+    });
+    draw();
+  }
+  const scanPagers = () => document.querySelectorAll('[data-paged]:not([data-pg])').forEach(initPager);
+  if (!window.__n7pg) { window.__n7pg = true; new MutationObserver(scanPagers).observe(document.documentElement, { childList: true, subtree: true }); document.addEventListener('DOMContentLoaded', scanPagers); scanPagers(); }
+
+  /* ---------- searchable select (single / multiple) ----------
+     kit.combo({name, options:[{value,label,sub,disabled}], value | values, multi, placeholder, other}) ; hidden inputs carry the value(s),
+     a bubbling "change" event is fired on the .n7-combo element. other:true adds a free-text choice (field name+'Other'). */
+  kit.combo = function combo(o) {
+    const vals = o.multi ? (o.values || []).map(String) : (o.value != null && o.value !== '' ? [String(o.value)] : []);
+    const opts = (o.options || []).slice();
+    if (o.other) opts.push({ value: '__other__', label: o.otherLabel || 'Autre (préciser)…', other: true });
+    const li = (x) => `<li role="option" tabindex="-1" data-v="${e(x.value)}" data-label="${e(x.label)}" data-s="${e(`${x.label} ${x.sub || ''}`.toLowerCase())}" ${x.disabled ? 'aria-disabled="true" data-disabled="1"' : ''} class="n7-combo-opt flex items-center justify-between gap-3 px-3 py-2 cursor-pointer font-body text-body-md ${x.disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-light-surface-container-low'}"><span class="min-w-0"><span class="block ${x.other ? 'italic' : ''}">${e(x.label)}</span>${x.sub ? `<span class="block text-label-sm ${x.disabled ? 'text-light-on-error-container' : 'text-light-on-surface-variant'}">${e(x.sub)}</span>` : ''}</span><span class="material-symbols-outlined text-[18px] n7-combo-check hidden" aria-hidden="true">check</span></li>`;
+    return `<div class="n7-combo relative" data-combo data-multi="${o.multi ? 1 : 0}" data-name="${e(o.name)}" data-ph="${e(o.placeholder || 'Choisir…')}" data-other="${o.other ? 1 : 0}">
+      <button type="button" data-combo-trigger aria-haspopup="listbox" aria-expanded="false" class="n7-wrap w-full flex items-center justify-between gap-2 text-left bg-light-surface-container-lowest border-2 border-light-outline rounded px-3 py-2 font-body text-body-md"><span data-combo-label class="truncate"></span><span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">expand_more</span></button>
+      <div data-combo-panel class="n7-combo-panel hidden absolute left-0 right-0 z-30 mt-1 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal"><div class="p-2 border-b-2 border-light-outline"><input type="search" data-combo-q autocomplete="off" aria-label="Rechercher" placeholder="${e(o.searchPlaceholder || 'Rechercher…')}" class="${cls.input}"></div><ul role="listbox" ${o.multi ? 'aria-multiselectable="true"' : ''} class="max-h-60 overflow-y-auto py-1">${opts.map(li).join('')}<li data-combo-none class="hidden px-3 py-3 font-body text-body-md text-light-on-surface-variant">Aucun résultat.</li></ul></div>
+      ${o.multi ? '<div data-combo-chips class="flex flex-wrap gap-2 mt-2"></div>' : ''}
+      ${o.other ? `<input type="text" data-combo-other name="${e(o.name)}Other" maxlength="${o.otherMax || 50}" placeholder="${e(o.otherPlaceholder || 'Saisissez votre choix')}" class="${cls.input} mt-2 hidden">` : ''}
+      <span data-combo-hidden>${vals.map((v) => `<input type="hidden" name="${e(o.name)}" value="${e(v)}">`).join('')}</span></div>`;
+  };
+  function comboSync(box) {
+    const multi = box.getAttribute('data-multi') === '1';
+    const vals = Array.from(box.querySelectorAll('[data-combo-hidden] input')).map((i) => i.value);
+    const lab = (v) => { const li = Array.from(box.querySelectorAll('.n7-combo-opt')).find((x) => x.getAttribute('data-v') === v); return li ? li.getAttribute('data-label') : v; };
+    box.querySelectorAll('.n7-combo-opt').forEach((li) => { const on = vals.includes(li.getAttribute('data-v')); li.setAttribute('aria-selected', on); li.querySelector('.n7-combo-check').classList.toggle('hidden', !on); li.classList.toggle('bg-light-secondary-container', on); });
+    const ph = box.getAttribute('data-ph');
+    const l = box.querySelector('[data-combo-label]');
+    if (multi) {
+      l.textContent = vals.length ? `${vals.length} sélectionné(s)` : ph; l.classList.toggle('text-light-on-surface-variant', !vals.length);
+      box.querySelector('[data-combo-chips]').innerHTML = vals.map((v) => `<span class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-md">${e(lab(v))}<button type="button" data-combo-rm="${e(v)}" aria-label="Retirer ${e(lab(v))}" class="n7-ic !w-6 !h-6 rounded hover:bg-light-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button></span>`).join('');
+    } else { l.textContent = vals.length ? lab(vals[0]) : ph; l.classList.toggle('text-light-on-surface-variant', !vals.length); }
+    const oth = box.querySelector('[data-combo-other]');
+    if (oth) { const on = vals.includes('__other__'); oth.classList.toggle('hidden', !on); if (on) oth.setAttribute('required', ''); else oth.removeAttribute('required'); }
+  }
+  function comboSet(box, vals, silent) {
+    box.querySelector('[data-combo-hidden]').innerHTML = vals.map((v) => `<input type="hidden" name="${e(box.getAttribute('data-name'))}" value="${e(v)}">`).join('');
+    comboSync(box);
+    if (!silent) box.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  kit.comboSet = comboSet;
+  kit.comboVal = (box) => Array.from(box.querySelectorAll('[data-combo-hidden] input')).map((i) => i.value);
+  const comboClose = (except) => document.querySelectorAll('.n7-combo').forEach((b) => { if (b === except) return; const p = b.querySelector('[data-combo-panel]'); if (p) { p.classList.add('hidden'); b.querySelector('[data-combo-trigger]').setAttribute('aria-expanded', 'false'); } });
+  function comboFilter(box) {
+    const q = box.querySelector('[data-combo-q]').value.trim().toLowerCase(); let n = 0;
+    box.querySelectorAll('.n7-combo-opt').forEach((li) => { const ok = !q || li.getAttribute('data-s').includes(q) || li.getAttribute('data-v') === '__other__'; li.classList.toggle('hidden', !ok); if (ok) n += 1; });
+    box.querySelector('[data-combo-none]').classList.toggle('hidden', n > 0);
+  }
+  if (!window.__n7combo) {
+    window.__n7combo = true;
+    const sweep = () => document.querySelectorAll('.n7-combo:not([data-cb])').forEach((b) => { b.setAttribute('data-cb', '1'); comboSync(b); });
+    new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true }); sweep();
+    document.addEventListener('click', (ev) => {
+      const box = ev.target.closest('.n7-combo');
+      if (!box) { comboClose(null); return; }
+      const rm = ev.target.closest('[data-combo-rm]');
+      if (rm) { comboSet(box, Array.from(box.querySelectorAll('[data-combo-hidden] input')).map((i) => i.value).filter((v) => v !== rm.getAttribute('data-combo-rm'))); return; }
+      if (ev.target.closest('[data-combo-trigger]')) {
+        const p = box.querySelector('[data-combo-panel]'); const open = p.classList.contains('hidden');
+        comboClose(box); p.classList.toggle('hidden', !open); box.querySelector('[data-combo-trigger]').setAttribute('aria-expanded', String(open));
+        if (open) { const q = box.querySelector('[data-combo-q]'); q.value = ''; comboFilter(box); q.focus(); }
+        return;
+      }
+      const li = ev.target.closest('.n7-combo-opt');
+      if (li && !li.hasAttribute('data-disabled')) {
+        const v = li.getAttribute('data-v'); const cur = Array.from(box.querySelectorAll('[data-combo-hidden] input')).map((i) => i.value);
+        if (box.getAttribute('data-multi') === '1') comboSet(box, cur.includes(v) ? cur.filter((x) => x !== v) : cur.concat(v));
+        else { comboSet(box, [v]); comboClose(null); box.querySelector('[data-combo-trigger]').focus(); if (v === '__other__') { const o = box.querySelector('[data-combo-other]'); if (o) o.focus(); } }
+      }
+    });
+    document.addEventListener('input', (ev) => { if (ev.target.matches && ev.target.matches('[data-combo-q]')) comboFilter(ev.target.closest('.n7-combo')); });
+    document.addEventListener('keydown', (ev) => {
+      const box = ev.target.closest && ev.target.closest('.n7-combo'); if (!box) return;
+      if (ev.key === 'Escape') { ev.stopPropagation(); comboClose(null); box.querySelector('[data-combo-trigger]').focus(); }
+      if (ev.key === 'Enter' && ev.target.matches('[data-combo-q]')) { ev.preventDefault(); const f = Array.from(box.querySelectorAll('.n7-combo-opt')).find((x) => !x.classList.contains('hidden') && !x.hasAttribute('data-disabled')); if (f) f.click(); }
+    }, true);
+  }
+
+  /* ---------- sélecteur de ressources (catalogue matériel / logistique + quantité) ---------- */
+  kit.resPicker = function resPicker(host, initial) {
+    let list = (initial || []).map((x) => ({ id: String(x.id), name: x.name, kind: x.kind, qty: x.qty }));
+    const KINDS = [['MATERIEL', 'Matériel', 'devices'], ['LOGISTIQUE', 'Logistique', 'local_shipping']];
+    const RK = 'n7.recentRes';
+    const recent = () => { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (_) { return []; } };
+    const remember = (id) => { try { localStorage.setItem(RK, JSON.stringify([id].concat(recent().filter((x) => x !== id)).slice(0, 6))); } catch (_) { /* stockage indisponible */ } };
+    const draw = () => {
+      host.innerHTML = KINDS.map(([kind, label, ic]) => {
+        const taken = new Set(list.map((x) => x.id));
+        const cat = N.catalog.list({ kind }).filter((x) => !taken.has(x.id));
+        const mine = list.filter((x) => x.kind === kind);
+        return `<div class="flex flex-col gap-2 p-3 border-2 border-light-outline rounded bg-light-surface-container-lowest"><h4 class="font-label text-label-md uppercase flex items-center gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${ic}</span>${label}</h4>
+          ${(() => { const r = recent().map((id) => cat.find((x) => x.id === id && x.kind === kind)).filter(Boolean); return r.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="font-label text-label-sm text-light-on-surface-variant">Récents :</span>${r.map((x) => `<button type="button" data-rquick="${e(x.id)}" class="px-2.5 py-1 border-2 border-light-outline rounded-full font-label text-label-sm whitespace-nowrap hover:bg-light-secondary-container">+ ${e(x.name)}</button>`).join('')}</div>` : ''; })()}<div class="flex items-start gap-2"><div class="flex-1 min-w-0" data-rc="${kind}">${kit.combo({ name: 'pick' + kind, placeholder: cat.length ? 'Choisir dans la liste…' : 'Catalogue épuisé', searchPlaceholder: 'Rechercher…', options: cat.map((x) => ({ value: x.id, label: x.name })) })}</div><input type="number" data-rq="${kind}" min="1" max="9999" value="1" aria-label="Quantité" class="${cls.input} !w-20 shrink-0 text-center"><button type="button" data-radd="${kind}" class="${cls.p} !px-3 shrink-0" aria-label="Ajouter à la demande" data-tip="Ajouter"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span></button></div>
+          ${mine.length ? `<ul class="flex flex-col gap-1.5">${mine.map((x) => `<li class="flex items-center justify-between gap-2 px-3 py-1.5 border-2 border-light-outline rounded bg-light-surface-container-low"><span class="font-body text-body-md min-w-0 truncate">${e(x.name)}</span><span class="flex items-center gap-2 shrink-0"><span class="font-mono text-label-md">× ${x.qty}</span>${kit.btn('Retirer ' + x.name, `data-rrm="${e(x.id)}"`, 'icd', 'close')}</span></li>`).join('')}</ul>` : '<p class="font-body text-label-sm text-light-on-surface-variant">Aucun élément ajouté.</p>'}</div>`;
+      }).join('');
+    };
+    host.addEventListener('click', (ev) => {
+      const quick = ev.target.closest('[data-rquick]');
+      if (quick) { const it = N.catalog.get(quick.getAttribute('data-rquick')); if (it && !list.some((x) => x.id === it.id)) { list.push({ id: it.id, name: it.name, kind: it.kind, qty: 1 }); remember(it.id); draw(); } return; }
+      const add = ev.target.closest('[data-radd]'), rm = ev.target.closest('[data-rrm]');
+      if (rm) { list = list.filter((x) => x.id !== rm.getAttribute('data-rrm')); draw(); return; }
+      if (!add) return;
+      const kind = add.getAttribute('data-radd'), box = host.querySelector(`[data-rc="${kind}"] .n7-combo`), id = box && kit.comboVal(box)[0];
+      if (!id) { N.toast('Choisissez d\'abord un élément dans la liste.', 'error'); return; }
+      const it = N.catalog.get(id); if (!it) return;
+      list.push({ id: it.id, name: it.name, kind: it.kind, qty: Math.max(1, Math.min(9999, Number(host.querySelector(`[data-rq="${kind}"]`).value) || 1)) }); remember(it.id); draw();
+    });
+    draw();
+    return { get: () => list.map((x) => Object.assign({}, x)), logistics: () => list.filter((x) => x.kind === 'LOGISTIQUE') };
+  };
+
+  /* ---------- avatars (photo chargée à la demande, initiales sinon) ---------- */
+  const initialsOf = (n) => String(n || '?').replace(/^(Pr\.|Dr\.|Mme|M\.)\s+/, '').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+  kit.avatar = (photo, name, size) => `<span data-photo="${e(photo || '')}" class="n7-avatar" style="width:${size || 40}px;height:${size || 40}px" aria-hidden="true"><span class="font-label text-label-md">${e(initialsOf(name))}</span></span>`;
+  const sweepAvatars = () => document.querySelectorAll('[data-photo]:not([data-ph])').forEach((el) => {
+    el.setAttribute('data-ph', '1'); const id = el.getAttribute('data-photo'); if (!id) return;
+    Promise.resolve(N.files.url(id)).then((url) => { if (url) el.innerHTML = `<img alt="" src="${e(url)}" class="w-full h-full object-cover">`; }).catch(() => {});
+  });
+  if (!window.__n7av) { window.__n7av = true; new MutationObserver(sweepAvatars).observe(document.documentElement, { childList: true, subtree: true }); sweepAvatars(); }
   N.kit = kit;
 })();

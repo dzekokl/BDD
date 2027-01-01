@@ -88,7 +88,7 @@ assert_true($cl['ok'] === true && $cl['cloturee'] === true, 'Clôture réussie')
 $statut = $pdo->query("SELECT statut FROM Activite WHERE id_activite = {$ATELIER}")->fetch()['statut'];
 assert_true($statut === 'CLOTUREE', 'Le statut passe à CLOTUREE');
 $cl2 = enregistrerBilan(array_merge($base, ['cloturer' => true]), $presInfoIA);
-assert_true($cl2['ok'] === true, 'Double clôture sans erreur');
+assert_true($cl2['ok'] === false && str_contains((string)$cl2['error'], 'clôturé'), 'Bilan clôturé verrouillé : toute modification est refusée');
 $apres = (int)$pdo->query("SELECT COUNT(*) AS n FROM Validation WHERE id_activite = {$ATELIER}")->fetch()['n'];
 assert_true($apres === $avant + 1, 'Une double clôture ne produit qu\'un seul changement de statut tracé');
 $notif = (int)$pdo->query("SELECT COUNT(*) AS n FROM Notification WHERE id_activite = {$ATELIER} AND type = 'bilan'")->fetch()['n'];
@@ -104,6 +104,11 @@ $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42m
 $tmp = sys_get_temp_dir() . '/m6_test.png';
 file_put_contents($tmp, $png);
 $p = ajouterPhoto($ATELIER, $presInfoIA, $tmp, 'Vue de la salle', false);
+assert_true($p['ok'] === false, 'Bilan clôturé : aucune photo ne peut plus être ajoutée');
+assert_true(rouvrirBilan($ATELIER, $presInfoIA, 'Correction demandée par le club')['ok'] === false, 'Un président ne peut pas rouvrir un bilan clôturé');
+assert_true(rouvrirBilan($ATELIER, 7, 'court')['ok'] === false, 'La réouverture exige un motif d\'au moins 10 caractères');
+assert_true(rouvrirBilan($ATELIER, 7, 'Photos oubliées par le club, réouverture exceptionnelle.')['ok'] === true, 'La Responsable VE rouvre le bilan (motif tracé)');
+$p = ajouterPhoto($ATELIER, $presInfoIA, $tmp, 'Vue de la salle', false);
 assert_true($p['ok'] === true, 'Photo PNG ajoutée');
 $fake = sys_get_temp_dir() . '/m6_fake.png';
 file_put_contents($fake, '<?php echo "pwned"; ?>');
@@ -117,6 +122,7 @@ $ch = cheminPhoto($p['id_photo'], load_actor_by_personne_id($presRobo));
 assert_true($ch['ok'] === false && $ch['status'] === 403, 'Autre club : accès à la photo refusé');
 $del = supprimerPhoto($p['id_photo'], $presInfoIA);
 assert_true($del['ok'] === true && !isset(cheminPhoto($p['id_photo'], load_actor_by_personne_id($rve))['path']), 'Photo supprimée');
+assert_true(enregistrerBilan(array_merge($base, ['cloturer' => true]), $presInfoIA)['ok'] === true, 'Bilan clôturé de nouveau après correction');
 
 echo "=== Scénario 4 : archives et indicateurs ===\n";
 $rveActor = load_actor_by_personne_id($rve);

@@ -45,7 +45,7 @@ function m6_donnees_activite(int $idActivite): ?array
     $st = $pdo->prepare(
         'SELECT c.id_club, c.nom_club, c.sigle, o.est_initiateur
            FROM Organiser o JOIN Club c ON c.id_club = o.id_club
-          WHERE o.id_activite = :id
+          WHERE o.id_activite = :id AND o.reponse = \'ACCEPTEE\'
           ORDER BY o.est_initiateur DESC, c.nom_club'
     );
     $st->execute([':id' => $idActivite]);
@@ -69,7 +69,49 @@ function m6_donnees_activite(int $idActivite): ?array
     $st = $pdo->prepare('SELECT intitule, rang, laureat, montant, description FROM Prix WHERE id_activite = :id ORDER BY rang, id_prix');
     $st->execute([':id' => $idActivite]);
 
-    return ['activite' => $act, 'clubs' => $clubs, 'salles' => $salles, 'bilan' => $bilan, 'prix' => $st->fetchAll()];
+    $prix = $st->fetchAll();
+
+    // Besoins du catalogue (matériel / logistique) avec la décision de l'ADE.
+    $st = $pdo->prepare(
+        'SELECT m.categorie, m.designation, b.quantite, b.approuve, b.quantite_approuvee, b.approuve_admin
+           FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel
+          WHERE b.id_activite = :id ORDER BY m.categorie, m.designation'
+    );
+    $st->execute([':id' => $idActivite]);
+    $besoins = $st->fetchAll();
+
+    // Organisateurs : bureau actif des clubs organisateurs (nom, prénom, filière, niveau, contact).
+    $organisateurs = [];
+    if ($clubs) {
+        $in = implode(',', array_fill(0, count($clubs), '?'));
+        $st = $pdo->prepare(
+            "SELECT p.nom, p.prenom, e.filiere, e.niveau, p.email, p.telephone, a.fonction, c.sigle
+               FROM Adhesion a JOIN Etudiant e ON e.id_etudiant = a.id_etudiant
+               JOIN Personne p ON p.id_personne = e.id_personne JOIN Club c ON c.id_club = a.id_club
+              WHERE a.id_club IN ($in) AND a.date_fin IS NULL AND a.fonction <> 'Membre'
+              ORDER BY c.sigle, p.nom, p.prenom"
+        );
+        $st->execute(array_map(static fn($c) => (int)$c['id_club'], $clubs));
+        $organisateurs = $st->fetchAll();
+    }
+
+    // Présences pointées (liste de présence jointe au bilan).
+    $st = $pdo->prepare(
+        'SELECT p.nom, p.prenom, e.cne, e.filiere, e.niveau, pa.present
+           FROM Participer pa JOIN Etudiant e ON e.id_etudiant = pa.id_etudiant
+           JOIN Personne p ON p.id_personne = e.id_personne
+          WHERE pa.id_activite = :id ORDER BY p.nom, p.prenom'
+    );
+    $st->execute([':id' => $idActivite]);
+    $presences = $st->fetchAll();
+
+    // Photos jointes (retour en images), intégrées au document.
+    $st = $pdo->prepare('SELECT fichier, legende FROM Photo WHERE id_activite = :id ORDER BY id_photo LIMIT 12');
+    $st->execute([':id' => $idActivite]);
+    $photos = $st->fetchAll();
+
+    return ['activite' => $act, 'clubs' => $clubs, 'salles' => $salles, 'bilan' => $bilan, 'prix' => $prix,
+            'besoins' => $besoins, 'organisateurs' => $organisateurs, 'presences' => $presences, 'photos' => $photos];
 }
 
 /** Squelette HTML commun : le bouton « Imprimer » et les liens sont masqués à l'impression. */
@@ -134,7 +176,7 @@ function genererDocument(int $idActivite, array|int $acteur, string $type): arra
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     if (!in_array($type, M6_TYPES_GENERABLES, true)) {
         return ['ok' => false, 'error' => 'Type invalide (AFFICHE, BILAN, DEMANDE ou AUTORISATION).'];
@@ -165,7 +207,7 @@ function genererDocument(int $idActivite, array|int $acteur, string $type): arra
     try {
         $doc = m6_enregistrer_document($idActivite, $type, $html, $acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     return ['ok' => true, 'document' => $doc];
 }
@@ -215,7 +257,7 @@ function deposerDocument(int $idActivite, array|int $acteur, string $cheminTmp, 
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     $typeSpa = strtoupper(trim($typeSpa));
     if (!in_array($typeSpa, M6_TYPES_DEPOT, true)) {
@@ -283,7 +325,7 @@ function deposerDocument(int $idActivite, array|int $acteur, string $cheminTmp, 
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     return ['ok' => true, 'document' => ['id_document' => $idDoc, 'type' => $type, 'version' => $version]];
 }
@@ -294,7 +336,7 @@ function supprimerDocument(int $idDocument, array|int $acteur): array
     try {
         $acteur = resolve_actor_m6($acteur);
     } catch (Throwable $e) {
-        return ['ok' => false, 'error' => $e->getMessage()];
+        return ['ok' => false, 'error' => erreur_publique($e)];
     }
     $st = db()->prepare('SELECT id_document, id_activite, type, fichier, id_etudiant_deposant FROM Document WHERE id_document = :d');
     $st->execute([':d' => $idDocument]);

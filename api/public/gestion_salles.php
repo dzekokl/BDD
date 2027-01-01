@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// POST JSON : {action: creer|modifier|bloquer|debloquer, id_salle?, nom_salle, type, capacite, batiment, equipements, disponible}
+// POST JSON : {action: creer|creer_serie|modifier|bloquer|debloquer, id_salle?, nom_salle, type, capacite, batiment, equipements, disponible}
 // Réservé à l'ADMINISTRATION. Une salle ne devient pas indisponible tant qu'elle a des réservations à venir.
 require __DIR__ . '/../src/salles_lib.php';
 $u = require_role('ADMINISTRATION');
@@ -38,6 +38,34 @@ if ($act0 === 'debloquer') {
     if (!$st->rowCount()) repondre(['ok' => false, 'error' => 'Blocage introuvable.'], 404);
     journaliser($u, 'salle.debloquer', (string)$idb);
     repondre(['ok' => true]);
+}
+
+// --- Création en série : « Salle 1 » à « Salle 20 », même capacité, seul le numéro change ---
+if ($act0 === 'creer_serie') {
+    $pref = trim((string)($d['prefixe'] ?? ''));
+    $de = (int)($d['de'] ?? 0); $a = (int)($d['a'] ?? 0); $cap = (int)($d['capacite'] ?? 0);
+    if (mb_strlen($pref) < 2 || mb_strlen($pref) > 60) repondre(['ok' => false, 'error' => 'Préfixe requis (2 à 60 caractères), ex. « Salle ».', 'field' => 'prefixe'], 422);
+    if ($de < 1 || $a < $de) repondre(['ok' => false, 'error' => 'Plage invalide : « de » doit être ≥ 1 et « à » ≥ « de ».', 'field' => 'a'], 422);
+    if ($a - $de + 1 > 100) repondre(['ok' => false, 'error' => '100 salles maximum par série.', 'field' => 'a'], 422);
+    if ($cap < 1 || $cap > 2000) repondre(['ok' => false, 'error' => 'Capacité : de 1 à 2000.', 'field' => 'capacity'], 422);
+    $type = trim((string)($d['type'] ?? '')) ?: null; $bat = trim((string)($d['batiment'] ?? '')) ?: null; $eq = trim((string)($d['equipements'] ?? '')) ?: null;
+    $dispo = array_key_exists('disponible', $d) ? ((int)(bool)$d['disponible']) : 1;
+    $racine = strtoupper(trim(preg_replace('/[^A-Za-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $pref) ?: $pref), '-')) ?: 'SALLE';
+    $racine = substr($racine, 0, 12);
+    $pdo->beginTransaction();
+    $cree = 0; $ignorees = [];
+    $ex = $pdo->prepare('SELECT COUNT(*) FROM Salle WHERE nom_salle = ? OR code = ?');
+    $ins = $pdo->prepare('INSERT INTO Salle (code, nom_salle, type, capacite, batiment, equipements, disponible) VALUES (?,?,?,?,?,?,?)');
+    for ($n = $de; $n <= $a; $n++) {
+        $nomN = "$pref $n"; $codeN = "$racine-$n";
+        $ex->execute([$nomN, $codeN]);
+        if ((int)$ex->fetchColumn()) { $ignorees[] = $nomN; continue; }
+        $ins->execute([$codeN, $nomN, $type, $cap, $bat, $eq, $dispo]);
+        $cree++;
+    }
+    journaliser($u, 'salle.creer_serie', "$pref $de-$a", "$cree créée(s), capacité $cap");
+    $pdo->commit();
+    repondre(['ok' => true, 'creees' => $cree, 'ignorees' => $ignorees]);
 }
 
 $nom = trim((string)($d['nom_salle'] ?? ''));

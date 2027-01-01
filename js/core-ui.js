@@ -67,7 +67,19 @@
         } catch { alert('Déconnexion impossible. Réessayez.'); }
       });
     });
+    roleNav();
     updateBadges();
+  }
+
+  /* Le Secrétariat général n'a pas de file « Validation » (c'est celle de la Vice-Direction) : son entrée est « Logistique & achats »,
+     et « Bilans & Rapports » devient son rapport logistique. */
+  function roleNav() {
+    if (portal !== 'direction' || !user || !(user.wf === 'SG' || (!N.store.serverMode && user.role === 'sg'))) return;
+    document.querySelectorAll('a[data-spa-nav="validation-finale"]').forEach((a) => { a.style.display = 'none'; });
+    document.querySelectorAll('a[data-spa-nav="bilans-rapports"]').forEach((a) => {
+      a.setAttribute('href', '#rapport-logistique'); a.setAttribute('data-spa-nav', 'rapport-logistique');
+      a.querySelectorAll('span').forEach((sp) => { if (/Bilans/.test(sp.textContent)) sp.textContent = 'Rapport logistique'; if (sp.classList.contains('material-symbols-outlined')) sp.textContent = 'local_shipping'; });
+    });
   }
 
   function badgeFor(navId) {
@@ -78,6 +90,7 @@
     if (portal === 'direction' && navId === 'validation-finale') return w.inbox(user).filter((r) => r.status === 'pending_direction').length;
     if (portal === 'direction' && navId === 'logistique-achats') return N.requests.list({ status: 'pending_logistics' }).length;
     if (portal === 'vie-etudiante' && navId === 'boite-activites') return w.inboxCount(user);
+    if (portal === 'club' && navId === 'mon-club') return N.requests.list({ clubId: user.clubId }).filter((r) => (r.invitedIds || []).includes(user.clubId)).length;
     if (portal === 'club' && navId === 'bureau-club') { const k = c.get(user.clubId); return k ? (k.bureau || []).length : 0; }
     return null;
   }
@@ -104,7 +117,7 @@
     updateBadges, hydrateShell, esc,
     /** <span> badge for a request status */
     statusBadge(status, short) { const m = N.requests.statusMeta(status); return `<span class="inline-flex items-center px-2.5 py-1 border-2 border-light-outline rounded-sm font-label text-label-sm ${TONE[m.tone] || TONE.neutral}">${esc(short && m.short ? m.short : m.label)}</span>`; },
-    emptyState(text, icon) { return `<div class="flex flex-col items-center gap-2 p-8 border-2 border-dashed border-light-outline rounded-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">${icon || 'inbox'}</span><p class="font-body text-body-md text-center">${esc(text)}</p></div>`; },
+    emptyState(text, icon, action) { return `<div class="flex flex-col items-center gap-2 p-8 border-2 border-dashed border-light-outline rounded-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">${icon || 'inbox'}</span><p class="font-body text-body-md text-center">${esc(text)}</p>${action ? `<a href="${esc(action.href)}" class="inline-flex items-center gap-2 px-4 py-2 border-2 border-light-outline rounded font-label text-label-md whitespace-nowrap bg-light-primary text-light-on-primary hover:opacity-90"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">${esc(action.icon || 'add')}</span>${esc(action.label)}</a>` : ''}</div>`; },
     /** confirm/decision dialog helper: N.ui.ask({title,text,field:{label,required,minlength},submit,danger},cb(value)->result{ok,error}) */
     ask(cfg, cb) {
       N.openDialog({

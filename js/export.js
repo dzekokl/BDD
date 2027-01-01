@@ -14,6 +14,22 @@
     slug,
     /** rows: array of arrays (first row = header). Excel-friendly (BOM, ;). */
     csv(filename, rows) { N.csv.download(`${slug(filename)}-${stamp()}.csv`, rows); },
+    /** sheets: [{name, rows:[[...]], widths:[caractères]}] -> classeur .xlsx (SheetJS, chargé à la demande). */
+    async xlsx(filename, sheets) {
+      try {
+        await loadScript('./js/vendor/xlsx.mini.min.js');
+        const X = window.XLSX, wb = X.utils.book_new(), used = new Set();
+        sheets.forEach((sh) => {
+          const ws = X.utils.aoa_to_sheet(sh.rows);
+          if (sh.widths) ws['!cols'] = sh.widths.map((wch) => ({ wch }));
+          const base = String(sh.name).replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Feuille';
+          let name = base, k = 2; while (used.has(name.toLowerCase())) { name = `${base.slice(0, 28)} ${k++}`; }
+          used.add(name.toLowerCase()); X.utils.book_append_sheet(wb, ws, name);
+        });
+        X.writeFile(wb, `${slug(filename)}-${stamp()}.xlsx`);
+        return true;
+      } catch (e) { console.error(e); if (N.toast) N.toast('Export Excel impossible : ' + e.message, 'error'); return false; }
+    },
     /* ---------- Gabarit de documents PDF : en-tête à 3 logos (ENSET · club · ADE), titre, pied de page ---------- */
     /** Charge une image (URL ou id de fichier N7SL) et la renvoie en JPEG/PNG data-URL. fit: {w,h} = recadrage « cover » (photos). */
     async image(src, fit) {
@@ -95,6 +111,73 @@
       const { jsPDF } = window.jspdf;
       return { doc: new jsPDF({ orientation: cfg.landscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' }), lg: await exp.logos(cfg) };
     },
+    /** Vignettes d'indicateurs : rows = [[label, valeur, sous-titre], ...] par ligne de 4. */
+    _kpis(doc, rows, y, need) {
+      const W = doc.internal.pageSize.getWidth(), M = 40, gap = 8, n = 4, tw = (W - 2 * M - gap * (n - 1)) / n, th = 54;
+      rows.forEach((row) => {
+        y = need(th + 8, y);
+        row.forEach((k, i) => {
+          const x = M + i * (tw + gap);
+          doc.setFillColor(247, 249, 252); doc.setDrawColor(214, 220, 230); doc.setLineWidth(0.6); doc.roundedRect(x, y, tw, th, 3, 3, 'FD');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(91, 100, 114); doc.text(String(k[0]).toUpperCase(), x + 9, y + 14, { maxWidth: tw - 16 });
+          let fs = 16; doc.setFont('helvetica', 'bold'); doc.setFontSize(fs);
+          while (fs > 9 && doc.getTextWidth(String(k[1])) > tw - 18) { fs -= 1; doc.setFontSize(fs); }
+          doc.setTextColor(...exp._BLUE); doc.text(String(k[1]), x + 9, y + 35);
+          if (k[2]) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(110, 118, 132); doc.text(String(k[2]), x + 9, y + 47, { maxWidth: tw - 16 }); }
+        });
+        y += th + 8;
+      });
+      doc.setTextColor(0, 0, 0);
+      return y;
+    },
+    _PAL: { blue: [15, 61, 117], green: [22, 130, 93], red: [192, 48, 43], gold: [245, 184, 0], grey: [140, 150, 165] },
+    /** Graphiques vectoriels : defs = [{title, kind:'columns'|'bars', wide, items:[{label, value, color}]}] ; les graphiques étroits vont par deux. */
+    _charts(doc, defs, y, need) {
+      const W = doc.internal.pageSize.getWidth(), M = 40, full = W - 2 * M, gap = 12, half = (full - gap) / 2;
+      const card = (x, cy, w, h, title) => {
+        doc.setFillColor(255, 255, 255); doc.setDrawColor(214, 220, 230); doc.setLineWidth(0.6); doc.roundedRect(x, cy, w, h, 3, 3, 'FD');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(28, 36, 48); doc.text(title, x + 12, cy + 18);
+      };
+      const colOf = (k) => exp._PAL[k] || exp._PAL.blue;
+      const trunc = (t, w) => { let s = String(t); if (doc.getTextWidth(s) <= w) return s; while (s.length > 1 && doc.getTextWidth(s + '…') > w) s = s.slice(0, -1); return s + '…'; };
+      const hOf = (d) => (d.kind === 'columns' ? 176 : 36 + d.items.length * 17);
+      const columns = (d, x, cy, w, h) => {
+        card(x, cy, w, h, d.title);
+        const max = Math.max(1, ...d.items.map((i) => i.value)), step = max <= 4 ? 1 : Math.ceil(max / 4), top = step * 4;
+        const x0 = x + 34, x1 = x + w - 14, ty = cy + 36, by = cy + h - 26, ph = by - ty;
+        doc.setFontSize(7); doc.setLineWidth(0.4);
+        for (let i = 0; i <= 4; i++) {
+          const gy = by - (ph * i) / 4; doc.setDrawColor(i === 0 ? 150 : 228, i === 0 ? 158 : 232, i === 0 ? 172 : 240); doc.line(x0, gy, x1, gy);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(120, 128, 142); doc.text(String(step * i), x0 - 6, gy + 2.5, { align: 'right' });
+        }
+        const slot = (x1 - x0) / d.items.length, bw = Math.min(26, slot * 0.58);
+        d.items.forEach((it, i) => {
+          const cx = x0 + slot * i + slot / 2, bh = (ph * it.value) / top;
+          if (it.value) { doc.setFillColor(...colOf(it.color)); doc.rect(cx - bw / 2, by - bh, bw, bh, 'F'); doc.setFont('helvetica', 'bold'); doc.setTextColor(28, 36, 48); doc.text(String(it.value), cx, by - bh - 3, { align: 'center' }); }
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(110, 118, 132); doc.text(trunc(it.label, slot + 2), cx, by + 11, { align: 'center' });
+        });
+      };
+      const bars = (d, x, cy, w, h) => {
+        card(x, cy, w, h, d.title);
+        const max = Math.max(1, ...d.items.map((i) => i.value)), lw = w * 0.38, tx = x + 12 + lw + 6, tw = w - 12 - lw - 6 - 34;
+        doc.setFontSize(8);
+        d.items.forEach((it, i) => {
+          const ry = cy + 36 + i * 17;
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(40, 48, 62); doc.text(trunc(it.label, lw), x + 12, ry + 6);
+          doc.setFillColor(232, 236, 242); doc.roundedRect(tx, ry, tw, 8, 2, 2, 'F');
+          doc.setFillColor(...colOf(it.color)); doc.roundedRect(tx, ry, Math.max(3, (tw * it.value) / max), 8, 2, 2, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setTextColor(28, 36, 48); doc.text(String(it.value), x + w - 12, ry + 6.5, { align: 'right' });
+        });
+      };
+      const draw = (d, x, cy, w, h) => (d.kind === 'columns' ? columns : bars)(d, x, cy, w, h);
+      for (let i = 0; i < defs.length;) {
+        const d = defs[i], nx = defs[i + 1];
+        if (d.wide || !nx || nx.wide) { const h = hOf(d); y = need(h + 10, y); draw(d, M, y, full, h); y += h + 10; i += 1; }
+        else { const h = Math.max(hOf(d), hOf(nx)); y = need(h + 10, y); draw(d, M, y, half, h); draw(nx, M + half + gap, y, half, h); y += h + 10; i += 2; }
+      }
+      doc.setTextColor(0, 0, 0);
+      return y;
+    },
     /**
      * pdf({title, subtitle, ref, club|clubs, columns:[...], rows:[[...]], filename, landscape, footer, sections:[{heading, columns, rows}]})
      * Document A4 au gabarit de l'établissement. Returns a Promise; shows a toast on failure.
@@ -107,22 +190,83 @@
         const hdr = (full) => { drawn.add(doc.internal.getNumberOfPages()); return exp._header(doc, cfg, lg, full); };
         let y = hdr(true);
         const sections = cfg.sections || [{ columns: cfg.columns, rows: cfg.rows }];
+        const H = doc.internal.pageSize.getHeight();
+        const need = (h, yy) => { if (yy + h > H - 50) { doc.addPage(); return hdr(false); } return yy; };
         sections.forEach((sec, idx) => {
           if (sec.heading) {
-            if (y > doc.internal.pageSize.getHeight() - 110) { doc.addPage(); y = hdr(false); }
+            if (y > H - 110 || (sec.kpis && y + 150 > H - 50)) { doc.addPage(); y = hdr(false); }
             doc.setFillColor(...exp._GOLD); doc.circle(48, y + 5, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(28, 36, 48); doc.text(String(idx + 1), 48, y + 8, { align: 'center' });
             doc.setFontSize(11.5); doc.setTextColor(...exp._BLUE); doc.text(String(sec.heading).toUpperCase(), 62, y + 9); y += 20;
           }
+          if (sec.kpis) { y = exp._kpis(doc, sec.kpis, y, need) + 6; return; }
+          if (sec.charts) { y = exp._charts(doc, sec.charts, y, need) + 6; return; }
+          const colStyles = sec.columns.length === 2 && sec.heading ? { 0: { fontStyle: 'bold', textColor: exp._BLUE, cellWidth: 140 } } : {};
+          (sec.align || []).forEach((a, i) => { if (a === 1) colStyles[i] = Object.assign(colStyles[i] || {}, { halign: 'right' }); });
           doc.autoTable({
             startY: y, head: [sec.columns], body: sec.rows.map((r) => r.map((c) => (c == null ? '' : String(c)))),
-            styles: { fontSize: 8.5, cellPadding: 5, textColor: [28, 36, 48], lineColor: [195, 202, 214], lineWidth: 0.4 },
-            headStyles: { fillColor: exp._BLUE, textColor: 255, fontStyle: 'bold' }, alternateRowStyles: { fillColor: [246, 248, 251] },
-            columnStyles: sec.columns.length === 2 && sec.heading ? { 0: { fontStyle: 'bold', textColor: exp._BLUE, cellWidth: 140 } } : {},
+            styles: { fontSize: 8.5, cellPadding: 5, textColor: [28, 36, 48], lineColor: [226, 231, 239], lineWidth: cfg.report ? 0 : 0.4 },
+            headStyles: { fillColor: exp._BLUE, textColor: 255, fontStyle: 'bold', lineWidth: 0 }, alternateRowStyles: { fillColor: [246, 248, 251] },
+            columnStyles: colStyles,
             margin: { left: 40, right: 40, top: 84, bottom: 46 },
             didDrawPage: (d) => { if (!drawn.has(d.pageNumber)) hdr(false); },
           });
           y = doc.lastAutoTable.finalY + 22;
         });
+        exp._footer(doc, cfg);
+        doc.save(`${slug(cfg.filename || cfg.title)}-${stamp()}.pdf`);
+        return true;
+      } catch (e) { console.error(e); if (N.toast) N.toast('Export PDF impossible : ' + e.message, 'error'); return false; }
+    },
+    /**
+     * trombinoscope({title, subtitle, club|clubs, leadersLabel, leaders:[p], membersLabel, members:[p], filename})
+     * p = {name, role, line2, email, photo}.  Ligne des responsables (parrains) centrée, puis les membres 3 par ligne.
+     */
+    async trombinoscope(cfg) {
+      try {
+        const { doc, lg } = await exp._doc(cfg);
+        const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40, B = exp._BLUE;
+        const all = (cfg.leaders || []).concat(cfg.members || []);
+        const photos = await Promise.all(all.map((p) => exp.image(p.photo, { w: 360, h: 450 })));
+        const pic = new Map(all.map((p, i) => [p, photos[i]]));
+        let y = exp._header(doc, cfg, lg, true);
+        /* carte : fond clair, photo pleine largeur en haut, nom, pastille de fonction, coordonnées */
+        const card = (p, x, top, cw, ch, big) => {
+          const ph = Math.round(cw * 1.2);
+          doc.setFillColor(246, 248, 251); doc.setDrawColor(195, 202, 214); doc.setLineWidth(0.8); doc.roundedRect(x, top, cw, ch, 5, 5, 'FD');
+          const im = pic.get(p), ix = x + 6, iw = cw - 12;
+          if (im) { doc.addImage(im.data, 'JPEG', ix, top + 6, iw, ph - 6); }
+          else {
+            doc.setFillColor(...B); doc.rect(ix, top + 6, iw, ph - 6, 'F');
+            const ini = String(p.name || '?').split(/\s+/).slice(0, 2).map((t) => t[0]).join('').toUpperCase();
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 34 : 26); doc.setTextColor(255, 255, 255); doc.text(ini, x + cw / 2, top + 6 + (ph - 6) / 2 + (big ? 12 : 9), { align: 'center' });
+          }
+          doc.setDrawColor(...exp._GOLD); doc.setLineWidth(2.2); doc.line(ix, top + ph, ix + iw, top + ph);
+          const cx = x + cw / 2; let ty = top + ph + 15;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 10.5 : 9); doc.setTextColor(28, 36, 48);
+          doc.splitTextToSize(String(p.name || ''), cw - 12).slice(0, 2).forEach((l) => { doc.text(l, cx, ty, { align: 'center' }); ty += big ? 12 : 10.5; });
+          if (p.role) {
+            doc.setFontSize(7.8); const t = String(p.role), tw = Math.min(doc.getTextWidth(t) + 12, cw - 10);
+            doc.setFillColor(...B); doc.roundedRect(cx - tw / 2, ty - 7.5, tw, 12, 6, 6, 'F');
+            doc.setTextColor(255, 255, 255); doc.text(doc.splitTextToSize(t, tw - 8)[0], cx, ty + 0.8, { align: 'center' }); ty += 15;
+          }
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(91, 100, 114);
+          [p.line2, p.email].filter(Boolean).forEach((l) => { doc.text(doc.splitTextToSize(String(l), cw - 10)[0], cx, ty, { align: 'center' }); ty += 8.8; });
+        };
+        const label = (t) => {
+          doc.setFillColor(...exp._GOLD); doc.rect(M, y, 4, 14, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...B); doc.text(t.toUpperCase(), M + 11, y + 11);
+          doc.setDrawColor(195, 202, 214); doc.setLineWidth(0.5); doc.line(M + 11 + doc.getTextWidth(t.toUpperCase()) + 8, y + 8, W - M, y + 8); y += 26;
+        };
+        const block = (items, per, big) => {
+          const gap = 14, cw = big ? 150 : Math.floor((W - 2 * M - (per - 1) * gap) / per), ch = Math.round(cw * 1.2) + (big ? 62 : 58);
+          for (let i = 0; i < items.length; i += per) {
+            if (y + ch > H - 46) { doc.addPage(); y = exp._header(doc, cfg, lg, false); }
+            const row = items.slice(i, i + per), total = row.length * cw + (row.length - 1) * gap, x0 = (W - total) / 2;
+            row.forEach((p, k) => card(p, x0 + k * (cw + gap), y, cw, ch, big)); y += ch + 12;
+          }
+        };
+        if ((cfg.leaders || []).length) { label(cfg.leadersLabel || 'Marraine / Parrain'); block(cfg.leaders, 3, true); y += 4; }
+        if ((cfg.members || []).length) { if (y + 26 + 150 > H - 46) { doc.addPage(); y = exp._header(doc, cfg, lg, false); } label(cfg.membersLabel || 'Bureau'); block(cfg.members, 4, false); }
         exp._footer(doc, cfg);
         doc.save(`${slug(cfg.filename || cfg.title)}-${stamp()}.pdf`);
         return true;

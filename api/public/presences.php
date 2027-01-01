@@ -14,6 +14,7 @@ if (!m6_peut_ecrire_activite($u, $ida)) repondre(['ok' => false, 'error' => 'Act
 $s = $pdo->prepare('SELECT statut, date_debut FROM Activite WHERE id_activite = ?'); $s->execute([$ida]);
 $act = $s->fetch();
 if (!$act || !in_array($act['statut'], ['ACCEPTEE', 'CLOTUREE'], true)) repondre(['ok' => false, 'error' => 'Activité non éligible.'], 409);
+if ($act['statut'] === 'CLOTUREE') repondre(['ok' => false, 'error' => 'Le bilan est clôturé : les présences ne peuvent plus être modifiées. Demandez à la Responsable de la Vie Estudiantine de le rouvrir si une correction est nécessaire.'], 409);
 if ($act['date_debut'] > date('Y-m-d')) repondre(['ok' => false, 'error' => 'Le pointage se fait à partir du jour de l’activité.'], 409);
 
 if (($d['action'] ?? '') === 'retirer') {
