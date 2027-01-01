@@ -176,7 +176,7 @@
     };
     root.querySelector('[data-avail]').addEventListener('click', (ev) => {
       const sl = ev.target.closest('[data-slot]'), rm = ev.target.closest('[data-room]');
-      if (sl) { const [a, b2] = sl.dataset.slot.split('|'); f.elements.start.value = a; f.elements.end.value = b2; lostRoom = ''; renderRooms(); }
+      if (sl) { const [a, b2] = sl.dataset.slot.split('|'); f.elements.start.value = a; f.elements.end.value = b2; if (lostRoom) roomSel = lostRoom; lostRoom = ''; root.querySelector('[data-rooms]').innerHTML = ''; lastRooms = ''; renderRooms(); }
       if (rm) { roomSel = rm.dataset.room; lostRoom = ''; root.querySelector('[data-rooms]').innerHTML = ''; lastRooms = ''; renderRooms(); }
     });
     f.addEventListener('input', renderRooms); f.addEventListener('change', renderRooms); renderRooms();

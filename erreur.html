@@ -50,7 +50,7 @@
         502: ['Service momentanément indisponible', 'Le serveur ne répond pas correctement.', 'Réessayez dans quelques minutes.'],
         503: ['Service momentanément indisponible', 'La base de données ou le serveur est en maintenance ou surchargé.', 'Réessayez dans quelques minutes.']
       };
-      var q = new URLSearchParams(location.search), code = parseInt(q.get('code'), 10);
+      var q = new URLSearchParams(location.search), code = parseInt(q.get('code') || (document.querySelector('meta[name=n7-code]') || {}).content, 10);
       if (!code) { var m = document.title; }
       var p = PAGES[code] || PAGES[500];
       document.getElementById('code').textContent = 'Erreur ' + (PAGES[code] ? code : 500);
