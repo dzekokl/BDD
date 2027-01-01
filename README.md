@@ -1,4 +1,4 @@
-# N7SL — Gestion des activités parauniversitaires (ENSET Mohammedia)
+# N7SL - Gestion des activités parauniversitaires (ENSET Mohammedia)
 
 **N7SL** (*ENSET Students Life*) est une application web qui gère, de bout en bout et sans papier, la vie des clubs étudiants de l'ENSET : de la demande d'une activité par un club jusqu'au bilan, aux archives et aux rapports de la Responsable de la Vie Estudiantine.
 
@@ -42,7 +42,7 @@ Si plusieurs clubs collaborent (2 à 6), chaque club invité accepte l'invitatio
 
 ### Démarrage en une commande
 
-**Windows (XAMPP)** — double-cliquez sur `start.bat`, ou dans PowerShell :
+**Windows (XAMPP)** - double-cliquez sur `start.bat`, ou dans PowerShell :
 
 ```powershell
 .\start.bat
@@ -59,7 +59,7 @@ Au premier lancement, le script installe la base (`php install.php`), crée l'ut
 Variantes :
 
 ```sh
-php install.php                 # (par défaut) base vide de départ : club N7GD et 6 comptes, mot de passe à changer à la 1re connexion
+php install.php                 # (par défaut) base vide de départ : club N7GD et 6 comptes, sans changement de mot de passe imposé
 php install.php --demo          # jeu de démonstration avec activités d'exemple (comptes y.bennani, s.elamrani…)
 php install.php --root-pass=MOTDEPASSE --port=3307   # si le compte root de MySQL a un mot de passe / un autre port
 php install.php --socket=/run/mysqld/mysqld.sock     # Linux : root authentifié par socket
@@ -88,7 +88,7 @@ Mot de passe commun : **`Demo@2026`** (boutons d'accès rapide sur la page de co
 | `sg` | `sg` | Secrétariat général |
 | `rve` | `rve` | Responsable de la Vie Estudiantine |
 
-Avec la base de production, chaque compte doit changer son mot de passe à la première connexion. **Les boutons d'accès rapide de la page de connexion correspondent aux comptes N7GD** : si vous avez installé le jeu de démonstration (`--demo`), saisissez à la main `y.bennani@enset-media.ac.ma` ; si un compte N7GD est refusé, c'est que la base installée est celle de démonstration → relancez `php install.php`.
+Ces comptes n'imposent pas de changement de mot de passe (audit) ; pour l'imposer en usage réel : `UPDATE Personne SET doit_changer_mdp = 1;`. **Les boutons d'accès rapide de la page de connexion correspondent aux comptes N7GD** : si vous avez installé le jeu de démonstration (`--demo`), saisissez à la main `y.bennani@enset-media.ac.ma` ; si un compte N7GD est refusé, c'est que la base installée est celle de démonstration → relancez `php install.php`.
 
 ### Problèmes fréquents
 
@@ -102,16 +102,6 @@ Avec la base de production, chaque compte doit changer son mot de passe à la pr
 | Tout réinitialiser | `php install.php` (efface et recharge la base) |
 | Sous Apache (XAMPP `htdocs`) | Adapter le chemin de `/erreur.html` dans `.htaccess` si l'application est dans un sous-dossier |
 
-### Lancer les tests
-
-Serveur et base de démonstration en place (`php install.php --demo`), dans un autre terminal :
-
-```sh
-php api/tests/test_workflow.php    # circuit, collaboration, validations, confidentialité
-php api/tests/test_auth.php  &&  php api/tests/test_salles.php  &&  php api/tests/test_membre6.php  &&  php api/tests/test_catalogue.php
-```
-
-Les tests navigateur (`api/tests/browser/*.py`, Playwright) se lancent avec `sh api/tests/browser/run_all.sh` (Linux/macOS) ou `run_all.ps1` (Windows) ; chaque scénario réimporte la base de démonstration.
 
 ## Structure du dépôt
 
@@ -119,14 +109,13 @@ Les tests navigateur (`api/tests/browser/*.py`, Playwright) se lancent avec `sh 
 index.html, auth.html, public.html, evenement.html   pages publiques et connexion
 club.html, parrain.html, ade.html, direction.html, vie-etudiante.html   espaces par rôle
 erreur.html            page d'erreur (400 à 503)
-router.php             routeur du serveur PHP (accès, pages d'erreur) — indispensable
+router.php             routeur du serveur PHP (accès, pages d'erreur) - indispensable
 install.php, start.bat, start.sh    installation et démarrage locaux
 js/                    application (api.js, store.js, core-ui.js, views/*.js, report.js, export.js)
 css/                   tokens, composants, tailwind.css précompilé
 api/public/*.php       points d'entrée de l'API (JSON)
 api/src/*.php          logique métier (workflow, validation, documents, bilan, notifications…)
 api/sql/               structure, données de démo, production, migrations
-api/tests/             tests PHP et scénarios navigateur
 storage/               fichiers déposés (ignoré par Git)
 ```
 
@@ -178,18 +167,8 @@ $personne = $actor['id_personne'];
 
 Utiliser require_login() pour toute personne connectée. Les API renvoient 401 sans session et 403 pour un rôle interdit. Le formulaire utilise login.php et la déconnexion utilise logout.php en POST. me.php restitue le profil et le jeton CSRF.
 
-Les vues métier locales du prototype, dont la réinitialisation du mot de passe, restent indépendantes de MySQL. Le guide README_PHP_DB.md est une proposition antérieure au schéma actuel.
+Les vues métier locales du prototype, dont la réinitialisation du mot de passe, restent indépendantes de MySQL.
 
-## Tests
-
-Avec le serveur lancé et la base de démonstration, exécuter dans un autre terminal
-
-```sh
-php api/tests/test_auth.php
-php api/tests/test_workflow.php
-```
-
-Le premier test vérifie les refus, les cinq profils, la date de connexion et la fermeture de session. Le second modifie les dossiers de test.
 
 ## Sécurité des comptes
 
@@ -210,15 +189,6 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 - **Courriels** : le mode `log` suffit (aucun SMTP requis). Les liens de réinitialisation sont écrits dans `storage/mails.log` ; en pratique, le RVE peut réinitialiser un mot de passe.
 - **CI** : `.github/workflows/ci.yml` (lint PHP, cohérence de `schema.sql`, 4 suites PHP, scénarios Playwright, build CSS reproductible).
 
-## Démonstration automatisée
-
-`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE, la Vice-Direction (matériel, salle confirmée) et la Responsable de la Vie Estudiantine la valident, elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
-
-```
-python3 api/tests/demo/demo.py                  # fenêtre visible, rythme de présentation (~100 s)
-python3 api/tests/demo/demo.py --record demo/   # enregistre aussi une vidéo de secours
-python3 api/tests/demo/demo.py --fast           # vérification rapide, sans pauses
-```
 
 ## Jeu de test complémentaire : clubs de l'ENSET Mohammedia
 
@@ -228,7 +198,7 @@ python3 api/tests/demo/demo.py --fast           # vérification rapide, sans pau
 mysql -u root -p --default-character-set=utf8mb4 < api/sql/04_clubs_enset.sql
 ```
 
-Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est générique, à renommer. Les suites de tests supposent le jeu de démo seul (un test compte les activités clôturées) : les lancer sur `schema.sql` sans ce script.
+Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est générique, à renommer.
 
 ## Documents officiels (gabarit commun)
 
@@ -241,7 +211,6 @@ Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est généri
 - **Documents** : l’imprimé d’activité et le compte rendu suivent les modèles fournis (tableaux Matériel / Logistique, organisateurs, chapitres, liste de présence, retour en images, logos ENSET, ADE et club).
 - **Session sur les pages publiques** : `js/session-badge.js` remplace « Se connecter » par la photo et le nom de la personne connectée. Détail d’activité personnalisé : vue `activite-detail` ; agenda global en liste ou calendrier (`js/cal-grid.js`).
 - **Bureau de club** : plus de plafond de 7 membres (les postes uniques restent uniques).
-- Tests : `php api/tests/test_catalogue.php` (serveur lancé) en plus des autres suites.
 - **Archives & rapports (RVE)** : vue d'ensemble de tous les dossiers hors brouillons (sa boîte d'activités reste limitée aux dossiers acceptés par la Vice-Direction). Filtres par mandat (année universitaire), mois, club et issue (acceptées, réalisées, bilan attendu, en cours, refusées), conservés dans l'adresse ; indicateurs (taux d'acceptation, participants, budget prévu/réel, subvention ADE), graphiques, synthèse par club, accès au dossier et au bilan. Exports qui suivent les filtres : rapport PDF mensuel / annuel / global (vignettes d'indicateurs, graphiques, tableaux), classeur Excel (synthèse, par mois, par club, activités, refus, bilans, un onglet par club) et CSV détaillé. Un rapport PDF ou Excel par club est téléchargeable depuis la synthèse par club ; le président du club a la même page pour son club (« Rapport du club », `js/views/club-report-views.js`). La logique commune est dans `js/report.js`.
 - **Secrétariat général** : sa seule file est « Logistique & achats » (visa des dossiers à logistique, catalogue) ; « Bilans & Rapports » est remplacé pour lui par le **Rapport logistique** (`js/views/logistique-report-views.js`) : éléments demandés/accordés, décisions du SG, par mois et par club, exports PDF / Excel / CSV.
 - **Chaîne d’accord du matériel** : le club choisit dans le catalogue, l’ADE confirme chaque élément (et peut réduire la quantité), puis la Responsable de la Vie Estudiantine a le dernier mot sur chaque élément à l’étape de contrôle (`Besoin_activite.approuve_admin`). Le Secrétariat général n’intervient que pour la logistique (transport, accueil…). Les imprimés indiquent les éléments non retenus.
@@ -252,6 +221,6 @@ Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est généri
 - **Bilan verrouillé** : une fois l'activité clôturée, le bilan, les présences, les prix et les photos ne sont plus modifiables ; seule la Responsable VE peut le rouvrir (motif obligatoire, tracé dans le journal d'audit).
 - **Pages et messages d'erreur** : `erreur.html` (400, 401, 403, 404, 405, 413, 429, 500, 502, 503) servie par `router.php` ; sous Apache/XAMPP `.htaccess` redirige les erreurs vers cette page (adapter le chemin `/erreur.html` si l'application est dans un sous-dossier, par ex. `/BDD/erreur.html`). Les erreurs de base de données sont traduites en messages clairs, jamais de détail technique côté client.
 - **Connexion** : verrou de 5 échecs par compte *et* par adresse IP (un tiers ne peut plus bloquer un compte à distance).
-- **Mise en page adaptative** : les tableaux passent en boutons-icônes (info-bulle conservée) quand la place manque, puis en fiches « libellé : valeur » sur petit écran ; aucun débordement horizontal de 375 à 1366 px (test `api/tests/browser/responsive.py`).
+- **Mise en page adaptative** : les tableaux passent en boutons-icônes (info-bulle conservée) quand la place manque, puis en fiches « libellé : valeur » sur petit écran ; aucun débordement horizontal de 375 à 1366 px .
 - **Production** : mettre `bilan_avant_fin_autorise` à `false` dans `api/config/config.php` (la valeur `true` de l'exemple sert aux démonstrations).
-- **Mise en production** : `api/sql/production.sql` (généré par `sh api/sql/build_schema.sh` = structure + `03_production_data.sql`) ne contient AUCUNE donnée de démonstration : six comptes (président du club N7GD `president.n7gd@…`, parrain `parrain.n7gd@…`, `ade@`, `rve@`, `admin@` = Vice-Direction, `sg@`), le club N7GD, six salles et le catalogue matériel/logistique. Mot de passe initial `Demo@2026`, **changement obligatoire à la première connexion**. Import : `mysql -u root -p --default-character-set=utf8mb4 < api/sql/production.sql` (efface les données existantes). Le budget de l'ADE est à saisir dans l'application. `schema.sql` reste le jeu de démonstration utilisé par les tests (comptes `y.bennani@…`, etc.). Penser à `mail.mode`, `bilan_avant_fin_autorise=false` et aux réglages de `config.php`.
+- **Mise en production** : `api/sql/production.sql` (généré par `sh api/sql/build_schema.sh` = structure + `03_production_data.sql`) ne contient AUCUNE donnée de démonstration : six comptes (président du club N7GD `president.n7gd@…`, parrain `parrain.n7gd@…`, `ade@`, `rve@`, `admin@` = Vice-Direction, `sg@`), le club N7GD, six salles et le catalogue matériel/logistique. Mot de passe `Demo@2026`, sans changement imposé (comptes de démonstration pour audit et tests ; `UPDATE Personne SET doit_changer_mdp = 1;` pour l'imposer). Import : `mysql -u root -p --default-character-set=utf8mb4 < api/sql/production.sql` (efface les données existantes). Le budget de l'ADE est à saisir dans l'application. `schema.sql` reste le jeu de démonstration utilisé par les tests (comptes `y.bennani@…`, etc.). Penser à `mail.mode`, `bilan_avant_fin_autorise=false` et aux réglages de `config.php`.

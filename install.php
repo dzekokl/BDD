@@ -109,7 +109,7 @@ say("\n== Terminé ==");
 say('Lancer le site :   php -S 127.0.0.1:8080 router.php     (ou start.bat / ./start.sh)');
 say('Puis ouvrir :      http://127.0.0.1:8080/auth.html');
 if ($prod) {
-    say('Comptes : president.n7gd@, parrain.n7gd@, ade@, rve@, admin@, sg@ (@enset-media.ac.ma) — mot de passe Demo@2026, à changer à la première connexion.');
+    say('Comptes : president.n7gd@, parrain.n7gd@, ade@, rve@, admin@, sg@ (@enset-media.ac.ma) - mot de passe Demo@2026 (aucun changement imposé).');
 } else {
-    say('Comptes de démo : y.bennani@, s.elamrani@, ade@, rve@, admin@, sg@ (@enset-media.ac.ma) — mot de passe Demo@2026.');
+    say('Comptes de démo : y.bennani@, s.elamrani@, ade@, rve@, admin@, sg@ (@enset-media.ac.ma) - mot de passe Demo@2026.');
 }

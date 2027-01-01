@@ -247,7 +247,7 @@ function doc_lieu(array $d, bool $court = false): string
     $l = [];
     foreach ($groupes as $g) {
         $s = $g['s'];
-        $nom = m6_esc($s['nom_salle']) . (!$court && $s['batiment'] ? ' — ' . m6_esc($s['batiment']) : '');
+        $nom = m6_esc($s['nom_salle']) . (!$court && $s['batiment'] ? ' - ' . m6_esc($s['batiment']) : '');
         if ($court) { $l[] = $nom; continue; }
         $dates = $g['dates'];
         $quand = count($dates) > 1 ? doc_date(min($dates)) . ' au ' . doc_date(max($dates)) : doc_date($dates[0]);
@@ -282,7 +282,7 @@ function doc_identification(array $d, bool $avecBudget = true): string
 function doc_opts(array $d, string $libelle, string $titrePage): array
 {
     $a = $d['activite'];
-    return ['clubs' => $d['clubs'], 'reference' => (string)($a['reference'] ?? ('#' . $a['id_activite'])), 'libelle' => $libelle, 'titre_page' => $titrePage . ' — ' . $a['titre']];
+    return ['clubs' => $d['clubs'], 'reference' => (string)($a['reference'] ?? ('#' . $a['id_activite'])), 'libelle' => $libelle, 'titre_page' => $titrePage . ' - ' . $a['titre']];
 }
 
 /** Tableau « Désignation / Qté / Signature » du modèle d'imprimé (lignes vides ajoutées pour compléter à la main). */
@@ -295,7 +295,7 @@ function doc_table_besoins(array $lignes, int $minLignes = 3): string
         if ($b['approuve'] !== null && (int)$b['approuve'] === 0) { $txt .= ' <small>(non retenu par l\'ADE)</small>'; $q = 0; }
         elseif (isset($b['approuve_admin']) && $b['approuve_admin'] !== null && (int)$b['approuve_admin'] === 0) { $txt .= ' <small>(non accordé par la Responsable VE)</small>'; $q = 0; }
         elseif ($b['approuve'] !== null && $b['quantite_approuvee'] !== null) { $q = (int)$b['quantite_approuvee']; }
-        $h .= '<tr><td>' . $txt . '</td><td class="c">' . ($q > 0 ? $q : '—') . '</td><td></td></tr>';
+        $h .= '<tr><td>' . $txt . '</td><td class="c">' . ($q > 0 ? $q : '-') . '</td><td></td></tr>';
     }
     for ($i = count($lignes); $i < $minLignes; $i++) $h .= '<tr><td>&nbsp;</td><td></td><td></td></tr>';
     return '<table class="liste cadre"><tr><th>Désignation</th><th style="width:70px">Qté</th><th style="width:130px">Signature</th></tr>' . $h . '</table>';
@@ -332,7 +332,7 @@ function m6_html_demande(array $d): string
             ['Organisateur', doc_cases($type, ['CLUB' => 'CLUB', 'PROJET PERSONNEL' => 'PROJET PERSONNEL', 'PROJET INNOVATION' => 'PROJET INNOVATION', 'AUTRE' => 'AUTRE'])],
         ])
         . doc_section(1, 'Objectif', '<p>' . nl2br(m6_esc(trim((string)$a['objectifs']) !== '' ? (string)$a['objectifs'] : (string)$a['description'])) . '</p>')
-        . doc_section(2, 'Public cible', '<p>' . m6_esc((string)($a['public_cible'] ?? '')) . ($a['nb_participants_prevus'] !== null ? ' — ' . (int)$a['nb_participants_prevus'] . ' participants prévus' : '') . '</p><p class="note">Joindre la liste de présence avec photo.</p>');
+        . doc_section(2, 'Public cible', '<p>' . m6_esc((string)($a['public_cible'] ?? '')) . ($a['nb_participants_prevus'] !== null ? ' - ' . (int)$a['nb_participants_prevus'] . ' participants prévus' : '') . '</p><p class="note">Joindre la liste de présence avec photo.</p>');
     if (!empty($a['intervenants'])) $corps .= '<p style="margin-top:8px"><strong>Intervenants :</strong> ' . nl2br(m6_esc((string)$a['intervenants'])) . '</p>';
     $corps .= doc_section(3, 'Ressources nécessaires',
         '<h3 class="sous">Matériel</h3>' . doc_table_besoins($mat)
@@ -416,7 +416,7 @@ function m6_html_bilan(array $d): ?string
     $prix = '';
     foreach ($d['prix'] as $p) {
         $prix .= '<tr><td>' . m6_esc((string)($p['rang'] ?? '')) . '</td><td>' . m6_esc($p['intitule']) . '</td><td>' . m6_esc((string)$p['laureat'])
-            . '</td><td>' . ($p['montant'] !== null ? m6_esc(doc_dh($p['montant'])) : '—') . '</td></tr>';
+            . '</td><td>' . ($p['montant'] !== null ? m6_esc(doc_dh($p['montant'])) : '-') . '</td></tr>';
     }
     $org = '';
     foreach (($d['organisateurs'] ?? []) as $o) {
@@ -443,30 +443,30 @@ function m6_html_bilan(array $d): ?string
         . '<div class="surtitre">Compte rendu d\'activité</div><h2>' . m6_esc($a['titre']) . '</h2>'
         . '<p class="club">' . $nomsClubs . '</p><p class="annee">Année universitaire ' . m6_esc($annee) . '</p><p class="periode">' . m6_esc(doc_periode($a)) . '</p></section>';
 
-    $tdm = '<ol class="tdm"><li>Introduction générale</li><li>Chapitre 1 — Présentation de l\'activité</li><li>Chapitre 2 — Organisation et déroulement</li><li>Chapitre 3 — Équipe organisatrice et collaboration</li><li>Chapitre 4 — Participation et liste de présence</li><li>Chapitre 5 — Retour en images</li><li>Conclusion générale</li></ol>';
+    $tdm = '<ol class="tdm"><li>Introduction générale</li><li>Chapitre 1 - Présentation de l\'activité</li><li>Chapitre 2 - Organisation et déroulement</li><li>Chapitre 3 - Équipe organisatrice et collaboration</li><li>Chapitre 4 - Participation et liste de présence</li><li>Chapitre 5 - Retour en images</li><li>Conclusion générale</li></ol>';
 
     $corps = $couverture
         . doc_section(1, 'Remerciements', '<p>Les organisateurs remercient la Direction de l\'ENSET Mohammedia, la Vice-Direction chargée des affaires étudiantes, l\'Association des Étudiants'
             . ($par ? ', ' . m6_esc(implode(', ', array_column($par, 'nom'))) . ' (marraine / parrain)' : '') . ' ainsi que toutes les personnes qui ont contribué à la réussite de « ' . m6_esc($a['titre']) . ' ».</p>')
         . doc_section(2, 'Table des matières', $tdm)
         . doc_section(3, 'Introduction générale', '<p>' . nl2br(m6_esc((string)$a['description'])) . '</p>')
-        . doc_section(4, 'Chapitre 1 — Présentation de l\'activité', doc_identification($d, false)
-            . '<div class="chiffres" style="margin-top:8px"><div class="c"><b>' . (int)$b['nb_participants_reel'] . '</b><span>Participants (prévu : ' . m6_esc((string)($a['nb_participants_prevus'] ?? '—')) . ')</span></div>'
+        . doc_section(4, 'Chapitre 1 - Présentation de l\'activité', doc_identification($d, false)
+            . '<div class="chiffres" style="margin-top:8px"><div class="c"><b>' . (int)$b['nb_participants_reel'] . '</b><span>Participants (prévu : ' . m6_esc((string)($a['nb_participants_prevus'] ?? '-')) . ')</span></div>'
             . '<div class="c"><b>' . (int)$b['nb_invites'] . '</b><span>Invités</span></div>'
             . '<div class="c"><b>' . m6_esc(doc_dh_fr_nbsp($b['budget_reel'])) . '</b><span>Budget réel (prévu : ' . m6_esc(doc_dh_fr_nbsp($a['budget_prevu'])) . ')</span></div>'
             . '<div class="c"><b>' . ($ecart > 0 ? '+' : '') . m6_esc(doc_dh_fr_nbsp($ecart)) . '</b><span>Écart budgétaire</span></div></div>'
             . (trim((string)$a['objectifs']) !== '' ? '<p><strong>Objectifs :</strong> ' . nl2br(m6_esc((string)$a['objectifs'])) . '</p>' : ''))
-        . doc_section(5, 'Chapitre 2 — Organisation et déroulement', '<p>' . nl2br(m6_esc((string)$b['resume'])) . '</p>'
+        . doc_section(5, 'Chapitre 2 - Organisation et déroulement', '<p>' . nl2br(m6_esc((string)$b['resume'])) . '</p>'
             . ($ressources !== '' ? '<h3 class="sous">Ressources mobilisées</h3><table class="liste cadre"><tr><th>Désignation</th><th>Catégorie</th><th style="width:70px">Qté</th></tr>' . $ressources . '</table>' : '')
-            . '<h3 class="sous">Points forts</h3><p>' . (trim((string)$b['points_forts']) !== '' ? nl2br(m6_esc((string)$b['points_forts'])) : '—') . '</p>'
-            . '<h3 class="sous">Difficultés rencontrées</h3><p>' . (trim((string)$b['difficultes']) !== '' ? nl2br(m6_esc((string)$b['difficultes'])) : '—') . '</p>')
-        . doc_section(6, 'Chapitre 3 — Équipe organisatrice et collaboration',
+            . '<h3 class="sous">Points forts</h3><p>' . (trim((string)$b['points_forts']) !== '' ? nl2br(m6_esc((string)$b['points_forts'])) : '-') . '</p>'
+            . '<h3 class="sous">Difficultés rencontrées</h3><p>' . (trim((string)$b['difficultes']) !== '' ? nl2br(m6_esc((string)$b['difficultes'])) : '-') . '</p>')
+        . doc_section(6, 'Chapitre 3 - Équipe organisatrice et collaboration',
             '<p>Clubs : ' . $nomsClubs . '.</p>' . ($org !== '' ? '<table class="liste cadre"><tr><th>Nom</th><th>Fonction</th><th>Filière</th><th>Niveau</th></tr>' . $org . '</table>' : ''))
-        . doc_section(7, 'Chapitre 4 — Participation et liste de présence',
+        . doc_section(7, 'Chapitre 4 - Participation et liste de présence',
             '<div class="chiffres"><div class="c"><b>' . count($pres) . '</b><span>Inscrits pointés</span></div><div class="c"><b>' . $nbPres . '</b><span>Présents</span></div><div class="c"><b>' . (count($pres) ? round($nbPres * 100 / count($pres)) : 0) . ' %</b><span>Taux de présence</span></div></div>'
             . ($lignesPres !== '' ? '<table class="liste cadre"><tr><th style="width:36px">N°</th><th>Nom et prénom</th><th>CNE</th><th>Filière</th><th style="width:80px">Statut</th></tr>' . $lignesPres . '</table>' : '<p class="note">Aucun pointage enregistré.</p>')
             . ($prix !== '' ? '<h3 class="sous">Prix et récompenses</h3><table class="liste"><tr><th>Rang</th><th>Intitulé</th><th>Lauréat</th><th>Montant</th></tr>' . $prix . '</table>' : ''))
-        . doc_section(8, 'Chapitre 5 — Retour en images', $images !== '' ? '<div class="galerie">' . $images . '</div>' : '<p class="note">Aucune photo jointe.</p>')
+        . doc_section(8, 'Chapitre 5 - Retour en images', $images !== '' ? '<div class="galerie">' . $images . '</div>' : '<p class="note">Aucune photo jointe.</p>')
         . doc_section(9, 'Conclusion générale', '<p>' . nl2br(m6_esc((string)$b['resume'])) . '</p>')
         . '<p class="note" style="margin-top:14px">Compte rendu saisi le ' . doc_date((string)$b['date_saisie']) . '.</p>'
         . doc_signatures($d['clubs'] ? [['Le Président du club'], ['La marraine / Le parrain', $par ? implode(', ', array_column($par, 'nom')) : ''], ['Vie Étudiante', 'Visa de réception']] : [['L\'ADE'], ['Vie Étudiante', 'Visa de réception']]);

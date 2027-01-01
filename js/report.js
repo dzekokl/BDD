@@ -1,4 +1,4 @@
-/* N7SL — rapports d'activités (mandat / mois / club) : indicateurs, graphiques, exports PDF · Excel · CSV.
+/* N7SL - rapports d'activités (mandat / mois / club) : indicateurs, graphiques, exports PDF · Excel · CSV.
    Partagé par la Responsable VE (archives, vue d'ensemble) et le président du club (rapport de son club). */
 (function () {
   'use strict';
@@ -120,9 +120,9 @@
       if (!o.c && clubs.length > 1) sections.push({ heading: 'Synthèse par club', columns: ['Club', 'Dossiers', 'Acceptées', 'Refusées', 'Réalisées', 'Particip.', 'Budget réel', 'Subvention'], align: [0, 1, 1, 1, 1, 1, 1, 1], rows: clubs.map((x) => [x.name, x.n, x.acc, x.ref, x.done, x.part, P(x.real), P(x.sub)]) });
       sections.push({ heading: 'Liste des activités', columns: ['Date', 'Activité', 'Club(s)', 'Statut', 'Particip.', 'Budget réel'], rows: list.map((r) => [N.dates.short(r.date), r.title, R.clubsOf(r).join(' + '), R.statusTxt(r), r.bilan ? R.presences(r) : '', r.bilan ? P(r.bilan.budgetReal) : '']) });
       const refused = list.filter((r) => r.status === 'refused');
-      if (refused.length) sections.push({ heading: 'Dossiers refusés et motifs', columns: ['Activité', 'Club(s)', 'Refusé par', 'Motif'], rows: refused.map((r) => [r.title, R.clubsOf(r).join(' + '), STAGE[R.refusedAt(r)] || '', R.refusalNote(r) || '—']) });
+      if (refused.length) sections.push({ heading: 'Dossiers refusés et motifs', columns: ['Activité', 'Club(s)', 'Refusé par', 'Motif'], rows: refused.map((r) => [r.title, R.clubsOf(r).join(' + '), STAGE[R.refusedAt(r)] || '', R.refusalNote(r) || '-']) });
       const done = list.filter((r) => r.bilan);
-      if (done.length) sections.push({ heading: 'Bilans des activités réalisées', columns: ['Activité', 'Particip.', 'Résumé', 'Difficultés rencontrées'], rows: done.map((r) => [`${r.title}\n${N.dates.short(r.date)}`, R.presences(r), r.bilan.summary || '', r.bilan.difficulties || '—']) });
+      if (done.length) sections.push({ heading: 'Bilans des activités réalisées', columns: ['Activité', 'Particip.', 'Résumé', 'Difficultés rencontrées'], rows: done.map((r) => [`${r.title}\n${N.dates.short(r.date)}`, R.presences(r), r.bilan.summary || '', r.bilan.difficulties || '-']) });
       return N.export.pdf({ report: true, title: M.title, subtitle: M.subtitle, filename: R.fileName(o), club: club ? { short: club.short, name: club.name, logo: club.logo } : null, sections });
     },
 
@@ -197,9 +197,9 @@
       const defs = R.log.charts(list, o); if (defs.length) sections.push({ heading: 'Statistiques', charts: defs });
       const ir = R.log.itemRows(S);
       if (ir.length) sections.push({ heading: 'Éléments logistiques', columns: ['Élément', 'Demandé', 'Accordé', 'Non accordé', 'Dossiers'], align: [0, 1, 1, 1, 1], rows: ir });
-      sections.push({ heading: 'Dossiers', columns: ['Date', 'Activité', 'Club(s)', 'Besoins', 'Statut SG'], rows: list.map((r) => [N.dates.short(r.date), r.title, R.clubsOf(r).join(' + '), R.log.needsTxt(r) || '—', R.log.label[R.log.group(r)] || '']) });
+      sections.push({ heading: 'Dossiers', columns: ['Date', 'Activité', 'Club(s)', 'Besoins', 'Statut SG'], rows: list.map((r) => [N.dates.short(r.date), r.title, R.clubsOf(r).join(' + '), R.log.needsTxt(r) || '-', R.log.label[R.log.group(r)] || '']) });
       const refused = list.filter((r) => R.log.group(r) === 'refused');
-      if (refused.length) sections.push({ heading: 'Refus et motifs', columns: ['Activité', 'Club(s)', 'Motif'], rows: refused.map((r) => [r.title, R.clubsOf(r).join(' + '), R.refusalNote(r) || '—']) });
+      if (refused.length) sections.push({ heading: 'Refus et motifs', columns: ['Activité', 'Club(s)', 'Motif'], rows: refused.map((r) => [r.title, R.clubsOf(r).join(' + '), R.refusalNote(r) || '-']) });
       return N.export.pdf({ report: true, title: M.title, subtitle: M.subtitle, filename: R.log.fileName(o), club: o.c && N.clubs.get(o.c) ? { short: N.clubs.get(o.c).short, name: N.clubs.get(o.c).name, logo: N.clubs.get(o.c).logo } : null, sections });
     },
     async xlsx(list, o) {

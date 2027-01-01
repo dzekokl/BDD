@@ -1,4 +1,4 @@
-/* Portail club — rapport d'activités du club (président) : mêmes indicateurs, graphiques et exports que la Responsable VE, limités à son club. */
+/* Portail club - rapport d'activités du club (président) : mêmes indicateurs, graphiques et exports que la Responsable VE, limités à son club. */
 (function () {
   'use strict';
   const N = window.N7SL, K = N.kit, e = N.esc, cls = K.cls, R = N.report;
@@ -22,7 +22,7 @@
       `<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span>`,
       `<strong>${e(r.title)}</strong><span class="block font-label text-label-sm text-light-on-surface-variant">${e(r.type || '')}</span>`,
       `${N.ui.statusBadge(r.status, true)}${r.status === 'refused' && R.refusedAt(r) ? `<span class="block font-label text-label-sm text-light-on-surface-variant mt-1">par ${e(R.STAGE[R.refusedAt(r)] || '')}</span>` : ''}`,
-      r.bilan ? String(R.presences(r)) : '—',
+      r.bilan ? String(R.presences(r)) : '-',
       r.bilan ? `${e(R.mad(r.bilan.budgetReal))}<span class="block font-label text-label-sm text-light-on-surface-variant">prévu ${e(R.mad(r.budget))}</span>` : `<span class="whitespace-nowrap">${e(R.mad(r.budget))}</span>`,
       K.actions(K.btn('Voir le dossier', `data-act="open" data-id="${e(r.id)}"`, 'ic', 'visibility') + (r.bilan ? K.btn('Gérer le bilan', `data-act="bilan" data-id="${e(r.id)}"`, 'ic', 'description') : '')),
     ]);
@@ -32,7 +32,7 @@
       <div class="flex flex-col gap-1"><span class="font-label text-label-md">Issue</span>${K.combo({ name: 's', value: g, options: R.GROUPS.map((x) => ({ value: x[0], label: `${x[1]} (${counts[x[0]]})` })) })}</div>
     </div><span class="font-label text-label-md text-light-on-surface-variant">${shown.length} dossier(s) · les exports suivent ces filtres</span></section>`;
 
-    const root = K.mount(main, K.page('Rapport du club', `${club ? club.name : ''} — activités, statistiques et exports à présenter à l'administration`,
+    const root = K.mount(main, K.page('Rapport du club', `${club ? club.name : ''} - activités, statistiques et exports à présenter à l'administration`,
       `<div class="flex flex-wrap gap-2">${K.btn('Excel', 'data-act="xlsx"', 's', 'table_view')}${K.btn('CSV', 'data-act="csv"', 's', 'download')}${K.btn('Rapport PDF', 'data-act="pdf"', 'p', 'picture_as_pdf')}</div>`,
       filters + K.kpis(kp[0]) + K.kpis(kp[1])
       + `<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">${R.chartsHtml(R.charts(shown, o)) || `<div class="${cls.card} lg:col-span-2">${N.ui.emptyState('Aucune activité sur cette sélection.')}</div>`}</section>`

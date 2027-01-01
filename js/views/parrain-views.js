@@ -74,7 +74,7 @@
       const act = rs.filter((r) => N.ACTIVE_STATUSES.includes(r.status));
       return `<article class="${cls.card} flex flex-col gap-4"><div class="flex items-start justify-between gap-3"><div><h2 class="font-headline text-headline-sm">${e(c.name)}</h2><p class="font-body text-body-md text-light-on-surface-variant">${e(c.category)}${c.email ? ' · ' + e(c.email) : ''}</p></div>${K.pill((c.bureau || []).length + ' au bureau')}</div>
         <div class="grid grid-cols-3 gap-3">${K.box('Dossiers', String(rs.length))}${K.box('Actifs', String(act.length))}${K.box('Membres', String(c.memberCount || (c.bureau || []).length))}</div>
-        <div><h3 class="font-label text-label-md uppercase mb-1">Bureau</h3><ul class="font-body text-body-md flex flex-col gap-0.5">${(c.bureau || []).map((b) => `<li><strong>${e(b.poste)}</strong> — ${e(b.name)}</li>`).join('') || '<li>Aucun membre</li>'}</ul></div>
+        <div><h3 class="font-label text-label-md uppercase mb-1">Bureau</h3><ul class="font-body text-body-md flex flex-col gap-0.5">${(c.bureau || []).map((b) => `<li><strong>${e(b.poste)}</strong> - ${e(b.name)}</li>`).join('') || '<li>Aucun membre</li>'}</ul></div>
         <div><h3 class="font-label text-label-md uppercase mb-1">Derniers dossiers</h3><ul class="font-body text-body-md flex flex-col gap-1">${rs.slice(0, 4).map((r) => `<li class="flex items-center justify-between gap-2"><span>${e(r.title)}</span>${N.ui.statusBadge(r.status, true)}</li>`).join('') || '<li>Aucun dossier.</li>'}</ul></div></article>`;
     };
     K.mount(main, K.page('Mon club', 'Club que vous encadrez (1 seul club par parrain)', K.pill(`${mine.length} club`), mine.length ? `<section class="grid grid-cols-1 gap-6">${mine.map(card).join('')}</section>` : N.ui.emptyState('Aucun club ne vous est rattaché.', 'groups')));
@@ -94,7 +94,7 @@
     const view = () => rows.filter((x) => (st.f === 'all' || x.l.action === st.f) && (!st.q || (x.r.title + K.clubName(x.r.clubId)).toLowerCase().includes(st.q)));
     const draw = () => {
       const v = view();
-      root.querySelector('[data-list]').innerHTML = K.table(['Date', 'Dossier', 'Club', 'Avis', 'Observation', 'Statut actuel'], v.map((x) => [e(N.dates.ts(x.l.at)), `<strong>${e(x.r.title)}</strong><br><span class="font-mono text-label-sm">#${e(x.r.id)}</span>`, e(K.clubName(x.r.clubId)), e(lab[x.l.action]), e(x.l.note || '—'), N.ui.statusBadge(x.r.status, true)]), 'Aucun avis ne correspond.');
+      root.querySelector('[data-list]').innerHTML = K.table(['Date', 'Dossier', 'Club', 'Avis', 'Observation', 'Statut actuel'], v.map((x) => [e(N.dates.ts(x.l.at)), `<strong>${e(x.r.title)}</strong><br><span class="font-mono text-label-sm">#${e(x.r.id)}</span>`, e(K.clubName(x.r.clubId)), e(lab[x.l.action]), e(x.l.note || '-'), N.ui.statusBadge(x.r.status, true)]), 'Aucun avis ne correspond.');
     };
     draw();
     root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { st.f = b.getAttribute('data-tab'); root.querySelectorAll('[data-tab]').forEach((t) => { const on = t === b; t.setAttribute('aria-selected', on); t.className = t.className.replace(/bg-light-secondary-container shadow-brutal-sm|bg-light-surface-container-lowest hover:bg-light-surface-container-low/, on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low'); }); draw(); }));

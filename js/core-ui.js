@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL core-ui — session guard, shell hydration, logout, badges, view registry.
+   N7SL core-ui - session guard, shell hydration, logout, badges, view registry.
    Needs js/store.js. Loaded on every portal page BEFORE spa-router.js.
    ========================================================================== */
 (function () {

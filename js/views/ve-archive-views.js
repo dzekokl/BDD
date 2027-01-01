@@ -1,4 +1,4 @@
-/* Vie Étudiante — Archives, statistiques et rapports (Responsable VE).
+/* Vie Étudiante - Archives, statistiques et rapports (Responsable VE).
    Tous les dossiers, filtrés par mandat (année universitaire), mois, club et issue, avec indicateurs,
    accès aux bilans et exports (Excel, CSV, PDF) globaux ou par club. La logique est dans js/report.js. */
 (function () {
@@ -28,7 +28,7 @@
       `<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span>`,
       `<strong>${e(r.title)}</strong><span class="block font-label text-label-sm text-light-on-surface-variant">${e(r.type || '')}</span>`,
       e(R.clubsOf(r).join(', ')), cell(r),
-      r.bilan ? String(R.presences(r)) : '—',
+      r.bilan ? String(R.presences(r)) : '-',
       r.bilan ? `${e(R.mad(r.bilan.budgetReal))}<span class="block font-label text-label-sm text-light-on-surface-variant">prévu ${e(R.mad(r.budget))}</span>` : `<span class="whitespace-nowrap">${e(R.mad(r.budget))}</span>`,
       K.actions(K.btn('Voir le dossier', `data-act="open" data-id="${e(r.id)}"`, 'ic', 'visibility') + (r.bilan ? K.btn('Voir le bilan', `data-act="bilan" data-id="${e(r.id)}"`, 'ic', 'description') : '')),
     ]);
@@ -45,7 +45,7 @@
 
     const kp = R.kpiTiles(S);
     const clubTable = clubs.length > 1 ? K.table(['Club', 'Dossiers', 'Acceptées', 'Refusées', 'Réalisées', 'Participants', 'Budget réel', 'Rapport du club'], clubs.map((x) => [`<strong>${e(x.name)}</strong>`, String(x.n), String(x.acc), String(x.ref), String(x.done), String(x.part), e(R.mad(x.real)),
-      K.actions(K.btn(`Rapport PDF — ${x.name}`, `data-act="clubpdf" data-club="${e(x.id)}"`, 'ic', 'picture_as_pdf') + K.btn(`Excel — ${x.name}`, `data-act="clubxlsx" data-club="${e(x.id)}"`, 'ic', 'table_view'))]), '', { page: 8 }) : '';
+      K.actions(K.btn(`Rapport PDF - ${x.name}`, `data-act="clubpdf" data-club="${e(x.id)}"`, 'ic', 'picture_as_pdf') + K.btn(`Excel - ${x.name}`, `data-act="clubxlsx" data-club="${e(x.id)}"`, 'ic', 'table_view'))]), '', { page: 8 }) : '';
 
     const root = K.mount(main, K.page('Archives & rapports', 'Tous les dossiers par mandat, club et issue, avec bilans, statistiques et exports pour rendre compte à l\'administration',
       `<div class="flex flex-wrap gap-2">${K.btn('Excel', 'data-act="xlsx"', 's', 'table_view')}${K.btn('CSV', 'data-act="csv"', 's', 'download')}${K.btn('Rapport PDF', 'data-act="pdf"', 'p', 'picture_as_pdf')}</div>`,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL — api.js
+   N7SL - api.js
    Pont entre le serveur PHP et le moteur du front (store.js).
    - adapt(snapshot)  : transforme l'instantané serveur (api/src/snapshot.php) en jeu de données du front ;
    - refresh()        : recharge l'instantané après chaque écriture ;
@@ -199,7 +199,7 @@
       schema: 2, server: true, seededAt: 0, seq: { act: 0 }, today: snap.today,
       users: Array.from(users.values()), students: Array.from(students.values()), clubs, adhesions, adeMembers: adeAll.filter((m) => activeRow(m.end)), adeHistory: adeAll.filter((m) => !activeRow(m.end)).map((m) => Object.assign({}, m, { end: m.end < m.start ? m.start : m.end })), adeProfile: adeProfile,
       catalog: (snap.catalogue || []).map((m) => ({ id: String(m.id_materiel), kind: m.categorie, name: m.designation, active: Number(m.actif) === 1 })),
-      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '—', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
+      budgets: (snap.budgets || []).map((b) => ({ id: `bud-${b.id_budget}`, dbId: Number(b.id_budget), year: b.annee_universitaire, semester: b.semestre, amount: Number(b.montant), from: b.date_debut, to: b.date_fin })), rooms, requests, participations, prizes, documents, bookings, notifications, audit: (snap.journal || []).map((j) => ({ id: `j-${j.id_journal}`, at: ms(j.date_evenement), by: j.auteur || '-', action: j.action, target: j.cible || '', detail: j.detail || '' })), resets: [],
     };
   }
 
@@ -299,7 +299,7 @@
     unblock: (id) => act('gestion_salles.php', { action: 'debloquer', id_blocage: Number(String(id).replace('blk-', '')) }),
   };
   const rooms = {
-    /** decide(booking, 'confirmer'|'refuser'|'affecter'|'suggerer', {roomId, message, confirm}) — Administration (refus: ADE aussi) */
+    /** decide(booking, 'confirmer'|'refuser'|'affecter'|'suggerer', {roomId, message, confirm}) - Administration (refus: ADE aussi) */
     async decide(booking, action, opts) {
       opts = opts || {};
       const cur = state.byId[booking.requestId];

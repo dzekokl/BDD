@@ -1,7 +1,32 @@
-node_modules/
-twbuild/
-tests/__pycache__/
-shots/
+# ---- Livraison : uniquement le projet (pas de tests, d'intégration continue ni de notes de travail) ----
+api/tests/
+.github/
+run_all.ps1
+README_MEMBRE6.md
+README_PHP_DB.md
+
+# ---- Secrets et données locales ----
 api/config/config.php
 /storage/
 storage/
+*.log
+.env
+.env.*
+
+# ---- Outils et fichiers générés ----
+node_modules/
+twbuild/
+shots/
+tests/__pycache__/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- Éditeurs et système ----
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

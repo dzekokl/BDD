@@ -36,9 +36,9 @@
     box(label, value) { return `<div class="p-3.5 bg-light-surface-container-low border-2 border-light-outline rounded"><span class="font-label text-label-sm text-light-on-surface-variant uppercase block">${e(label)}</span><span class="font-label text-label-md text-light-on-surface mt-1 block">${e(value)}</span></div>`; },
     clubName(id) { if (id == null || id === 'ADE') return 'ADE ENSET'; const c = N.clubs.get(id); return c ? c.name : id; },
     roomName(id) { const r = N.rooms.get(id); return r ? r.name : ''; },
-    where(r) { return r.roomId ? kit.roomName(r.roomId) : (r.roomWishId ? kit.roomName(r.roomWishId) : (r.place || '—')); },
+    where(r) { return r.roomId ? kit.roomName(r.roomId) : (r.roomWishId ? kit.roomName(r.roomWishId) : (r.place || '-')); },
     when(r) { return r.endDate && r.endDate > r.date ? `${N.dates.short(r.date)} → ${N.dates.short(r.endDate)} · ${r.start}–${r.end} / jour` : `${N.dates.short(r.date)} · ${r.start}–${r.end}`; },
-    stLabel(code) { const m = N.STATUS[code]; return m ? (m.short || m.label) : (code || '—'); },
+    stLabel(code) { const m = N.STATUS[code]; return m ? (m.short || m.label) : (code || '-'); },
     timeline(r) {
       const ic = { done: 'check_circle', current: 'pending', todo: 'radio_button_unchecked', revision: 'edit_note', refused: 'cancel' };
       return `<ol class="flex flex-col gap-2">${N.workflow.timeline(r).map((s) => `<li class="flex items-center gap-2.5 font-body text-body-md ${s.state === 'todo' ? 'text-light-on-surface-variant' : 'text-light-on-surface'}"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${ic[s.state] || ic.todo}</span><span class="font-label text-label-md">${e(s.label)}</span>${s.by ? `<span class="text-light-on-surface-variant">· ${e(s.by)}${s.at ? ' · ' + e(N.dates.ts(s.at)) : ''}</span>` : ''}${s.state === 'current' ? '<span class="font-label text-label-sm">(en cours)</span>' : ''}</li>`).join('')}</ol>`;
@@ -64,7 +64,7 @@
       ${r.speakers ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-1.5">Intervenants</h3><p class="font-body text-body-md text-light-on-surface-variant max-w-prose">${e(r.speakers)}</p></div>` : ''}
       ${r.note ? `<p class="p-3 border-2 border-light-outline bg-light-tertiary-container text-light-on-tertiary-container rounded font-body text-body-md"><strong>Dernier motif :</strong> ${e(r.note)}</p>` : ''}
       ${extra || ''}
-      ${(r.resources || []).length ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Ressources demandées</h3>${kit.table(['Ressource', 'Type', 'Demandé', 'ADE', 'Vice-Direction'], r.resources.map((x) => [`<strong>${e(x.name)}</strong>`, x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel', `× ${x.qty}`, x.approved == null ? '—' : (x.approved ? `✓ × ${x.qtyApproved || x.qty}` : 'Non retenu'), x.adminApproved == null ? 'En attente' : (x.adminApproved ? '✓ Accordé' : 'Non accordé')]), '', { page: 0 })}</div>` : ''}
+      ${(r.resources || []).length ? `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Ressources demandées</h3>${kit.table(['Ressource', 'Type', 'Demandé', 'ADE', 'Vice-Direction'], r.resources.map((x) => [`<strong>${e(x.name)}</strong>`, x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel', `× ${x.qty}`, x.approved == null ? '-' : (x.approved ? `✓ × ${x.qtyApproved || x.qty}` : 'Non retenu'), x.adminApproved == null ? 'En attente' : (x.adminApproved ? '✓ Accordé' : 'Non accordé')]), '', { page: 0 })}</div>` : ''}
       ${kit.docsBlock(r)}${kit.prizesBlock(r)}
       <div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Circuit de validation</h3>${kit.timeline(r)}</div>
       <details><summary class="font-label text-label-md cursor-pointer">Historique détaillé</summary><div class="mt-2">${kit.history(r)}${r.dbId ? `<p class="mt-2"><a href="./historique.html?id=${e(r.dbId)}" target="_blank" rel="noopener" class="font-label text-label-md underline" data-histo>Ouvrir la page d’historique complète</a></p>` : ''}</div></details>`;
@@ -72,7 +72,7 @@
     /** Documents (Document entity) of a request: versioned, downloadable. opts.remove shows a delete button. */
     docsRows(list, opts) {
       opts = opts || {};
-      return list.map((d) => [`<strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong>`, `<span class="font-mono text-label-md">v${d.version}</span>`, kit.fileChip(d.name, d.mime), `<span class="whitespace-nowrap">${e(N.dates.ts(d.at))}</span>`, e(d.byName || '—'), d.size ? e(`${Math.max(1, Math.round(d.size / 1024))} Ko`) : (d.generated ? 'PDF généré' : '—'), kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'sm', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'smd', 'delete') : ''}`)]);
+      return list.map((d) => [`<strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong>`, `<span class="font-mono text-label-md">v${d.version}</span>`, kit.fileChip(d.name, d.mime), `<span class="whitespace-nowrap">${e(N.dates.ts(d.at))}</span>`, e(d.byName || '-'), d.size ? e(`${Math.max(1, Math.round(d.size / 1024))} Ko`) : (d.generated ? 'PDF généré' : '-'), kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'sm', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'smd', 'delete') : ''}`)]);
     },
     /** compact document list: icon, "Type · vN", one meta line, actions on the right (no wide table) */
     docsList(list, opts, empty) {
@@ -80,7 +80,7 @@
       if (!list.length) return N.ui.emptyState(empty || 'Aucun document.');
       return `<ul class="n7-docs border-2 border-light-outline rounded-md bg-light-surface-container-lowest divide-y divide-light-outline-variant">${list.map((d) => {
         const size = d.size ? `${Math.max(1, Math.round(d.size / 1024))} Ko` : (d.generated ? 'PDF généré' : '');
-        const meta = [N.dates.ts(d.at), d.byName && d.byName !== '—' ? `par ${d.byName}` : '', size].filter(Boolean).join(' · ');
+        const meta = [N.dates.ts(d.at), d.byName && d.byName !== '-' ? `par ${d.byName}` : '', size].filter(Boolean).join(' · ');
         return `<li class="flex items-center gap-3 px-3 py-2.5 min-w-0">${kit.fileChip(d.name, d.mime)}<div class="min-w-0 flex-1"><p class="font-headline text-body-md text-light-on-surface truncate"><strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong> <span class="ml-1 px-1.5 py-0.5 border border-light-outline rounded-sm font-mono text-label-sm align-middle">v${e(d.version)}</span></p><p class="font-body text-label-md text-light-on-surface-variant truncate">${e(meta)}</p></div>${kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'ic', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'icd', 'delete') : ''}`)}</li>`;
       }).join('')}</ul>`;
     },
@@ -92,7 +92,7 @@
     prizesBlock(r) {
       const l = N.prizes.list({ requestId: r.id });
       if (!l.length) return '';
-      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Prix décernés</h3>${kit.table(['Rang', 'Prix', 'Lauréat', 'Montant'], l.map((p) => [p.rank ? String(p.rank) : '—', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '—'), p.amount ? e(N.money(p.amount)) : '—']))}</div>`;
+      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Prix décernés</h3>${kit.table(['Rang', 'Prix', 'Lauréat', 'Montant'], l.map((p) => [p.rank ? String(p.rank) : '-', `<strong>${e(p.title)}</strong>${p.description ? `<br><span class="text-light-on-surface-variant">${e(p.description)}</span>` : ''}`, e(p.winner || '-'), p.amount ? e(N.money(p.amount)) : '-']))}</div>`;
     },
     /** opens an uploaded document, or renders a generated one as a PDF on demand */
     async openDoc(id) {
@@ -121,9 +121,9 @@
       const r = N.requests.get(d.requestId);
       const club = N.clubs.get(r.clubId);
       const sigs = N.workflow.decisions(r.id).filter((x) => x.action === 'approved' || x.action === 'signed').map((x) => [kit.stLabel(x.from) + ' → ' + kit.stLabel(x.to), x.byName, N.dates.ts(x.at), x.note || '']);
-      const fields = [['Référence', r.id], ['Activité', r.title], ['Club', club ? club.name : ''], ['Type', r.type], ['Date', kit.when(r)], ['Lieu', kit.where(r)], ['Participants attendus', String(r.attendance)], ['Public cible', r.audience || '—'], ['Budget estimé', N.money(r.budget)], ['Subvention ADE', N.money(r.ade && r.ade.subvention)]];
+      const fields = [['Référence', r.id], ['Activité', r.title], ['Club', club ? club.name : ''], ['Type', r.type], ['Date', kit.when(r)], ['Lieu', kit.where(r)], ['Participants attendus', String(r.attendance)], ['Public cible', r.audience || '-'], ['Budget estimé', N.money(r.budget)], ['Subvention ADE', N.money(r.ade && r.ade.subvention)]];
       const sections = [{ heading: 'Activité', columns: ['Champ', 'Valeur'], rows: fields }, { heading: 'Visas', columns: ['Étape', 'Par', 'Date', 'Note'], rows: sigs }];
-      if (d.type === 'bilan' && r.bilan) sections.push({ heading: 'Bilan', columns: ['Champ', 'Valeur'], rows: [['Résumé', r.bilan.summary], ['Points forts', r.bilan.strengths || '—'], ['Difficultés', r.bilan.difficulties || '—'], ['Participants réels', String(r.bilan.participants)], ['Budget réel', N.money(r.bilan.budgetReal)]] });
+      if (d.type === 'bilan' && r.bilan) sections.push({ heading: 'Bilan', columns: ['Champ', 'Valeur'], rows: [['Résumé', r.bilan.summary], ['Points forts', r.bilan.strengths || '-'], ['Difficultés', r.bilan.difficulties || '-'], ['Participants réels', String(r.bilan.participants)], ['Budget réel', N.money(r.bilan.budgetReal)]] });
       N.export.pdf({ title: d.name.replace(/\.pdf$/, ''), ref: r.id, club: club ? { short: club.short, name: club.name, logo: club.logo } : null, subtitle: `${N.DOC_TYPES[d.type] || d.type} · version ${d.version}`, filename: `${d.type}-${r.id}-v${d.version}`, sections });
     },
     /** Compact selectable list item */
@@ -192,7 +192,7 @@
   function studentBlock(u) {
     const st = u.studentId ? N.students.get(u.studentId) : null;
     if (!st) return '';
-    return `<section class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Fiche étudiant</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">${kit.box('CNE', st.cne)}${kit.box('Filière', st.filiere || '—')}${kit.box('Niveau', st.niveau || '—')}${kit.box('Année universitaire', st.annee || '—')}</div><p class="font-body text-label-sm text-light-on-surface-variant">Ces informations sont gérées par le service Vie Estudiantine.</p></section>`;
+    return `<section class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Fiche étudiant</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">${kit.box('CNE', st.cne)}${kit.box('Filière', st.filiere || '-')}${kit.box('Niveau', st.niveau || '-')}${kit.box('Année universitaire', st.annee || '-')}</div><p class="font-body text-label-sm text-light-on-surface-variant">Ces informations sont gérées par le service Vie Estudiantine.</p></section>`;
   }
   /* Shared "parametres" view: profile, password, prefs (all roles) */
   function profileView(main, ctx) {
@@ -207,7 +207,7 @@
           <label class="flex flex-col gap-1 font-label text-label-md">Nom *<input name="lastName" required minlength="2" maxlength="80" value="${e(u.lastName || '')}" class="${cls.input}"></label>
           <label class="flex flex-col gap-1 font-label text-label-md">Email institutionnel<input value="${e(u.email)}" disabled class="${cls.input} opacity-70"></label>
           <label class="flex flex-col gap-1 font-label text-label-md">Téléphone<input name="phone" type="tel" maxlength="20" value="${e(u.phone || '')}" class="${cls.input}"></label>
-          <label class="flex flex-col gap-1 font-label text-label-md">Sexe<select name="sexe" class="${cls.input}"><option value="">—</option><option value="F" ${u.sexe === 'F' ? 'selected' : ''}>Féminin</option><option value="M" ${u.sexe === 'M' ? 'selected' : ''}>Masculin</option></select></label>
+          <label class="flex flex-col gap-1 font-label text-label-md">Sexe<select name="sexe" class="${cls.input}"><option value="">-</option><option value="F" ${u.sexe === 'F' ? 'selected' : ''}>Féminin</option><option value="M" ${u.sexe === 'M' ? 'selected' : ''}>Masculin</option></select></label>
           <label class="flex flex-col gap-1 font-label text-label-md">Date de naissance<input name="birthDate" type="date" max="${N.dates.todayISO()}" value="${e(u.birthDate || '')}" class="${cls.input}"></label>
           <label class="flex flex-col gap-1 font-label text-label-md">CIN<input name="cin" maxlength="10" value="${e(u.cin || '')}" class="${cls.input}"></label>
           <label class="flex flex-col gap-1 font-label text-label-md">Fonction<input value="${e(u.title)}" disabled class="${cls.input} opacity-70"></label>
@@ -285,7 +285,7 @@
     });
     inp.click();
   };
-  kit.reportImport = (title, summary, errors) => N.openDialog({ title, icon: errors.length ? 'warning' : 'task_alt', text: `${summary}${errors.length ? ` — ${errors.length} ligne(s) ignorée(s) : ${errors.slice(0, 8).map((x) => `ligne ${x.line}${x.cne ? ` (${x.cne})` : ''} : ${x.error || 'étudiant inconnu'}`).join(' · ')}${errors.length > 8 ? ' …' : ''}` : ''}`, submitLabel: 'Fermer', fields: [] });
+  kit.reportImport = (title, summary, errors) => N.openDialog({ title, icon: errors.length ? 'warning' : 'task_alt', text: `${summary}${errors.length ? ` - ${errors.length} ligne(s) ignorée(s) : ${errors.slice(0, 8).map((x) => `ligne ${x.line}${x.cne ? ` (${x.cne})` : ''} : ${x.error || 'étudiant inconnu'}`).join(' · ')}${errors.length > 8 ? ' …' : ''}` : ''}`, submitLabel: 'Fermer', fields: [] });
 
   /* ---------- Trombinoscopes PDF (en-tête ENSET · club · ADE) ---------- */
   const level = (m) => [m.filiere, m.niveau].filter(Boolean).join(' · ');

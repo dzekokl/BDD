@@ -744,7 +744,8 @@ INSERT INTO `Etape` (`id_etape`,`code_etape`,`ordre_etape`,`libelle_etape`,`role
 --   * le club N7GD (bureau : son président), son parrain,
 --   * les salles et le catalogue matériel/logistique de base (à adapter dans l'application),
 --   * la fiche de l'ADE et les étapes du circuit (déjà dans 01_structure.sql).
--- Mot de passe initial de tous les comptes : Demo@2026 — CHANGEMENT OBLIGATOIRE à la première connexion.
+-- Comptes de démonstration (audit, tests) : mot de passe Demo@2026, AUCUN changement imposé (doit_changer_mdp = 0).
+-- Pour imposer le changement : UPDATE Personne SET doit_changer_mdp = 1;
 -- ============================================================================
 USE `n7sl`;
 SET NAMES utf8mb4;
@@ -782,12 +783,12 @@ SET @pwd = '$2y$12$4NgF3P6pwafkAy3haRgG6OKR.ScLgE.i4yY12O6C/EvAk3jhwPlnO';
 SET @annee = '2026-2027';
 
 INSERT INTO `Personne` (`id_personne`,`nom`,`prenom`,`sexe`,`date_naissance`,`cin`,`email`,`telephone`,`mot_de_passe_hash`,`actif`,`doit_changer_mdp`) VALUES
-(1,'N7GD','Président','M','2003-01-01','PR000001','president.n7gd@enset-media.ac.ma','0600000001',@pwd,1,1),
-(3,'Parrain','N7GD','M','1980-01-01','PR000003','parrain.n7gd@enset-media.ac.ma','0600000003',@pwd,1,1),
-(6,'ADE','Bureau','M','1999-01-01','PR000006','ade@enset-media.ac.ma','0600000006',@pwd,1,1),
-(7,'Vie Estudiantine','Responsable','F','1975-01-01','PR000007','rve@enset-media.ac.ma','0600000007',@pwd,1,1),
-(8,'Vice-Direction','Administration','F','1975-01-01','PR000008','admin@enset-media.ac.ma','0600000008',@pwd,1,1),
-(9,'Général','Secrétariat','F','1975-01-01','PR000009','sg@enset-media.ac.ma','0600000009',@pwd,1,1);
+(1,'N7GD','Président','M','2003-01-01','PR000001','president.n7gd@enset-media.ac.ma','0600000001',@pwd,1,0),
+(3,'Parrain','N7GD','M','1980-01-01','PR000003','parrain.n7gd@enset-media.ac.ma','0600000003',@pwd,1,0),
+(6,'ADE','Bureau','M','1999-01-01','PR000006','ade@enset-media.ac.ma','0600000006',@pwd,1,0),
+(7,'Vie Estudiantine','Responsable','F','1975-01-01','PR000007','rve@enset-media.ac.ma','0600000007',@pwd,1,0),
+(8,'Vice-Direction','Administration','F','1975-01-01','PR000008','admin@enset-media.ac.ma','0600000008',@pwd,1,0),
+(9,'Général','Secrétariat','F','1975-01-01','PR000009','sg@enset-media.ac.ma','0600000009',@pwd,1,0);
 
 INSERT INTO `Etudiant` (`id_etudiant`,`id_personne`,`cne`,`filiere`,`niveau`,`annee_universitaire`) VALUES
 (1,1,'N7GD000001','II-BDCC','2A',@annee);

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 // Mots de passe : changement (connecté), demande de lien et réinitialisation (non connecté).
-//  POST {action: changer, actuel, nouveau}        — session + jeton CSRF ; lève l'obligation de changement temporaire
-//  POST {action: demander, email}                 — répond toujours pareil (pas d'énumération de comptes)
-//  POST {action: confirmer, token, nouveau}       — le jeton (30 min, usage unique) fait office d'authentification
+//  POST {action: changer, actuel, nouveau}        - session + jeton CSRF ; lève l'obligation de changement temporaire
+//  POST {action: demander, email}                 - répond toujours pareil (pas d'énumération de comptes)
+//  POST {action: confirmer, token, nouveau}       - le jeton (30 min, usage unique) fait office d'authentification
 require_once __DIR__ . '/../src/auth.php';
 require_once __DIR__ . '/../src/json.php';
 

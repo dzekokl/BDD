@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-// POST JSON : {action: creer|modifier|reinitialiser|supprimer|profil, ...}   — comptes de connexion (RVE).
+// POST JSON : {action: creer|modifier|reinitialiser|supprimer|profil, ...}   - comptes de connexion (RVE).
 //  type : PARRAIN | ADE | ADMINISTRATION | SG | RVE | CLUB
 //  creer     : nom, prenom, email, telephone, type, [PARRAIN: grade, departement, bureau, id_club]
-//              [personnel: fonction, service, bureau, telephone_interne] [CLUB: id_etudiant, id_club — étudiant déjà président / vice-président]
+//              [personnel: fonction, service, bureau, telephone_interne] [CLUB: id_etudiant, id_club - étudiant déjà président / vice-président]
 //  modifier  : id_personne + mêmes champs + actif (suspension)     reinitialiser / supprimer : id_personne
-//  profil    : (tout utilisateur) telephone — met à jour son propre numéro
+//  profil    : (tout utilisateur) telephone - met à jour son propre numéro
 require __DIR__ . '/../src/personnes.php';
 $u = require_login();
 $d = corps_poste();

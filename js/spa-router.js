@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL-SPA — Single-File Portal Hash Router (Static Shell + Dynamic <main>)
+   N7SL-SPA - Single-File Portal Hash Router (Static Shell + Dynamic <main>)
    ========================================================================== */
 (function () {
   'use strict';
@@ -48,7 +48,7 @@
     // Adresse inconnue (lien périmé, faute de frappe, page d'un autre rôle) : message clair au lieu d'ouvrir une autre page en silence.
     if (viewId && !document.querySelector(`template[data-view="${CSS.escape(viewId)}"]`)) {
       const home = document.body.dataset.defaultView || '';
-      document.title = 'Page introuvable — N7SL ENSET';
+      document.title = 'Page introuvable - N7SL ENSET';
       mainEl.innerHTML = `<div class="max-w-xl mx-auto mt-10 p-8 border-2 border-light-outline rounded-md bg-light-surface-container-lowest shadow-brutal flex flex-col gap-3" role="alert"><span class="font-label text-label-sm uppercase">Erreur 404</span><h1 class="font-display text-headline-lg">Page introuvable</h1><p class="font-body text-body-md text-light-on-surface-variant">Cette page n’existe pas ou n’est pas accessible avec votre rôle. Le lien est peut-être périmé.</p><div><a href="#${home}" class="inline-flex items-center gap-2 px-4 py-2 border-2 border-light-outline rounded font-label text-label-md bg-light-primary text-light-on-primary">Retour à mon espace</a></div></div>`;
       updateNavHighlight(home);
       return;

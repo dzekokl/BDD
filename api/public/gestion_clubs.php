@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // POST JSON : {action: creer|modifier|supprimer, id_club?, nom_club, sigle, domaine, description, email, statut?,
-//              id_parrain_personne?, president_id_etudiant?}   — réservé au RVE.
+//              id_parrain_personne?, president_id_etudiant?}   - réservé au RVE.
 // À la création, le président (étudiant du registre) reçoit un compte actif avec mot de passe provisoire (renvoyé une seule fois).
 require __DIR__ . '/../src/salles_lib.php';
 $u = require_login();

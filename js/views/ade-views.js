@@ -15,7 +15,7 @@
     w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Fiche Activité #${e(r.id)}</title>
       <style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{color:#0f3d75;border-bottom:2px solid #0f3d75;padding-bottom:8px}.meta{background:#f3f4f6;padding:14px;border-radius:6px;margin:16px 0}.sign{margin-top:40px;display:flex;justify-content:space-between}.box{border:1px dashed #666;padding:18px;width:45%;min-height:80px}@media print{.no-print{display:none}}</style></head>
       <body><div class="no-print" style="text-align:right;margin-bottom:16px"><button onclick="window.print()" style="padding:8px 16px;background:#0f3d75;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold">Imprimer &amp; Cacheter (ADE)</button></div>
-      <h1>ENSET — Fiche d'Activité #${e(r.id)}</h1>
+      <h1>ENSET - Fiche d'Activité #${e(r.id)}</h1>
       <div class="meta"><p><strong>Titre :</strong> ${e(r.title)}</p><p><strong>Club :</strong> ${e(K.clubName(r.clubId))}</p><p><strong>Date &amp; Horaire :</strong> ${e(K.when(r))}</p><p><strong>Lieu / Salle :</strong> ${e(K.where(r))}</p><p><strong>Subvention ADE :</strong> ${e(N.money((r.ade && r.ade.subvention) || 0))}</p></div>
       <p><strong>Description :</strong> ${e(r.description || '')}</p>
       <div class="sign"><div class="box"><strong>Cachet &amp; Signature ADE</strong><br><small>À cacheter manuellement</small></div><div class="box"><strong>Visa final RVE</strong></div></div></body></html>`);
@@ -41,7 +41,7 @@
       ${K.detail(cur, asked(cur) && asked(cur).note ? `<p class="p-3 border-2 border-light-outline bg-light-surface-container-low rounded font-body text-body-md"><strong>Avis de la marraine / du parrain :</strong> ${e(asked(cur).note)}</p>` : '')}
       <div class="pt-4 border-t-2 border-light-outline-variant grid grid-cols-1 md:grid-cols-2 gap-4">
         <label class="flex flex-col gap-1 font-label text-label-md">Subvention ADE accordée (MAD)<input id="sub" type="number" min="0" step="50" value="${Math.min(cur.budget, env.remaining)}" class="${cls.input}"><span class="font-body text-label-sm text-light-on-surface-variant" data-sub-hint>Budget demandé : ${e(N.money(cur.budget))} · enveloppe restante : ${e(N.money(env.remaining))}</span></label>
-        <div class="md:col-span-2 flex flex-col gap-2" data-needs><span class="font-label text-label-md">Ressources demandées par le club — cochez celles que l'ADE retient</span>${needsBlock(cur)}</div>
+        <div class="md:col-span-2 flex flex-col gap-2" data-needs><span class="font-label text-label-md">Ressources demandées par le club - cochez celles que l'ADE retient</span>${needsBlock(cur)}</div>
         <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Observation (obligatoire pour un refus)<textarea id="note" rows="2" maxlength="600" class="${cls.input}"></textarea></label>
         <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3">${K.btn('Refuser', 'data-act="refuse"', 'd', 'block')}${K.btn('Confirmer et transmettre à la Vice-Direction', 'data-act="approve"', 'p', 'check_circle')}</div></div></article>`
       : `<div class="lg:col-span-7">${N.ui.emptyState('Sélectionnez un dossier pour voir son détail.')}</div>`;
@@ -86,7 +86,7 @@
     const TYPES = ['Conférence', 'Atelier', 'Compétition', 'Soirée', 'Journée d\'intégration', 'Sortie', 'Autre'];
     const root = K.mount(main, K.page('Événements ADE', 'Activités organisées par le Bureau ADE · elles partent directement à la Vice-Direction (matériel et salles), puis à la Responsable de la Vie Estudiantine (puis au SG si la logistique est requise)',
       K.btn('Nouvel événement ADE', 'data-act="new"', 'p', 'add_circle'),
-      K.table(['Date', 'Événement', 'Salle', 'Ressources', 'Statut', ''], mine.map((r) => [`<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span><br><span class="text-label-sm text-light-on-surface-variant">${e(r.start + '–' + r.end)}</span>`, `<strong>${e(r.title)}</strong><br><span class="font-mono text-label-sm">#${e(r.id)}</span>`, e(K.where(r)), (r.resources || []).length ? `${r.resources.length} élément(s)${r.logistics && r.logistics.needed ? ' · logistique' : ''}` : (r.logistics && r.logistics.needed ? 'Logistique' : '—'), N.ui.statusBadge(r.status, true), K.actions(K.btn('Détails', `data-act="detail" data-id="${e(r.id)}"`, 'sm', 'visibility'))]), 'Aucun événement ADE pour le moment.')));
+      K.table(['Date', 'Événement', 'Salle', 'Ressources', 'Statut', ''], mine.map((r) => [`<span class="whitespace-nowrap">${e(N.dates.short(r.date))}</span><br><span class="text-label-sm text-light-on-surface-variant">${e(r.start + '–' + r.end)}</span>`, `<strong>${e(r.title)}</strong><br><span class="font-mono text-label-sm">#${e(r.id)}</span>`, e(K.where(r)), (r.resources || []).length ? `${r.resources.length} élément(s)${r.logistics && r.logistics.needed ? ' · logistique' : ''}` : (r.logistics && r.logistics.needed ? 'Logistique' : '-'), N.ui.statusBadge(r.status, true), K.actions(K.btn('Détails', `data-act="detail" data-id="${e(r.id)}"`, 'sm', 'visibility'))]), 'Aucun événement ADE pour le moment.')));
     K.on(root, {
       detail: (b) => ctx.go('activite-detail', { ref: b.dataset.id }),
       new: () => {
@@ -109,7 +109,7 @@
           ],
           async onSubmit(v) {
             const logi = picker.logistics(), free = (v.logiDetail || '').trim();
-            const data = { title: v.title, type: v.type, attendance: v.attendance, date: v.date, endDate: v.date, start: v.start, end: v.end, budget: Number(v.budget) || 0, roomWishId: v.roomWishId || null, place: '', description: v.description, objectives: '', audience: '', speakers: '', clubIds: [], resources: picker.get().map((x) => ({ id: x.id, qty: x.qty })), logistics: { needed: logi.length > 0 || !!free, detail: [free, logi.map((x) => `${x.qty} × ${x.name}`).join(', ')].filter(Boolean).join(' — ') } };
+            const data = { title: v.title, type: v.type, attendance: v.attendance, date: v.date, endDate: v.date, start: v.start, end: v.end, budget: Number(v.budget) || 0, roomWishId: v.roomWishId || null, place: '', description: v.description, objectives: '', audience: '', speakers: '', clubIds: [], resources: picker.get().map((x) => ({ id: x.id, qty: x.qty })), logistics: { needed: logi.length > 0 || !!free, detail: [free, logi.map((x) => `${x.qty} × ${x.name}`).join(', ')].filter(Boolean).join(' - ') } };
             const r = await N.requests.create(null, data, user);
             if (!r.ok) return { error: r.error || (r.errors && Object.values(r.errors).filter(Boolean).join(' ')) || 'Création impossible.' };
             N.toast('Événement transmis à la Vice-Direction.', 'success');
@@ -158,7 +158,7 @@
       return { c, n: rs.length, total, granted: granted.filter((r) => r.ade && r.ade.subvention).length };
     }).sort((a, b) => b.total - a.total);
     const root = K.mount(main, K.page('Clubs & subventions', 'Suivi des subventions accordées par club', K.btn('Exporter CSV', 'data-act="csv"', 's', 'download'),
-      envelopeBar(env) + `<section><h2 class="font-headline text-headline-sm mb-2">Enveloppes par semestre</h2>${K.table(['Année', 'Semestre', 'Période', 'Enveloppe', 'Engagé', 'Restant'], N.budget.list().map((b) => { const u2 = N.budget.usage(b.id); return [e(b.year), e(b.semester || '—'), `${e(N.dates.short(b.from))} → ${e(N.dates.short(b.to))}`, e(N.money(b.amount)), e(N.money(u2.used)), e(N.money(u2.remaining))]; }), '')}</section>` + K.table(['Club', 'Catégorie', 'Dossiers', 'Dossiers subventionnés', 'Subvention totale', 'Part de l\'enveloppe'], rows.map((x) => [`<strong>${e(x.c.name)}</strong>`, e(x.c.category), String(x.n), String(x.granted), e(N.money(x.total)), `${Math.round((x.total / env.total) * 100)} %`]), 'Aucun club.')));
+      envelopeBar(env) + `<section><h2 class="font-headline text-headline-sm mb-2">Enveloppes par semestre</h2>${K.table(['Année', 'Semestre', 'Période', 'Enveloppe', 'Engagé', 'Restant'], N.budget.list().map((b) => { const u2 = N.budget.usage(b.id); return [e(b.year), e(b.semester || '-'), `${e(N.dates.short(b.from))} → ${e(N.dates.short(b.to))}`, e(N.money(b.amount)), e(N.money(u2.used)), e(N.money(u2.remaining))]; }), '')}</section>` + K.table(['Club', 'Catégorie', 'Dossiers', 'Dossiers subventionnés', 'Subvention totale', 'Part de l\'enveloppe'], rows.map((x) => [`<strong>${e(x.c.name)}</strong>`, e(x.c.category), String(x.n), String(x.granted), e(N.money(x.total)), `${Math.round((x.total / env.total) * 100)} %`]), 'Aucun club.')));
     K.on(root, { csv: () => N.export.csv('subventions-clubs', [['Club', 'Catégorie', 'Dossiers', 'Dossiers subventionnés', 'Subvention totale (MAD)']].concat(rows.map((x) => [x.c.name, x.c.category, x.n, x.granted, x.total]))) });
   });
 
@@ -170,7 +170,7 @@
     const sec = document.createElement('section');
     sec.className = `${cls.card} flex flex-col gap-4`;
     sec.innerHTML = `<h2 class="font-headline text-headline-sm">Profil de l’ADE</h2>
-      ${mine ? `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${K.box('Votre poste', mine.poste)}${K.box('Mandat', mine.year || '—')}${K.box('Depuis le', N.dates.short(mine.start))}${K.box('CNE', mine.cne || '—')}</div>` : ''}
+      ${mine ? `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${K.box('Votre poste', mine.poste)}${K.box('Mandat', mine.year || '-')}${K.box('Depuis le', N.dates.short(mine.start))}${K.box('CNE', mine.cne || '-')}</div>` : ''}
       <div class="flex flex-wrap items-center gap-4"><div data-logo class="w-20 h-20 border-2 border-light-outline rounded-md bg-light-surface-container flex items-center justify-center font-headline text-headline-md overflow-hidden">${e(p.short || 'ADE')}</div><div class="flex flex-wrap gap-2">${K.btn('Changer le logo', 'data-act="logo"', 'sm', 'add_photo_alternate')}${p.logo ? K.btn('Retirer', 'data-act="logo-rm"', 'sm', 'delete') : ''}</div></div>
       <form data-f="ade" class="grid grid-cols-1 md:grid-cols-2 gap-4" novalidate>
         <label class="flex flex-col gap-1 font-label text-label-md">Nom de l’association<input name="name" required minlength="3" maxlength="100" value="${e(p.name)}" class="${cls.input}"></label>
@@ -180,7 +180,7 @@
         <label class="md:col-span-2 flex flex-col gap-1 font-label text-label-md">Description<textarea name="description" rows="3" maxlength="600" class="${cls.input}">${e(p.description || '')}</textarea></label>
         <div class="md:col-span-2 flex justify-end"><button type="submit" class="${cls.p}">Enregistrer l’ADE</button></div></form>
       <h3 class="font-label text-label-md uppercase">Bureau de l’ADE (mandat en cours)</h3>
-      ${K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Mandat'], N.ade.list().map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '—'), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`)]), '')}`;
+      ${K.table(['Nom', 'CNE', 'Poste', 'Filière · niveau', 'Mandat'], N.ade.list().map((m) => [`<strong>${e(m.name)}</strong>`, e(m.cne), e(m.poste), e([m.filiere, m.niveau].filter(Boolean).join(' · ') || '-'), e(`${m.year || ''} · depuis ${N.dates.short(m.start)}`)]), '')}`;
     root.insertBefore(sec, root.children[2] || null);
     if (p.logo) N.files.url(p.logo).then((url) => { if (url) sec.querySelector('[data-logo]').innerHTML = `<img alt="Logo de l’ADE" src="${e(url)}" class="w-full h-full object-cover">`; });
     K.on(sec, {
