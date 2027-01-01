@@ -29,14 +29,14 @@ Si plusieurs clubs collaborent (2 à 6), chaque club invité accepte l'invitatio
 ### Technique
 
 - **Front** : application monopage en JavaScript natif (pas de framework, pas de build obligatoire), Tailwind CSS précompilé (`css/tailwind.css` est versionné), affichage adaptatif (barre de navigation mobile, tableaux en fiches).
-- **Back** : PHP 8.2+, PDO, MariaDB / MySQL 8 (utilisateur SQL à droits limités), sessions + jeton CSRF, verrouillage de connexion, journal d'audit.
+- **Back** : PHP 8.0+ (8.2 recommandé), PDO, MariaDB / MySQL 8 (utilisateur SQL à droits limités), sessions + jeton CSRF, verrouillage de connexion, journal d'audit.
 - **Documents** : gabarit A4 (demande, autorisation, affiche, bilan) généré par le serveur ; PDF, Excel et CSV des rapports générés dans le navigateur.
 
 ## Lancer l'application en local
 
 ### Prérequis
 
-- **PHP 8.2 ou plus** avec les extensions `pdo_mysql`, `mbstring` (déjà incluses dans XAMPP).
+- **PHP 8.0 ou plus** (8.2 recommandé) avec les extensions `pdo_mysql`, `mbstring` (déjà incluses dans XAMPP).
 - **MySQL 8 ou MariaDB 10.5+** démarré (sous Windows : XAMPP → bouton *Start* de MySQL).
 - Node.js n'est **pas** nécessaire (seulement pour recompiler le CSS : `npm install && npm run build:css`).
 

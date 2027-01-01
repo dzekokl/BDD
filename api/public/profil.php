@@ -31,7 +31,7 @@ function peut_voir_photo(PDO $pdo, array $u, int $idCible): bool {
     return (bool)$st->fetchColumn();
 }
 
-function envoyer_image(?string $fichier): never {
+function envoyer_image(?string $fichier) {
     $dir = realpath(m6_photos_dir());
     $path = $fichier && $dir ? realpath($dir . '/' . basename($fichier)) : false;
     if (!$path || !str_starts_with($path, $dir) || !is_file($path)) { http_response_code(404); header('Content-Type: application/json'); echo '{"ok":false,"error":"Image introuvable."}'; exit; }
