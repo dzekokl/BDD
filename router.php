@@ -22,7 +22,7 @@ function page_erreur(int $code)
         echo json_encode(['ok' => false, 'error' => $m[$code] ?? 'Erreur.', 'code' => $code], JSON_UNESCAPED_UNICODE);
     } else {
         header('Content-Type: text/html; charset=utf-8');
-        readfile(__DIR__ . '/erreur.html');
+        echo preg_replace('/<head>/i', '<head><meta name="n7-code" content="' . $code . '">', (string)file_get_contents(__DIR__ . '/erreur.html'), 1);
     }
     exit;
 }

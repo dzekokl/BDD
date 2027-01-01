@@ -912,7 +912,7 @@
       return clone(l).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     },
     conflicts(roomId, date, start, end, excludeRequestId, excludeBookingId) {
-      return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
+      return clone(load().bookings.filter((b) => b.roomId === roomId && b.date === date && (excludeRequestId == null || b.requestId !== excludeRequestId)).filter((b) => b.id !== excludeBookingId && overlap(start, end, b.start, b.end)));
     },
     /** Situation d'une salle sur un créneau : réservations confirmées, demandes en cours de validation et blocages qui se chevauchent. */
     situation(roomId, date, start, end, excludeRequestId) {
@@ -925,7 +925,7 @@
       const toHm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
       const OPEN = 7 * 60, CLOSE = 22 * 60, dur = toMin(end) - toMin(start);
       if (!(dur > 0)) return [];
-      const busy = load().bookings.filter((b) => b.roomId === roomId && b.date === date && b.requestId !== excludeRequestId).map((b) => [toMin(b.start), toMin(b.end)]).sort((a, b) => a[0] - b[0]);
+      const busy = load().bookings.filter((b) => b.roomId === roomId && b.date === date && (excludeRequestId == null || b.requestId !== excludeRequestId)).map((b) => [toMin(b.start), toMin(b.end)]).sort((a, b) => a[0] - b[0]);
       const gaps = []; let cur = OPEN;
       busy.forEach((iv) => { if (iv[0] > cur) gaps.push([cur, iv[0]]); cur = Math.max(cur, iv[1]); });
       if (cur < CLOSE) gaps.push([cur, CLOSE]);
