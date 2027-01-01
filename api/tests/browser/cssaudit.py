@@ -1,6 +1,6 @@
 import re,glob,sys
 from playwright.sync_api import sync_playwright
-import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8080')
 css=''.join(open(f).read() for f in glob.glob('css/*.css') if not f.endswith('tailwind.src.css'))
 def known(tok):
     esc=re.sub(r'([^a-zA-Z0-9_-])',lambda m:'\\'+m.group(1),tok)

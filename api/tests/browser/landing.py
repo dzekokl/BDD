@@ -1,7 +1,7 @@
 """Page d'accueil : présentation de la plateforme, agenda, connexion ; aucune page « Portails » ni bouton Portails dans les espaces."""
 from playwright.sync_api import sync_playwright
 import os
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 with sync_playwright() as p:
     br = p.chromium.launch(); c = br.new_context(viewport={'width': 1280, 'height': 900}); pg = c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))

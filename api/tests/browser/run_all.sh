@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lance tous les scénarios navigateur contre un serveur déjà démarré (N7_BASE, défaut http://127.0.0.1:8319).
+# Lance tous les scénarios navigateur contre un serveur déjà démarré (N7_BASE, défaut http://127.0.0.1:8080).
 # Chaque scénario suppose une base fraîchement importée : on la réimporte entre chaque (variable RESET_CMD).
 cd "$(dirname "$0")/../../.." || exit 1   # racine du dépôt (les scénarios lisent storage/ en relatif)
 fail=0

@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,json,urllib.request
-import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8080')
 def sql(q): return subprocess.run(['mysql','-uroot','-N','n7sl','-e',q],capture_output=True,text=True).stdout.strip()
 d=json.load(urllib.request.urlopen(B+'/api/public/calendrier_public.php'))
 print('api', [(a['reference'],a['titre'],a['clubs'],a['lieu']) for a in d['activites']])

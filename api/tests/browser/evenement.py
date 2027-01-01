@@ -1,7 +1,7 @@
 """Fiche publique d'un événement (prix, bilan), liens depuis l'agenda public, agenda global dans les espaces club et parrain."""
 from playwright.sync_api import sync_playwright
 import os, json, urllib.request, urllib.error
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 def api(path):
     try: return json.load(urllib.request.urlopen(B + path))
     except urllib.error.HTTPError as e: return {'ok': False, 'status': e.code, **json.load(e)}

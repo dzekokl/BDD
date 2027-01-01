@@ -74,10 +74,20 @@
       opts = opts || {};
       return list.map((d) => [`<strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong>`, `<span class="font-mono text-label-md">v${d.version}</span>`, kit.fileChip(d.name, d.mime), `<span class="whitespace-nowrap">${e(N.dates.ts(d.at))}</span>`, e(d.byName || '—'), d.size ? e(`${Math.max(1, Math.round(d.size / 1024))} Ko`) : (d.generated ? 'PDF généré' : '—'), kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'sm', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'smd', 'delete') : ''}`)]);
     },
+    /** compact document list: icon, "Type · vN", one meta line, actions on the right (no wide table) */
+    docsList(list, opts, empty) {
+      opts = opts || {};
+      if (!list.length) return N.ui.emptyState(empty || 'Aucun document.');
+      return `<ul class="n7-docs border-2 border-light-outline rounded-md bg-light-surface-container-lowest divide-y divide-light-outline-variant">${list.map((d) => {
+        const size = d.size ? `${Math.max(1, Math.round(d.size / 1024))} Ko` : (d.generated ? 'PDF généré' : '');
+        const meta = [N.dates.ts(d.at), d.byName && d.byName !== '—' ? `par ${d.byName}` : '', size].filter(Boolean).join(' · ');
+        return `<li class="flex items-center gap-3 px-3 py-2.5 min-w-0">${kit.fileChip(d.name, d.mime)}<div class="min-w-0 flex-1"><p class="font-headline text-body-md text-light-on-surface truncate"><strong>${e(N.DOC_TYPES[d.type] || d.type)}</strong> <span class="ml-1 px-1.5 py-0.5 border border-light-outline rounded-sm font-mono text-label-sm align-middle">v${e(d.version)}</span></p><p class="font-body text-label-md text-light-on-surface-variant truncate">${e(meta)}</p></div>${kit.actions(`${kit.btn('Ouvrir', `data-doc="${e(d.id)}"`, 'ic', 'download')}${opts.remove ? kit.btn('Supprimer', `data-doc-rm="${e(d.id)}"`, 'icd', 'delete') : ''}`)}</li>`;
+      }).join('')}</ul>`;
+    },
     docsBlock(r) {
       const l = N.documents.list({ requestId: r.id });
       if (!l.length) return '';
-      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Documents</h3>${kit.table(['Type', 'Version', 'Fichier', 'Date', 'Par', 'Taille', ''], kit.docsRows(l), '', { page: 0 })}</div>`;
+      return `<div><h3 class="font-label text-label-md text-light-on-surface uppercase mb-2">Documents</h3>${kit.docsList(l)}</div>`;
     },
     prizesBlock(r) {
       const l = N.prizes.list({ requestId: r.id });
@@ -88,7 +98,21 @@
     async openDoc(id) {
       const d = N.documents.list().find((x) => x.id === id);
       if (!d) return;
-      if (d.serverUrl) { const a = document.createElement('a'); a.href = d.serverUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
+      if (d.serverUrl) {
+        // on récupère le fichier nous-mêmes : en cas d'erreur, message dans la page (jamais de réponse JSON brute dans un onglet)
+        let resp;
+        try { resp = await fetch(d.serverUrl, { credentials: 'same-origin' }); } catch { N.toast('Serveur injoignable. Vérifiez votre connexion et réessayez.', 'error'); return; }
+        if (!resp.ok) {
+          let msg = resp.status === 404 ? 'Ce fichier est introuvable sur le serveur. Demandez au club de le déposer à nouveau.' : resp.status === 403 ? 'Vous n’avez pas accès à ce document.' : resp.status === 401 ? 'Votre session a expiré. Reconnectez-vous.' : 'Impossible d’ouvrir ce document pour le moment.';
+          try { const j = await resp.json(); if (j && j.error) msg = j.error; } catch { /* réponse non JSON : message par défaut */ }
+          N.toast(msg, 'error'); return;
+        }
+        const blob = await resp.blob(); const url = URL.createObjectURL(blob); const cd = resp.headers.get('Content-Disposition') || '';
+        if (/^attachment/i.test(cd)) { const m = /filename="?([^";]+)"?/i.exec(cd); const a = document.createElement('a'); a.href = url; a.download = (m && m[1]) || d.name || 'document'; document.body.appendChild(a); a.click(); a.remove(); }
+        else window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return;
+      }
       if (d.fileId) {
         const url = await N.files.url(d.fileId);
         if (!url) { N.toast('Fichier introuvable dans ce navigateur.', 'error'); return; }

@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import subprocess,os,json
 from PIL import Image
-B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
+B=os.environ.get('N7_BASE','http://127.0.0.1:8080')
 def sql(q): return subprocess.run(['mysql','-uroot','-N','n7sl','-e',q],capture_output=True,text=True).stdout.strip()
 Image.new('RGB',(300,300),(200,30,30)).save('/tmp/logo_test.png')
 def ck(l,c):

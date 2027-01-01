@@ -7,13 +7,13 @@ violer une règle d'intégrité directement en SQL (le trigger refuse).
 
 À chaque étape, un bandeau explique ce qui se passe et un panneau montre la base de données en direct.
 
-Prérequis : serveur lancé (php -S 127.0.0.1:8319 router.php), base chargée avec
+Prérequis : serveur lancé (php -S 127.0.0.1:8080 router.php), base chargée avec
 api/sql/schema.sql puis api/sql/04_clubs_enset.sql, et `pip install playwright && playwright install chromium`.
 
   python3 api/tests/demo/demo.py                 # fenêtre visible, rythme de présentation
   python3 api/tests/demo/demo.py --record demo/  # enregistre aussi une vidéo (copie de secours)
   python3 api/tests/demo/demo.py --fast          # sans pauses : vérification rapide du scénario
-Variables : N7_BASE (défaut http://127.0.0.1:8319), N7_SQL (défaut « mysql -uroot -N n7sl »).
+Variables : N7_BASE (défaut http://127.0.0.1:8080), N7_SQL (défaut « mysql -uroot -N n7sl »).
 """
 import argparse, datetime, os, re, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,7 @@ ap.add_argument('--record', metavar='DIR', help='enregistre une vidéo dans DIR'
 ap.add_argument('--headless', action='store_true')
 ap.add_argument('--no-sql', action='store_true', help='n\'affiche pas le panneau base de données')
 A = ap.parse_args()
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 SQLCMD = os.environ.get('N7_SQL', 'mysql -uroot n7sl')
 PWD = 'Demo@2026'
 TITLE = 'Flutter Day ENSET'

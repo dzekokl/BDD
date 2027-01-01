@@ -18,7 +18,7 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      N7_BASE: http://127.0.0.1:8319
+      N7_BASE: http://127.0.0.1:8080
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +48,7 @@ jobs:
 
       - name: Serveur de développement (requis par test_auth et les scénarios)
         run: |
-          (nohup php -S 127.0.0.1:8319 router.php > /tmp/php.log 2>&1 &)
+          (nohup php -S 127.0.0.1:8080 router.php > /tmp/php.log 2>&1 &)
           sleep 2
 
       - name: Tests PHP

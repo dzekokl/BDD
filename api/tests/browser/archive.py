@@ -1,7 +1,7 @@
 """Archives & rapports de la Responsable VE : vue d'ensemble, filtres (dans l'adresse), statistiques, exports CSV/PDF."""
 from playwright.sync_api import sync_playwright
 import os
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 with sync_playwright() as p:
     br = p.chromium.launch()
     c = br.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True); page = c.new_page(); errs = []
