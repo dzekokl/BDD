@@ -70,7 +70,7 @@
   N.views.register('mes-clubs', (main, ctx) => {
     const mine = N.clubs.forParrain(ctx.user.id).slice(0, 1);
     const card = (c) => {
-      const rs = N.requests.list({ clubId: c.id });
+      const rs = N.requests.list({ clubId: c.id }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || String(b.date).localeCompare(String(a.date)));
       const act = rs.filter((r) => N.ACTIVE_STATUSES.includes(r.status));
       return `<article class="${cls.card} flex flex-col gap-4"><div class="flex items-start justify-between gap-3"><div><h2 class="font-headline text-headline-sm">${e(c.name)}</h2><p class="font-body text-body-md text-light-on-surface-variant">${e(c.category)}${c.email ? ' · ' + e(c.email) : ''}</p></div>${K.pill((c.bureau || []).length + ' au bureau')}</div>
         <div class="grid grid-cols-3 gap-3">${K.box('Dossiers', String(rs.length))}${K.box('Actifs', String(act.length))}${K.box('Membres', String(c.memberCount || (c.bureau || []).length))}</div>

@@ -8,6 +8,7 @@
   /* ---------- validation-finale (Administration) ---------- */
   N.views.register('validation-finale', (main, ctx) => {
     const u = ctx.user, canDecide = u.wf === 'ADMINISTRATION' || (!N.store.serverMode && u.role === 'vd');
+    if (u.wf === 'SG' || (!N.store.serverMode && u.role === 'sg')) return ctx.go('logistique-achats', {});
     const list = N.requests.list({ status: 'pending_direction' });
     const pickId = ctx.params.id && list.find((r) => r.id === ctx.params.id) ? ctx.params.id : (list[0] || {}).id;
     const cur = list.find((r) => r.id === pickId);

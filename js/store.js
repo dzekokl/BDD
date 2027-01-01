@@ -544,7 +544,7 @@
       const a = global.n7Actor;
       if (!a) return null;
       const base = {id:'db-'+a.id_personne, role:a.portal, wf:a.role_workflow, name:a.prenom+' '+a.nom,
-        initials:a.prenom[0]+a.nom[0], title:ROLES[a.portal].label, email:a.email,
+        initials:a.prenom[0]+a.nom[0], title:(a.role_workflow === 'SG' ? ROLES.sg : ROLES[a.portal]).label, email:a.email,
         firstName:a.prenom, lastName:a.nom, prefs:{}, status:'active', mustChange: !!a.doit_changer_mdp,
         clubId:a.clubs_diriges[0] ? String(a.clubs_diriges[0].id_club) : undefined, studentId:a.id_etudiant ? 'st-'+a.id_etudiant : undefined};
       // Profil à jour (nom, téléphone, préférences, photo…) tel que le serveur l'a enregistré

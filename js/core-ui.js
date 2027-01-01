@@ -67,7 +67,19 @@
         } catch { alert('Déconnexion impossible. Réessayez.'); }
       });
     });
+    roleNav();
     updateBadges();
+  }
+
+  /* Le Secrétariat général n'a pas de file « Validation » (c'est celle de la Vice-Direction) : son entrée est « Logistique & achats »,
+     et « Bilans & Rapports » devient son rapport logistique. */
+  function roleNav() {
+    if (portal !== 'direction' || !user || !(user.wf === 'SG' || (!N.store.serverMode && user.role === 'sg'))) return;
+    document.querySelectorAll('a[data-spa-nav="validation-finale"]').forEach((a) => { a.style.display = 'none'; });
+    document.querySelectorAll('a[data-spa-nav="bilans-rapports"]').forEach((a) => {
+      a.setAttribute('href', '#rapport-logistique'); a.setAttribute('data-spa-nav', 'rapport-logistique');
+      a.querySelectorAll('span').forEach((sp) => { if (/Bilans/.test(sp.textContent)) sp.textContent = 'Rapport logistique'; if (sp.classList.contains('material-symbols-outlined')) sp.textContent = 'local_shipping'; });
+    });
   }
 
   function badgeFor(navId) {

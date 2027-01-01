@@ -26,7 +26,7 @@
     const user = ctx.user;
     const sortDir = ctx.params.sort === 'asc' ? 'asc' : 'desc';
     const inbox = N.workflow.inbox(user).sort((a, b) => sortDir === 'desc' ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
-    const confirmedByAde = N.requests.list({ sort: 'date-desc' }).filter((r) => ['pending_direction', 'pending_logistics', 'validated', 'archived'].includes(r.status)).slice(0, 6);
+    const confirmedByAde = N.requests.list({ sort: 'date-desc' }).filter((r) => ['pending_direction', 'pending_ve', 'pending_logistics', 'validated', 'archived'].includes(r.status));
     const env = N.stats.adeEnvelope();
     const pickId = ctx.params.id && inbox.find((r) => r.id === ctx.params.id) ? ctx.params.id : (inbox[0] && inbox[0].id);
     const cur = inbox.find((r) => r.id === pickId);
@@ -49,7 +49,7 @@
       K.kpis([['En attente', String(inbox.length), 'dossiers à viser'], ['Subventions engagées', N.money(env.used), `sur ${N.money(env.total)}`], ['Enveloppe restante', N.money(env.remaining), 'ce semestre']])
       + envelopeBar(env)
       + `<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"><div class="lg:col-span-5 flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Dossiers reçus</h2><div class="flex gap-2"><button type="button" data-sort class="px-3 py-2 border-2 border-light-outline rounded bg-light-surface-container-lowest font-label text-label-sm shrink-0">${sortDir === 'desc' ? 'Tri : Plus récents' : 'Tri : Plus anciens'}</button><input type="search" data-q aria-label="Rechercher une activité" placeholder="Rechercher une activité…" class="${cls.input}"></div><div data-queue class="flex flex-col gap-3">${queue}</div></div>${panel}</section>`
-      + (confirmedByAde.length ? `<section class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Fiches confirmées par l'ADE (à imprimer &amp; cacheter)</h2>${K.table(['Activité', 'Club', 'Date', 'Statut', ''], confirmedByAde.map((r) => [`<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), e(N.dates.short(r.date)), N.ui.statusBadge(r.status, true), K.btn('Imprimer le document', `data-print="${e(r.id)}"`, 'sm', 'print')]), '')}</section>` : '')));
+      + (confirmedByAde.length ? `<section class="${cls.card} flex flex-col gap-3"><h2 class="font-headline text-headline-sm">Fiches confirmées par l'ADE (à imprimer &amp; cacheter)</h2>${K.table(['Activité', 'Club', 'Date', 'Statut', ''], confirmedByAde.map((r) => [`<strong>${e(r.title)}</strong>`, e(K.clubName(r.clubId)), e(N.dates.short(r.date)), N.ui.statusBadge(r.status, true), K.btn('Imprimer le document', `data-print="${e(r.id)}"`, 'sm', 'print')]), '', { page: 6 })}</section>` : '')));
     const qIn = root.querySelector('[data-q]');
     if (qIn) qIn.addEventListener('input', () => { const q = qIn.value.trim().toLowerCase(); root.querySelectorAll('[data-it]').forEach((el) => { el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
     const sortBtn = root.querySelector('[data-sort]');

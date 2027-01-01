@@ -150,5 +150,66 @@
       return N.export.xlsx(R.fileName(o), sheets);
     },
   };
+
+  /* ---------- Rapport logistique (Secrétariat général) ---------- */
+  R.log = {
+    GROUPS: [['all', 'Tous les dossiers'], ['todo', 'À viser'], ['done', 'Visés'], ['refused', 'Refusés par le SG']],
+    needs: (r) => !!(r.logistics && r.logistics.needed),
+    group(r) { if (r.status === 'pending_logistics') return 'todo'; if (r.status === 'validated' || r.status === 'archived') return 'done'; if (r.status === 'refused' && R.refusedAt(r) === 'logistics') return 'refused'; return null; },
+    items(r) { return (r.resources || []).filter((x) => x.kind === 'LOGISTIQUE').map((x) => ({ name: x.name, qty: Number(x.qty) || 1, granted: x.adminApproved != null ? !!x.adminApproved : x.approved !== false })); },
+    label: { todo: 'À viser', done: 'Visé', refused: 'Refusé par le SG' },
+    compute(list) {
+      const byItem = {}, byClub = {}, byMonth = {}; let req = 0, granted = 0;
+      list.forEach((r) => {
+        R.log.items(r).forEach((it) => { const o = byItem[it.name] || (byItem[it.name] = { req: 0, granted: 0, dossiers: 0 }); o.req += it.qty; o.dossiers += 1; req += it.qty; if (it.granted) { o.granted += it.qty; granted += it.qty; } });
+        R.clubIdsOf(r).forEach((id) => { byClub[id] = (byClub[id] || 0) + 1; });
+        const k = String(r.date).slice(0, 7); byMonth[k] = (byMonth[k] || 0) + 1;
+      });
+      const g = (k) => list.filter((r) => R.log.group(r) === k).length;
+      return { total: list.length, todo: g('todo'), done: g('done'), refused: g('refused'), req, granted, budget: list.reduce((s, r) => s + (Number(r.budget) || 0), 0), byItem, byClub, byMonth };
+    },
+    kpiTiles(S) {
+      return [[['Dossiers avec logistique', String(S.total)], ['À viser', String(S.todo), 'en attente du SG'], ['Visés', String(S.done)], ['Refusés par le SG', String(S.refused)]],
+        [['Éléments demandés', String(S.req), 'quantités cumulées'], ['Éléments accordés', String(S.granted), S.req ? `${Math.round((S.granted / S.req) * 100)} % des demandes` : ''], ['Clubs concernés', String(Object.keys(S.byClub).length)], ['Budget des dossiers', R.mad(S.budget)]]];
+    },
+    charts(list, o) {
+      const S = R.log.compute(list), out = [];
+      const months = o.y === 'all' ? Object.keys(S.byMonth).sort() : (o.m ? [] : R.monthsOf(o.y));
+      if (months.length > 1 && months.some((k) => S.byMonth[k])) out.push({ title: 'Dossiers avec logistique par mois', kind: 'columns', wide: true, items: months.map((k) => ({ label: o.y === 'all' ? `${k.slice(5)}/${k.slice(2, 4)}` : MSHORT[Number(k.slice(5, 7)) - 1], value: S.byMonth[k] || 0, color: 'blue' })) });
+      const st = [['À viser', S.todo, 'gold'], ['Visés', S.done, 'green'], ['Refusés', S.refused, 'red']].filter((x) => x[1]);
+      if (st.length) out.push({ title: 'Décisions du SG', kind: 'bars', items: st.map((x) => ({ label: x[0], value: x[1], color: x[2] })) });
+      const items = Object.entries(S.byItem).sort((a, b) => b[1].req - a[1].req).slice(0, 8);
+      if (items.length) out.push({ title: 'Éléments les plus demandés', kind: 'bars', items: items.map((x) => ({ label: x[0], value: x[1].req, color: 'blue' })) });
+      const clubs = Object.entries(S.byClub).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (!o.c && clubs.length > 1) out.push({ title: 'Par club', kind: 'bars', items: clubs.map((x) => ({ label: R.clubName(x[0]), value: x[1], color: 'gold' })) });
+      return out;
+    },
+    needsTxt(r) { const it = R.log.items(r); return it.length ? it.map((x) => `${x.name} ×${x.qty}${x.granted ? '' : ' (non accordé)'}`).join(', ') : ((r.logistics && r.logistics.detail) || ''); },
+    meta(o) { const m = R.meta(o); return { kind: m.kind, period: m.period, title: m.club ? `Rapport logistique ${m.kind} · ${m.club}` : `Rapport logistique ${m.kind}`, subtitle: [m.period, m.club, o.g && o.g !== 'all' ? R.log.GROUPS.find((x) => x[0] === o.g)[1] : ''].filter(Boolean).join(' · ') }; },
+    fileName(o) { return `rapport-logistique-${R.log.meta(o).kind}-${o.y === 'all' ? 'tous-mandats' : o.y}${o.m ? '-' + o.m : ''}`; },
+    itemRows(S) { return Object.entries(S.byItem).sort((a, b) => b[1].req - a[1].req).map((x) => [x[0], x[1].req, x[1].granted, x[1].req - x[1].granted, x[1].dossiers]); },
+    dossierHead: ['Référence', 'Date', 'Activité', 'Club(s)', 'Besoins logistiques', 'Précisions', 'Statut SG', 'Motif de refus', 'Budget'],
+    dossierRow: (r) => [r.id, N.dates.short(r.date), r.title, R.clubsOf(r).join(' + '), R.log.needsTxt(r), (r.logistics && r.logistics.detail) || '', R.log.label[R.log.group(r)] || '', R.log.group(r) === 'refused' ? R.refusalNote(r) : '', Number(r.budget) || 0],
+    csv(list, o) { N.export.csv(R.log.fileName(o), [R.log.dossierHead].concat(list.map(R.log.dossierRow))); },
+    async pdf(list, o) {
+      const M = R.log.meta(o), S = R.log.compute(list);
+      const sections = [{ heading: 'Indicateurs clés', kpis: R.log.kpiTiles(S) }];
+      const defs = R.log.charts(list, o); if (defs.length) sections.push({ heading: 'Statistiques', charts: defs });
+      const ir = R.log.itemRows(S);
+      if (ir.length) sections.push({ heading: 'Éléments logistiques', columns: ['Élément', 'Demandé', 'Accordé', 'Non accordé', 'Dossiers'], align: [0, 1, 1, 1, 1], rows: ir });
+      sections.push({ heading: 'Dossiers', columns: ['Date', 'Activité', 'Club(s)', 'Besoins', 'Statut SG'], rows: list.map((r) => [N.dates.short(r.date), r.title, R.clubsOf(r).join(' + '), R.log.needsTxt(r) || '—', R.log.label[R.log.group(r)] || '']) });
+      const refused = list.filter((r) => R.log.group(r) === 'refused');
+      if (refused.length) sections.push({ heading: 'Refus et motifs', columns: ['Activité', 'Club(s)', 'Motif'], rows: refused.map((r) => [r.title, R.clubsOf(r).join(' + '), R.refusalNote(r) || '—']) });
+      return N.export.pdf({ report: true, title: M.title, subtitle: M.subtitle, filename: R.log.fileName(o), club: o.c && N.clubs.get(o.c) ? { short: N.clubs.get(o.c).short, name: N.clubs.get(o.c).name, logo: N.clubs.get(o.c).logo } : null, sections });
+    },
+    async xlsx(list, o) {
+      const M = R.log.meta(o), S = R.log.compute(list), k = S;
+      const sheets = [{ name: 'Synthèse', widths: [38, 16], rows: [[M.title], [M.subtitle], [], ['Indicateur', 'Valeur'], ['Dossiers avec logistique', k.total], ['À viser', k.todo], ['Visés', k.done], ['Refusés par le SG', k.refused], ['Éléments demandés', k.req], ['Éléments accordés', k.granted], ['Clubs concernés', Object.keys(k.byClub).length], ['Budget des dossiers', k.budget]] },
+        { name: 'Éléments', widths: [34, 11, 11, 13, 11], rows: [['Élément', 'Demandé', 'Accordé', 'Non accordé', 'Dossiers']].concat(R.log.itemRows(S)) },
+        { name: 'Par club', widths: [32, 12], rows: [['Club', 'Dossiers']].concat(Object.entries(S.byClub).sort((a, b) => b[1] - a[1]).map((x) => [R.clubName(x[0]), x[1]])) },
+        { name: 'Dossiers', widths: [16, 12, 34, 30, 50, 40, 16, 40, 12], rows: [R.log.dossierHead].concat(list.map(R.log.dossierRow)) }];
+      return N.export.xlsx(R.log.fileName(o), sheets);
+    },
+  };
   N.report = R;
 })();
