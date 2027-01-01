@@ -10,9 +10,12 @@
   const ACTIVE_MOBILE = 'flex flex-col items-center justify-center py-1 rounded bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline';
   const INACTIVE_MOBILE = 'flex flex-col items-center justify-center py-1 rounded text-light-on-surface';
 
+  let lastNav = null;
   function updateNavHighlight(navId) {
+    lastNav = navId;
     document.querySelectorAll('[data-spa-nav]').forEach((link) => {
       const isMatch = link.getAttribute('data-spa-nav') === navId;
+      if (link.hasAttribute('data-n7m')) { if (isMatch) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); return; }
       const isMobile = link.hasAttribute('data-spa-mobile');
       link.className = isMobile
         ? (isMatch ? ACTIVE_MOBILE : INACTIVE_MOBILE)
@@ -69,7 +72,7 @@
   }
 
   function rerender(keepScroll) { const h = parseHash(); renderView(h.view, h.params, keepScroll); }
-  window.N7SL_router = { rerender, parseHash };
+  window.N7SL_router = { rerender, parseHash, highlight() { if (lastNav != null) updateNavHighlight(lastNav); } };
 
   document.addEventListener('DOMContentLoaded', () => {
     rerender(false);

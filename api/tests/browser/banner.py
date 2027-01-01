@@ -1,7 +1,7 @@
 """Bandeau d'état de la vue détaillée et ordre du circuit affiché (ADE -> Vice-Direction -> Responsable VE -> SG)."""
 from playwright.sync_api import sync_playwright
 import os
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 def login(br, u):
     c = br.new_context(viewport={'width': 1280, 'height': 900}); page = c.new_page(); errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))

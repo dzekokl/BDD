@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * Tests du module salles et réservations.
- * Prérequis : schema.sql importé, config.php créé, serveur lancé : php -S 127.0.0.1:8319 router.php
+ * Prérequis : schema.sql importé, config.php créé, serveur lancé : php -S 127.0.0.1:8080 router.php
  * ATTENTION : le test MODIFIE la base. Réimporter schema.sql avant de le relancer.
  */
 if (PHP_SAPI !== 'cli') exit;
@@ -19,7 +19,7 @@ final class Client
     }
     public function call(string $path, ?array $body = null, bool $csrf = true): array
     {
-        curl_setopt($this->h, CURLOPT_URL, 'http://127.0.0.1:8319/api/public/' . $path);
+        curl_setopt($this->h, CURLOPT_URL, 'http://127.0.0.1:8080/api/public/' . $path);
         if ($body !== null) {
             curl_setopt($this->h, CURLOPT_POST, true);
             curl_setopt($this->h, CURLOPT_POSTFIELDS, json_encode($body));

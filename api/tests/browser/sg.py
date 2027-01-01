@@ -1,7 +1,7 @@
 """Retours de relecture : SG (entrée propre + rapport logistique), ADE (fiches confirmées complètes), parrain (derniers dossiers du plus récent au plus ancien)."""
 from playwright.sync_api import sync_playwright
 import subprocess, os
-B = os.environ.get('N7_BASE', 'http://127.0.0.1:8319')
+B = os.environ.get('N7_BASE', 'http://127.0.0.1:8080')
 def sql(q): return subprocess.run(['mysql', '-uroot', '-N', '--default-character-set=utf8mb4', 'n7sl', '-e', q], capture_output=True, text=True).stdout.strip()
 def login(br, u):
     c = br.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True); page = c.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))

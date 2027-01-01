@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess, datetime
-import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
+import os; B=os.environ.get('N7_BASE','http://127.0.0.1:8080')
 def login(page, email):
     page.goto(B+'/auth.html'); page.fill('#login-email', email); page.fill('#login-password','Demo@2026')
     page.click('#login-form button[type=submit]'); page.wait_for_function("!location.pathname.endsWith('auth.html')", timeout=8000)

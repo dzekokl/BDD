@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 import subprocess,os
 import os
-B=os.environ.get('N7_BASE','http://127.0.0.1:8319')
+B=os.environ.get('N7_BASE','http://127.0.0.1:8080')
 from PIL import Image, ImageDraw
 def sql(q): return subprocess.run(['mysql','-uroot','-N','n7sl','-e',q],capture_output=True,text=True).stdout.strip()
 os.makedirs('storage/photos',exist_ok=True); os.makedirs('/tmp/docs',exist_ok=True)

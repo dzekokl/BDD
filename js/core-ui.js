@@ -69,6 +69,7 @@
     });
     roleNav();
     updateBadges();
+    mobileNav();
   }
 
   /* Le Secrétariat général n'a pas de file « Validation » (c'est celle de la Vice-Direction) : son entrée est « Logistique & achats »,
@@ -78,8 +79,87 @@
     document.querySelectorAll('a[data-spa-nav="validation-finale"]').forEach((a) => { a.style.display = 'none'; });
     document.querySelectorAll('a[data-spa-nav="bilans-rapports"]').forEach((a) => {
       a.setAttribute('href', '#rapport-logistique'); a.setAttribute('data-spa-nav', 'rapport-logistique');
-      a.querySelectorAll('span').forEach((sp) => { if (/Bilans/.test(sp.textContent)) sp.textContent = 'Rapport logistique'; if (sp.classList.contains('material-symbols-outlined')) sp.textContent = 'local_shipping'; });
+      a.querySelectorAll('span').forEach((sp) => { if (sp.children.length) return; if (sp.classList.contains('material-symbols-outlined')) sp.textContent = 'local_shipping'; else if (/Bilans/.test(sp.textContent)) sp.textContent = sp.textContent.replace(/Bilans\s*(&|et)?\s*Rapports/i, 'Rapport logistique').replace(/^Bilans$/, 'Logistique'); });
     });
+  }
+
+
+  /* ---------- navigation mobile (barre du bas générée depuis le menu latéral, donc adaptée au rôle) ----------
+     - entrées = liens visibles du menu latéral (le rôle masque ce qui ne le concerne pas) ;
+     - 4 entrées ou moins : toutes affichées ; davantage : les premières + « Plus » qui ouvre une feuille avec TOUTES les entrées ;
+     - « Nouvelle demande » (club) : bouton central d'une autre couleur, retiré de l'en-tête ;
+     - déconnexion : dans la feuille « Plus » et bouton dans l'en-tête mobile. */
+  let mnavSig = '';
+  function mobileEntries() {
+    const out = [];
+    document.querySelectorAll('aside nav a[data-spa-nav]').forEach((a) => {
+      if (a.style.display === 'none' || a.closest('[hidden]')) return;
+      const id = a.getAttribute('data-spa-nav');
+      const icon = (a.querySelector('.material-symbols-outlined') || {}).textContent || 'circle';
+      const lab = a.querySelector('span.truncate') || a.querySelector('span:not(.material-symbols-outlined)');
+      const label = (lab ? lab.textContent : id).trim();
+      out.push({ id, href: a.getAttribute('href') || '#' + id, icon: icon.trim(), label, badge: badgeFor(id) });
+    });
+    return out;
+  }
+  function mnavItem(x, extra) {
+    const bd = x.badge ? `<span class="n7m-badge" aria-label="${esc(x.badge)} en attente">${esc(x.badge)}</span>` : '';
+    return `<a href="${esc(x.href)}" data-spa-nav="${esc(x.id)}" data-n7m class="n7m-item ${extra || ''}" title="${esc(x.label)}"><span class="n7m-ic"><span class="material-symbols-outlined" aria-hidden="true">${esc(x.icon)}</span>${bd}</span><span class="n7m-lb">${esc(x.label)}</span></a>`;
+  }
+  function mobileNav() {
+    const nav = document.querySelector('nav.n7sl-mobile-bottom-nav');
+    if (!nav || !user) return;
+    const all = mobileEntries();
+    const sig = JSON.stringify(all) + (user.name || '');
+    if (sig === mnavSig) return;
+    mnavSig = sig;
+    const fab = all.find((x) => x.id === 'nouvelle-demande');
+    const items = all.filter((x) => x !== fab);
+    const overflow = items.length > 4;
+    const shown = overflow ? items.slice(0, fab ? 3 : 4) : items;
+    const more = overflow ? `<button type="button" class="n7m-item" data-n7m-more aria-haspopup="dialog" aria-expanded="false"><span class="n7m-ic"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>${items.slice(shown.length).some((x) => x.badge) ? '<span class="n7m-dot"></span>' : ''}</span><span class="n7m-lb">Plus</span></button>` : '';
+    let cells;
+    if (fab) {
+      const left = shown.slice(0, 2), right = shown.slice(2);
+      cells = left.map((x) => mnavItem(x)).join('') + `<a href="${esc(fab.href)}" data-spa-nav="${esc(fab.id)}" data-n7m class="n7m-fab" title="${esc(fab.label)}"><span class="n7m-fab-ic"><span class="material-symbols-outlined" aria-hidden="true">add</span></span><span class="n7m-lb">Demande</span></a>` + right.map((x) => mnavItem(x)).join('') + more;
+    } else cells = shown.map((x) => mnavItem(x)).join('') + more;
+    nav.className = 'n7sl-mobile-bottom-nav n7m-bar lg:hidden';
+    nav.style.setProperty('--n7m-cols', String(shown.length + (fab ? 1 : 0) + (overflow ? 1 : 0)));
+    nav.innerHTML = cells;
+    // la feuille « Plus »
+    const btn = nav.querySelector('[data-n7m-more]');
+    if (btn) btn.addEventListener('click', () => openMoreSheet(items, fab, btn));
+    // l'en-tête mobile : retirer « Demande » (désormais au centre de la barre) et ajouter la déconnexion
+    const head = document.querySelector('header.n7sl-mobile-header');
+    if (head) {
+      head.querySelectorAll('a[href="#nouvelle-demande"]').forEach((a) => a.remove());
+      if (!head.querySelector('[data-n7m-logout]')) {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-n7m-logout', ''); b.className = 'n7m-hd-btn'; b.setAttribute('aria-label', 'Se déconnecter'); b.title = 'Se déconnecter';
+        b.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">logout</span>';
+        b.addEventListener('click', doLogout); head.appendChild(b);
+      }
+    }
+    if (window.N7SL_router && window.N7SL_router.highlight) window.N7SL_router.highlight();
+  }
+  async function doLogout() {
+    try { await N.auth.logout(); location.replace('./auth.html'); } catch { N.toast ? N.toast('Déconnexion impossible. Réessayez.', 'error') : alert('Déconnexion impossible. Réessayez.'); }
+  }
+  function openMoreSheet(items, fab, opener) {
+    if (document.querySelector('.n7m-sheet-bg')) return;
+    const bg = document.createElement('div'); bg.className = 'n7m-sheet-bg';
+    const cur = (location.hash.replace(/^#/, '').split('?')[0]) || document.body.dataset.defaultView || '';
+    const list = (fab ? [fab] : []).concat(items);
+    bg.innerHTML = `<div class="n7m-sheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="n7m-grip" aria-hidden="true"></div>
+      <div class="n7m-who"><span class="n7m-av">${esc(user.initials || '')}</span><span class="min-w-0"><b>${esc(user.name || '')}</b><small>${esc(user.title || '')}</small></span><button type="button" class="n7m-x" data-n7m-close aria-label="Fermer"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
+      <div class="n7m-grid">${list.map((x) => `<a href="${esc(x.href)}" data-n7m-go class="n7m-tile${x.id === cur ? ' is-on' : ''}${x === fab ? ' is-new' : ''}"><span class="n7m-ic"><span class="material-symbols-outlined" aria-hidden="true">${esc(x.icon)}</span>${x.badge ? `<span class="n7m-badge">${esc(x.badge)}</span>` : ''}</span><span class="n7m-tl">${esc(x.label)}</span></a>`).join('')}</div>
+      <button type="button" class="n7m-out" data-n7m-out><span class="material-symbols-outlined" aria-hidden="true">logout</span>Se déconnecter</button></div>`;
+    document.body.appendChild(bg); document.body.classList.add('n7m-lock'); opener.setAttribute('aria-expanded', 'true');
+    const close = () => { bg.remove(); document.body.classList.remove('n7m-lock'); opener.setAttribute('aria-expanded', 'false'); document.removeEventListener('keydown', onKey); opener.focus(); };
+    const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    bg.addEventListener('click', (ev) => { if (ev.target === bg || ev.target.closest('[data-n7m-close]') || ev.target.closest('[data-n7m-go]')) close(); });
+    bg.querySelector('[data-n7m-out]').addEventListener('click', doLogout);
+    const first = bg.querySelector('.n7m-tile'); if (first) first.focus();
   }
 
   function badgeFor(navId) {
@@ -96,7 +176,8 @@
   }
   function updateBadges() {
     if (!user) return;
-    document.querySelectorAll('a[data-spa-nav]').forEach((a) => {
+    mobileNav();
+    document.querySelectorAll('a[data-spa-nav]:not([data-n7m])').forEach((a) => {
       const n = badgeFor(a.getAttribute('data-spa-nav'));
       if (n == null) return;
       const chip = a.querySelector('[role="status"] span');
