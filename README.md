@@ -31,10 +31,11 @@ Tout le circuit est numérique ; chaque décision est une ligne datée de `Valid
 1. **Club** : le bureau propose l'activité (salle souhaitée, affiche, budget).
 2. **Marraine / parrain** : avis (refus avec motif).
 3. **ADE** : informée, vérifie les ressources, accorde subvention et matériel.
-4. **Responsable de la Vie Estudiantine** : reçoit le dossier dans la boîte d'activités (`EN_ATTENTE_RESPONSABLE`), le contrôle, le transmet ou le refuse avec motif.
-5. **Vice-Direction Vie Étudiante, Entrepreneuriat et Inclusion** : confirme ou affecte la salle et prend la décision définitive ; le **Secrétariat général** donne ensuite son visa seulement si la logistique est requise.
+4. **Vice-Direction Vie Étudiante, Entrepreneuriat et Inclusion** (« responsable administratif ») : accorde chaque élément de matériel demandé et confirme ou affecte la salle (`EN_ATTENTE_ADMINISTRATION`).
+5. **Responsable de la Vie Estudiantine** : ne voit que les dossiers déjà acceptés par la Vice-Direction (`EN_ATTENTE_RESPONSABLE`) ; elle a le dernier mot : elle accepte ou refuse avec motif, et n'envoie le dossier au SG que si la logistique est requise.
+6. **Secrétariat général** : visa seulement si la logistique est requise (`EN_ATTENTE_SG`).
 
-Un événement organisé par l'ADE saute les étapes 2 et 3. Le code de rôle SQL `ADMINISTRATION` désigne la Vice-Direction (nom conservé pour ne pas casser le schéma). Étape `CONTROLE_RESPONSABLE` (id 6, ordre 4) ; statuts `EN_ATTENTE_RESPONSABLE` et `REFUSEE_RESPONSABLE`.
+Un événement organisé par l'ADE saute les étapes 2 et 3 et part directement à la Vice-Direction. Le code de rôle SQL `ADMINISTRATION` désigne la Vice-Direction (nom conservé pour ne pas casser le schéma). Étape `CONTROLE_RESPONSABLE` (id 6, ordre 5) ; statuts `EN_ATTENTE_RESPONSABLE` et `REFUSEE_RESPONSABLE`.
 
 ## Intégration des modules
 
@@ -88,7 +89,7 @@ Le premier test vérifie les refus, les cinq profils, la date de connexion et la
 
 ## Démonstration automatisée
 
-`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE, la Responsable de la Vie Estudiantine et la Vice-Direction la valident (salle confirmée), elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
+`api/tests/demo/demo.py` pilote la vraie application, pas à pas, pour une présentation : le président du GDG crée une activité, la marraine, l'ADE, la Vice-Direction (matériel, salle confirmée) et la Responsable de la Vie Estudiantine la valident, elle apparaît au calendrier public, puis une insertion SQL qui viole une règle est refusée par un trigger. Un bandeau explique chaque étape et un panneau affiche la base en direct. Prérequis : serveur lancé, base chargée avec `schema.sql` puis `04_clubs_enset.sql` (à recharger avant chaque passage), `pip install playwright && playwright install chromium`.
 
 ```
 python3 api/tests/demo/demo.py                  # fenêtre visible, rythme de présentation (~100 s)
@@ -118,5 +119,5 @@ Les clubs sont inspirés de clubs réels ; « Club Sportif ENSET » est généri
 - **Session sur les pages publiques** : `js/session-badge.js` remplace « Se connecter » par la photo et le nom de la personne connectée. Détail d’activité personnalisé : vue `activite-detail` ; agenda global en liste ou calendrier (`js/cal-grid.js`).
 - **Bureau de club** : plus de plafond de 7 membres (les postes uniques restent uniques).
 - Tests : `php api/tests/test_catalogue.php` (serveur lancé) en plus des autres suites.
-- **Chaîne d’accord du matériel** : le club choisit dans le catalogue, l’ADE confirme chaque élément (et peut réduire la quantité), puis la Responsable de la Vie Estudiantine a le dernier mot sur chaque élément à l’étape de contrôle (`Besoin_activite.approuve_ve`). Le Secrétariat général n’intervient que pour la logistique (transport, accueil…). Les imprimés indiquent les éléments non retenus.
+- **Chaîne d’accord du matériel** : le club choisit dans le catalogue, l’ADE confirme chaque élément (et peut réduire la quantité), puis la Responsable de la Vie Estudiantine a le dernier mot sur chaque élément à l’étape de contrôle (`Besoin_activite.approuve_admin`). Le Secrétariat général n’intervient que pour la logistique (transport, accueil…). Les imprimés indiquent les éléments non retenus.
 - **Filières** : liste officielle ENSET (cycle ingénieur, master, licence d’éducation) dans `js/store.js` (`FILIERE_LIST`).

@@ -146,9 +146,9 @@
     draft: { label: 'Brouillon', tone: 'neutral', step: 0 },
     pending_parrain: { label: 'Chez la marraine / le parrain', short: 'Marraine / Parrain', tone: 'warning', step: 1, stage: 'parrain' },
     pending_ade: { label: 'Chez le Bureau ADE', short: 'Bureau ADE', tone: 'warning', step: 2, stage: 'ade' },
-    pending_direction: { label: 'Chez la Vice-Direction', short: 'Vice-Direction', tone: 'warning', step: 4, stage: 'direction' },
+    pending_direction: { label: 'Chez la Vice-Direction', short: 'Vice-Direction', tone: 'warning', step: 3, stage: 'direction' },
     pending_logistics: { label: 'Chez le Secrétariat général', short: 'SG', tone: 'warning', step: 5, stage: 'logistics' },
-    pending_ve: { label: 'Chez la Responsable Vie Estudiantine', short: 'Responsable VE', tone: 'warning', step: 3, stage: 've' },
+    pending_ve: { label: 'Chez la Responsable Vie Estudiantine', short: 'Responsable VE', tone: 'warning', step: 4, stage: 've' },
     validated: { label: 'Acceptée', tone: 'success', step: 6 },
     revision: { label: 'À corriger par le club', tone: 'error', step: 0 },
     refused: { label: 'Refusée', tone: 'error', step: 0 },
@@ -156,7 +156,7 @@
   };
   const STAGE_STATUS = { parrain: 'pending_parrain', ade: 'pending_ade', direction: 'pending_direction', ve: 'pending_ve' };
   const DOC_TYPES = { fiche_activite: 'Fiche d’activité', autorisation: 'Autorisation d’activité', affiche: 'Affiche', programme: 'Programme', dossier: 'Dossier complet', bilan: 'Rapport de bilan', autre: 'Autre document' };
-  const STAGE_ORDER = ['parrain', 'ade', 've', 'direction'];
+  const STAGE_ORDER = ['parrain', 'ade', 'direction', 've', 'logistics'];
   const NIVEAUX = [{ value: '1A', label: '1ʳᵉ année' }, { value: '2A', label: '2ᵉ année' }, { value: '3A', label: '3ᵉ année' }];
   const FILIERE_LIST = [
     { value: 'GLSID', label: 'GLSID — Logiciel et systèmes distribués', cycle: 'Cycle ingénieur' },
@@ -304,15 +304,15 @@
       const id = `ACT-2026-${String(num).padStart(3, '0')}`;
       seq = Math.max(seq, num);
       const log = [L('created', `u-${clubId}`, '', null, dOff < 0 ? dOff - 14 : -3)];
-      const steps = ['pending_parrain', 'pending_ade', 'pending_ve', 'pending_direction', 'pending_logistics', 'validated', 'archived'];
+      const steps = ['pending_parrain', 'pending_ade', 'pending_direction', 'pending_ve', 'pending_logistics', 'validated', 'archived'];
       const idx = steps.indexOf(status);
       const parrainId = club.parrainIds[0];
       if (status !== 'draft') log.push(L('submitted', `u-${clubId}`, '', null, dOff < 0 ? dOff - 13 : -3));
       if (idx > 0 || o.passedParrain) log.push(L('approved', parrainId, o.parrainNote || 'Avis favorable : activité alignée avec le projet pédagogique.', 'parrain', dOff < 0 ? dOff - 12 : -2));
       if (idx > 1 || o.passedAde) log.push(L('approved', who.ade, 'Visa ADE accordé.', 'ade', dOff < 0 ? dOff - 11 : -2));
-      if (idx > 2) log.push(L('approved', who.ve, 'Dossier papier conforme, transmis à la Direction.', 've', dOff < 0 ? dOff - 10 : -1));
-      if (o.vdSigned || idx > 3) log.push(L('signed', who.vd, '', 'direction', dOff < 0 ? dOff - 9 : -1));
-      if (o.sgSigned || idx > 3) log.push(L('signed', who.sg, '', 'direction', dOff < 0 ? dOff - 9 : -1));
+      if (o.vdSigned || idx > 2) log.push(L('signed', who.vd, '', 'direction', dOff < 0 ? dOff - 10 : -1));
+      if (o.sgSigned || idx > 2) log.push(L('signed', who.sg, '', 'direction', dOff < 0 ? dOff - 10 : -1));
+      if (idx > 3) log.push(L('approved', who.ve, 'Dossier accepté par la Vice-Direction : décision finale de la Responsable VE.', 've', dOff < 0 ? dOff - 9 : -1));
       if (idx > 4) log.push(L('approved', who.sg, 'Logistique validée.', 'logistics', dOff < 0 ? dOff - 8 : 0));
       const date = T(dOff);
       const r = {
@@ -322,7 +322,7 @@
         createdBy: `u-${clubId}`, createdAt: now + (dOff < 0 ? dOff - 14 : -3) * 86400000, updatedAt: now,
         ade: { subvention: o.subvention || 0, material: o.material || '', note: o.adeNote || '' },
         paper: { received: !!o.paper, posters: o.posters || 0, note: '' },
-        signatures: { vd: o.vdSigned || idx > 3 ? { by: who.vd, at: now } : null, sg: o.sgSigned || idx > 3 ? { by: who.sg, at: now } : null },
+        signatures: { vd: o.vdSigned || idx > 2 ? { by: who.vd, at: now } : null, sg: o.sgSigned || idx > 2 ? { by: who.sg, at: now } : null },
         roomId: null, bilan: o.bilan || null, log,
       };
       if (o.roomId) {
@@ -1357,11 +1357,13 @@
       const r = typeof request === 'string' ? requests.get(request) : request;
       const d = load();
       const steps = [
-        { key: 'parrain', n: 1, label: 'Marraine / Parrain' },
-        { key: 'ade', n: 2, label: 'Bureau ADE' },
-        { key: 've', n: 3, label: 'Responsable Vie Estudiantine (contrôle)' },
-        { key: 'direction', n: 4, label: 'Vice-Direction (salles et décision)' },
-      ];
+        { key: 'parrain', label: 'Marraine / Parrain' },
+        { key: 'ade', label: 'Bureau ADE' },
+        { key: 'direction', label: 'Vice-Direction (matériel et salles)' },
+        { key: 've', label: 'Responsable Vie Estudiantine (décision)' },
+        { key: 'logistics', label: 'Secrétariat général (logistique)' },
+      ].filter((st) => !(r.organizer === 'ADE' && (st.key === 'parrain' || st.key === 'ade')) && !(st.key === 'logistics' && !(r.logistics && r.logistics.needed)))
+        .map((st, k) => Object.assign({ n: k + 1 }, st));
       const cur = (STATUS[r.status] || {}).stage || null;
       const curIdx = steps.findIndex((s) => s.key === cur);
       const doneAll = ['validated', 'archived'].includes(r.status);

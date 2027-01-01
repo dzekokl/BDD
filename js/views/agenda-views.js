@@ -103,13 +103,31 @@
     } else if (u.role === 'parrain') {
       if (mine) { const mineIds = cids.filter((c) => myClubs.includes(c)); const ok = mineIds.every((c) => (r.parrainApprovals || {})[c]); msg = ok ? 'Vous avez donné votre avis favorable sur cette activité.' : (st === 'pending_parrain' ? 'Cette activité de votre club attend votre avis.' : 'Activité de votre club.'); if (st === 'pending_parrain' && !ok) acts = K.btn('Traiter la demande', 'data-go="demandes-a-viser"', 'p', 'rate_review'); } else msg = 'Activité d\'un club que vous ne parrainez pas.';
     } else if (u.role === 'ade') { msg = r.organizer === 'ADE' ? 'Événement organisé par l\'ADE.' : 'Dossier de club suivi par l\'ADE.'; if (st === 'pending_ade') acts = K.btn('Vérifier la demande', 'data-go="demandes-a-viser"', 'p', 'fact_check'); }
-    else if (u.role === 've') { msg = 'Dossier du circuit — responsable de la Vie Estudiantine.'; if (st === 'pending_ve') acts = K.btn('Contrôler le dossier', 'data-go="boite-activites"', 'p', 'inbox'); }
-    else { msg = 'Dossier du circuit — Vice-Direction.'; if (['pending_direction', 'pending_logistics'].includes(st)) acts = K.btn('Ouvrir la validation', 'data-go="validation-finale"', 'p', 'task_alt'); }
+    else if (u.role === 've') { msg = 'Dossier du circuit — Responsable de la Vie Estudiantine.'; if (st === 'pending_ve') acts = K.btn('Décider sur le dossier', 'data-go="boite-activites"', 'p', 'inbox'); }
+    else { msg = 'Dossier du circuit — Vice-Direction.'; if (['pending_direction', 'pending_logistics'].includes(st)) acts = K.btn(st === 'pending_logistics' ? 'Ouvrir le visa logistique' : 'Ouvrir la validation', 'data-go="validation-finale"', 'p', 'task_alt'); }
+    /* bandeau d'état : où en est le dossier, qui doit agir, dernière décision */
+    const statusBanner = () => {
+      const WHO = { pending_parrain: 'la marraine / le parrain (avis)', pending_ade: 'le Bureau ADE (vérification, subvention, matériel)', pending_direction: 'la Vice-Direction (matériel et salles)', pending_ve: 'la Responsable de la Vie Estudiantine (décision finale)', pending_logistics: 'le Secrétariat général (visa logistique)' };
+      const TONE = { warning: ['bg-light-tertiary-container text-light-on-tertiary-container', 'hourglass_top'], success: ['bg-light-secondary-container text-light-on-secondary-container', 'check_circle'], error: ['bg-light-error-container text-light-on-error-container', 'cancel'], neutral: ['bg-light-surface-container text-light-on-surface', 'edit_note'] };
+      const meta = N.requests.statusMeta(st) || { label: st, tone: 'neutral' };
+      const [tone, icon] = TONE[meta.tone] || TONE.neutral;
+      const users = N.users.list(), nm = (id) => (users.find((x) => x.id === id) || {}).name || '';
+      const last = (r.log || []).filter((l) => ['approved', 'signed', 'refused'].includes(l.action)).slice(-1)[0];
+      const lastTxt = last ? `Dernière décision : ${last.action === 'refused' ? 'refus' : 'accord'}${nm(last.by) ? ' de ' + nm(last.by) : ''}, le ${N.dates.ts(last.at)}.` : '';
+      let main;
+      if (WHO[st]) main = `En attente de ${WHO[st]}.`;
+      else if (st === 'validated') main = 'Activité acceptée : le circuit est terminé.';
+      else if (st === 'archived') main = 'Activité terminée, bilan déposé.';
+      else if (st === 'refused') main = 'Dossier refusé.' + (r.note ? ` Motif : ${r.note}` : '');
+      else if (st === 'revision') main = 'Le club doit corriger le dossier.';
+      else main = 'Brouillon : pas encore soumis au circuit.';
+      return `<div role="status" data-status-banner class="p-4 border-2 border-light-outline rounded flex items-start gap-3 ${tone}"><span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">${icon}</span><div class="min-w-0"><p class="font-label text-label-md uppercase">${e(meta.label)}</p><p class="font-body text-body-md">${e(main)}</p>${lastTxt ? `<p class="font-body text-label-sm opacity-80 mt-0.5">${e(lastTxt)}</p>` : ''}</div></div>`;
+    };
     const res = (r.resources || []);
     const resHtml = res.length ? K.table(['Ressource', 'Type', 'Demandé', 'Approuvé ADE'], res.map((x) => [`<strong>${e(x.name)}</strong>`, e(x.kind === 'LOGISTIQUE' ? 'Logistique' : 'Matériel'), `× ${x.qty}`, x.approved == null ? '—' : x.approved ? `<span class="font-label text-label-md text-light-secondary">✓ × ${x.qtyApproved || x.qty}</span>` : '<span class="font-label text-label-md text-light-on-error-container">Non retenu</span>']), '', { page: 0 }) : '';
     const prizes = N.prizes.list({ requestId: r.id });
     const root = K.mount(main, K.page(r.title, `#${r.id} · ${cids.map((c) => K.clubName(c)).join(' · ')} · ${r.type}`, `<div class="flex flex-wrap items-center gap-2">${K.btn('Retour', 'data-act="back"', 's', 'arrow_back')}${['validated', 'archived'].includes(st) && r.dbId ? `<a href="./evenement.html?ref=${encodeURIComponent(r.id)}" target="_blank" rel="noopener" class="${cls.sm}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span><span>Page publique</span></a>` : ''}</div>`,
-      `<div class="p-4 border-2 border-light-outline rounded ${mine ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low'} flex flex-wrap items-center justify-between gap-3"><span class="font-label text-label-md flex items-center gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${mine ? 'verified_user' : 'info'}</span>${e(msg)}</span><span class="flex flex-wrap items-center gap-2">${N.ui.statusBadge(st)}${acts}</span></div>`
+      statusBanner() + `<div class="p-4 border-2 border-light-outline rounded ${mine ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low'} flex flex-wrap items-center justify-between gap-3"><span class="font-label text-label-md flex items-center gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">${mine ? 'verified_user' : 'info'}</span>${e(msg)}</span><span class="flex flex-wrap items-center gap-2">${N.ui.statusBadge(st)}${acts}</span></div>`
       + boxes([['Date & horaire', K.when(r)], ['Lieu', K.where(r)], ['Participants attendus', `${r.attendance} personnes`], r.audience ? ['Public cible', r.audience] : null])
       + (r.description ? section('Présentation', para(r.description)) : '') + (r.objectives ? section('Objectifs', para(r.objectives)) : '') + (r.speakers ? section('Intervenants', para(r.speakers)) : '')
       + (privileged ? section('Budget & ressources', boxes([['Budget estimé', N.money(r.budget)], r.ade && r.ade.subvention ? ['Subvention ADE', N.money(r.ade.subvention)] : null, r.logistics && r.logistics.needed ? ['Logistique', 'Demandée (visa SG)'] : ['Logistique', 'Non requise']]) + resHtml) : '')

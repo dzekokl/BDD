@@ -73,7 +73,7 @@ function m6_donnees_activite(int $idActivite): ?array
 
     // Besoins du catalogue (matériel / logistique) avec la décision de l'ADE.
     $st = $pdo->prepare(
-        'SELECT m.categorie, m.designation, b.quantite, b.approuve, b.quantite_approuvee, b.approuve_ve
+        'SELECT m.categorie, m.designation, b.quantite, b.approuve, b.quantite_approuvee, b.approuve_admin
            FROM Besoin_activite b JOIN Materiel m ON m.id_materiel = b.id_materiel
           WHERE b.id_activite = :id ORDER BY m.categorie, m.designation'
     );

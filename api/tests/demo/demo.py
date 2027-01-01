@@ -2,7 +2,7 @@
 """Démonstration automatisée de N7SL ENSET : la VRAIE application, pilotée pas à pas.
 
 Scénario (étapes connues) : un club crée une activité -> le parrain la vise -> l'ADE la vise ->
-la Responsable VE puis la Vice-Direction l'acceptent (salle confirmée) -> elle apparaît au calendrier public -> on tente de
+la Vice-Direction (matériel, salle confirmée) puis la Responsable VE l'acceptent -> elle apparaît au calendrier public -> on tente de
 violer une règle d'intégrité directement en SQL (le trigger refuse).
 
 À chaque étape, un bandeau explique ce qui se passe et un panneau montre la base de données en direct.
@@ -127,19 +127,20 @@ def main():
         click('[data-pick]:has-text("%s")' % TITLE); page.wait_for_selector('[data-panel]'); pause(1200)
         click('[data-act=approve]'); confirm(); panel('Table Validation : une ligne datée par décision', hist)
 
-        # ---- 4. La Responsable de la Vie Estudiantine (boîte d'activités)
-        hide(); cap('Étape 4 · La Responsable de la Vie Estudiantine contrôle le dossier dans la boîte d’activités')
-        login('rve@enset-media.ac.ma'); go('vie-etudiante.html#boite-activites'); page.wait_for_selector('[data-pick]')
-        click('[data-pick]:has-text("%s")' % TITLE); page.wait_for_selector('[data-act=approve]'); pause(1200)
-        click('[data-act=approve]'); confirm(); panel('Table Validation : étape CONTROLE_RESPONSABLE', hist)
-
-        # ---- 5. La Vice-Direction
-        hide(); cap('Étape 5 · La Vice-Direction réserve la salle et prend la décision finale')
+        # ---- 4. La Vice-Direction : matériel et salles
+        hide(); cap('Étape 4 · La Vice-Direction accorde le matériel et confirme la salle')
         login('admin@enset-media.ac.ma'); go('direction.html#validation-finale'); page.wait_for_selector('[data-pick]')
         click('[data-pick]:has-text("%s")' % TITLE); pause(1200)
         click('[data-act=accept]'); confirm()
-        cap('Acceptée : la salle est confirmée automatiquement', 800)
         panel('Validation + Reserver : salle confirmée', hist + "\nSELECT id_salle, date_reservation, statut_reservation FROM Reserver WHERE id_activite=%s;" % ref)
+
+        # ---- 5. La Responsable de la Vie Estudiantine : décision finale
+        hide(); cap('Étape 5 · La Responsable de la Vie Estudiantine prend la décision finale')
+        login('rve@enset-media.ac.ma'); go('vie-etudiante.html#boite-activites'); page.wait_for_selector('[data-pick]')
+        click('[data-pick]:has-text("%s")' % TITLE); page.wait_for_selector('[data-act=approve]'); pause(1200)
+        click('[data-act=approve]'); confirm()
+        cap('Acceptée : le circuit est terminé', 800)
+        panel('Table Validation : étape CONTROLE_RESPONSABLE', hist)
 
         # ---- 6. Calendrier public
         hide(); cap('Résultat · l’activité apparaît au calendrier public, sans connexion', 400)

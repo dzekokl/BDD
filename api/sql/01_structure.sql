@@ -423,7 +423,7 @@ CREATE TABLE `Besoin_activite` (
   `quantite`           INT UNSIGNED NOT NULL DEFAULT 1,
   `approuve`           TINYINT(1)   NULL,
   `quantite_approuvee` INT UNSIGNED NULL,
-  `approuve_ve`        TINYINT(1)   NULL,
+  `approuve_admin`        TINYINT(1)   NULL,
   PRIMARY KEY (`id_besoin`),
   UNIQUE KEY `uq_besoin` (`id_activite`, `id_materiel`),
   CONSTRAINT `fk_besoin_activite`
@@ -724,8 +724,8 @@ INSERT INTO `Etape` (`id_etape`,`code_etape`,`ordre_etape`,`libelle_etape`,`role
 (1,'CREATION',1,'Création de l''activité','PRESIDENT_OU_VICE'),
 (2,'AVIS_PARRAIN',2,'Avis des parrains','PARRAIN'),
 (3,'VERIF_ADE',3,'Information et vérification ADE','ADE'),
-(6,'CONTROLE_RESPONSABLE',4,'Contrôle par la Responsable de la Vie Estudiantine','RVE'),
-(4,'VALIDATION_ADMINISTRATION',5,'Validation par la Vice-Direction (salles et décision)','ADMINISTRATION'),
+(4,'VALIDATION_ADMINISTRATION',4,'Validation par la Vice-Direction (matériel et salles)','ADMINISTRATION'),
+(6,'CONTROLE_RESPONSABLE',5,'Décision de la Responsable de la Vie Estudiantine','RVE'),
 (5,'VISA_SG',6,'Visa du Secrétariat général (si logistique requise)','SG');
 
 

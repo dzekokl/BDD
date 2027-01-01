@@ -71,17 +71,17 @@ function notifier_transition(PDO $pdo, int $idActivite, string $nouveauStatut, ?
             notifier_personnes($pdo, personnes_role_workflow($pdo, 'ADE'), $idActivite, 'workflow', "Dossier à vérifier : « {$titre} ».");
             notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a reçu l'accord des parrains et passe à l'ADE.");
             break;
-        case 'EN_ATTENTE_RESPONSABLE':
-            notifier_personnes($pdo, personnes_role_workflow($pdo, 'RVE'), $idActivite, 'workflow', "Dossier déposé dans la boîte d'activités : « {$titre} ».");
-            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été transmis à la Responsable de la Vie Estudiantine.");
-            break;
         case 'EN_ATTENTE_ADMINISTRATION':
-            notifier_personnes($pdo, personnes_role_workflow($pdo, 'ADMINISTRATION'), $idActivite, 'workflow', "Dossier à valider (salles et décision) : « {$titre} ».");
-            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été contrôlé par la Responsable de la Vie Estudiantine et passe à la Vice-Direction.");
+            notifier_personnes($pdo, personnes_role_workflow($pdo, 'ADMINISTRATION'), $idActivite, 'workflow', "Dossier à valider (matériel et salles) : « {$titre} ».");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été vérifié par l'ADE et passe à la Vice-Direction.");
+            break;
+        case 'EN_ATTENTE_RESPONSABLE':
+            notifier_personnes($pdo, personnes_role_workflow($pdo, 'RVE'), $idActivite, 'workflow', "Dossier accepté par la Vice-Direction, décision finale attendue : « {$titre} ».");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été accepté par la Vice-Direction et passe à la Responsable de la Vie Estudiantine.");
             break;
         case 'EN_ATTENTE_SG':
             notifier_personnes($pdo, personnes_role_workflow($pdo, 'SG'), $idActivite, 'workflow', "Visa logistique demandé : « {$titre} ».");
-            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été validé par la Vice-Direction et passe au Secrétariat général (logistique).");
+            notifier_personnes($pdo, $club(), $idActivite, 'workflow', "« {$titre} » a été accepté par la Responsable de la Vie Estudiantine et passe au Secrétariat général (logistique).");
             break;
         case 'ACCEPTEE':
             notifier_personnes($pdo, $club(), $idActivite, 'validation', "« {$titre} » est acceptée.");
