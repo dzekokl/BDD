@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Événement - N7SL ENSET</title>
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/tailwind.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b-2 border-light-outline px-4 sm:px-8 py-3">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <a href="./index.html" class="flex items-center gap-3">
+          <img src="./assets/img/n7sl-logo.png" alt="Logo N7SL" class="w-10 h-10 object-contain mix-blend-multiply shrink-0">
+          <span><span class="font-display text-headline-sm block leading-none">N7SL</span><span class="font-label text-label-sm text-light-on-surface-variant block mt-1">ENSET MOHAMMEDIA · ÉVÉNEMENT</span></span>
+        </a>
+        <div class="flex items-center gap-2">
+          <a href="./public.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span><span>Agenda</span></a>
+          <a href="./auth.html" data-session-login="header" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span><span>Connexion</span></a>
+        </div>
+      </div>
+    </header>
+    <main id="ev" class="flex-1 w-full max-w-4xl mx-auto p-4 sm:p-8 flex flex-col gap-6" aria-live="polite">
+      <p class="font-body text-body-lg text-light-on-surface-variant">Chargement…</p>
+    </main>
+    <footer class="px-4 sm:px-8 py-5 bg-light-surface-container-lowest border-t-2 border-light-outline">
+      <div class="max-w-4xl mx-auto flex items-center gap-4"><img src="./assets/img/logo-enset.png" alt="ENSET Mohammedia" class="h-9 object-contain"><img src="./assets/img/logo-ade.png" alt="ADE ENSET" class="h-9 object-contain"></div>
+    </footer>
+  </div>
+  <script>
+  (function () {
+    var root = document.getElementById('ev');
+    var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function long(iso) { var d = new Date(iso + 'T12:00:00'); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); }
+    function box(label, value) { return value ? '<div class="p-4 bg-light-surface-container-low border-2 border-light-outline rounded"><span class="font-label text-label-sm text-light-on-surface-variant uppercase block mb-1">' + esc(label) + '</span><span class="font-body text-body-md">' + esc(value) + '</span></div>' : ''; }
+    function section(title, inner) { return inner ? '<section class="flex flex-col gap-2"><h2 class="font-headline text-headline-sm">' + esc(title) + '</h2>' + inner + '</section>' : ''; }
+    function para(t) { return t ? '<p class="font-body text-body-lg text-light-on-surface-variant text-pretty">' + esc(t) + '</p>' : ''; }
+    function fail(msg) { root.innerHTML = '<div class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-8"><h1 class="font-display text-headline-md mb-2">Événement introuvable</h1><p class="font-body text-body-lg text-light-on-surface-variant mb-4">' + esc(msg) + '</p><a href="./public.html" class="font-label text-label-md text-light-primary hover:underline">Retour à l\'agenda</a></div>'; }
+    var ref = new URLSearchParams(location.search).get('ref');
+    if (!ref) return fail('Aucune référence d\'événement indiquée.');
+    fetch('./api/public/evenement_public.php?ref=' + encodeURIComponent(ref), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) return fail(d.error || 'Cet événement n\'est pas publié.');
+      var v = d.evenement; document.title = v.titre + ' - N7SL ENSET';
+      var fin = v.date_fin && v.date_fin !== v.date_debut ? ' → ' + long(v.date_fin) : '';
+      var etat = { a_venir: ['À venir', 'bg-light-tertiary-container text-light-on-tertiary-container'], en_cours: ['En cours', 'bg-light-secondary-container text-light-on-secondary-container'], realisee: ['Réalisé', 'bg-light-surface-container-high'] }[v.etat];
+      var clubs = v.clubs.map(function (c) { return esc(c.nom); }).join(' · ') || 'Association des Étudiants (ADE)';
+      var medals = ['🥇', '🥈', '🥉'];
+      var prix = v.prix.length ? '<ul class="flex flex-col gap-2">' + v.prix.map(function (p) {
+        return '<li class="flex items-start gap-3 p-4 bg-light-surface-container-lowest border-2 border-light-outline rounded shadow-brutal-sm"><span class="text-[28px] leading-none" aria-hidden="true">' + (p.rang && p.rang <= 3 ? medals[p.rang - 1] : '🏆') + '</span><span><strong class="font-label text-label-lg block">' + esc(p.intitule) + (p.rang ? ' · ' + (p.rang === 1 ? '1er' : p.rang + 'e') + ' rang' : '') + '</strong><span class="font-body text-body-md text-light-on-surface-variant">' + (p.laureat ? 'Lauréat : ' + esc(p.laureat) : '') + (p.description ? (p.laureat ? ' · ' : '') + esc(p.description) : '') + '</span></span></li>';
+      }).join('') + '</ul>' : '';
+      var bilan = v.bilan ? '<div class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + box('Participants', String(v.bilan.participants)) + '</div>' + para(v.bilan.resume) + (v.bilan.points_forts ? '<p class="font-body text-body-md"><strong>Points forts :</strong> ' + esc(v.bilan.points_forts) + '</p>' : '') + '</div>' : '';
+      root.innerHTML =
+        '<article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 sm:p-8 flex flex-col gap-4">' +
+          '<div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 ' + etat[1] + ' border-2 border-light-outline rounded font-label text-label-sm">' + etat[0] + '</span><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + esc(v.type) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + esc(v.reference) + '</span></div>' +
+          '<h1 class="font-display text-display-lg-mobile md:text-display-lg text-balance">' + esc(v.titre) + '</h1>' +
+          '<p class="font-label text-label-lg">Organisé par ' + clubs + '</p>' + para(v.description) +
+          '<div class="flex flex-wrap gap-3 pt-2"><button type="button" id="ics" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event</span><span>Ajouter à mon agenda</span></button><button type="button" id="share" class="inline-flex items-center gap-1.5 px-4 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span><span>Copier le lien</span></button></div>' +
+        '</article>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + box('Date', long(v.date_debut) + fin) + box('Horaire', v.heure_debut + ' – ' + v.heure_fin) + box('Lieu', v.lieu || 'À préciser') + box('Public concerné', v.public_cible) + box(v.etat === 'realisee' ? 'Participants attendus' : 'Participants attendus', v.nb_participants_prevus ? String(v.nb_participants_prevus) : '') + '</div>' +
+        section('Objectifs', para(v.objectifs)) + section('Intervenants', para(v.intervenants)) +
+        section('Prix décernés', prix) + section('Bilan de l\'événement', bilan);
+      document.getElementById('share').addEventListener('click', function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(function () { b.lastElementChild.textContent = 'Lien copié'; }, function () { b.lastElementChild.textContent = location.href; }); });
+      document.getElementById('ics').addEventListener('click', function () {
+        function ics(date, time) { return date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00'; }
+        var t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//N7SL ENSET//FR', 'BEGIN:VEVENT', 'UID:' + v.reference + '@n7sl.enset', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''),
+          'DTSTART:' + ics(v.date_debut, v.heure_debut), 'DTEND:' + ics(v.date_fin || v.date_debut, v.heure_fin), 'SUMMARY:' + v.titre.replace(/[,;\n]/g, ' '), 'LOCATION:' + (v.lieu || 'ENSET Mohammedia').replace(/[,;\n]/g, ' '), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = v.reference + '.ics'; a.click();
+      });
+    }).catch(function () { fail('Le serveur est momentanément injoignable.'); });
+  })();
+  </script>
+  <script defer src="./js/session-badge.js"></script>
+</body>
+</html>

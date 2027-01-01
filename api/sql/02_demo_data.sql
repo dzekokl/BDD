@@ -86,33 +86,33 @@ INSERT INTO `Personne` (`id_personne`,`nom`,`prenom`,`sexe`,`date_naissance`,`ci
 INSERT INTO `Etudiant` (`id_etudiant`,`id_personne`,`cne`,`filiere`,`niveau`,`annee_universitaire`) VALUES
 (1,1,'R130000001','II-BDCC','2A',@annee),
 (2,2,'R130000002','GTR','2A',@annee),
-(3,10,'R130000003','G2E','1A',@annee),
-(4,11,'R130000004','GM','2A',@annee),
+(3,10,'R130000003','GEER','1A',@annee),
+(4,11,'R130000004','GMSI','2A',@annee),
 (5,12,'R130000005','GLSID','3A',@annee),
 (6,13,'R130000006','II-BDCC','1A',@annee),
 (7,14,'R130000007','GTR','2A',@annee),
-(8,15,'R130000008','G2E','3A',@annee),
-(9,16,'R130000009','GM','1A',@annee),
+(8,15,'R130000008','GEER','3A',@annee),
+(9,16,'R130000009','GMSI','1A',@annee),
 (10,17,'R130000010','GLSID','2A',@annee),
 (11,18,'R130000011','II-BDCC','3A',@annee),
 (12,19,'R130000012','GTR','1A',@annee),
-(13,20,'R130000013','G2E','2A',@annee),
-(14,21,'R130000014','GM','3A',@annee),
+(13,20,'R130000013','GEER','2A',@annee),
+(14,21,'R130000014','GMSI','3A',@annee),
 (15,22,'R130000015','GLSID','1A',@annee),
 (16,23,'R130000016','II-BDCC','2A',@annee),
 (17,24,'R130000017','GTR','3A',@annee),
-(18,25,'R130000018','G2E','1A',@annee),
-(19,26,'R130000019','GM','2A',@annee),
+(18,25,'R130000018','GEER','1A',@annee),
+(19,26,'R130000019','GMSI','2A',@annee),
 (20,27,'R130000020','GLSID','3A',@annee),
 (21,28,'R130000021','II-BDCC','1A',@annee),
 (22,29,'R130000022','GTR','2A',@annee),
-(23,30,'R130000023','G2E','3A',@annee),
-(24,31,'R130000024','GM','1A',@annee),
+(23,30,'R130000023','GEER','3A',@annee),
+(24,31,'R130000024','GMSI','1A',@annee),
 (25,32,'R130000025','GLSID','2A',@annee),
 (26,33,'R130000026','II-BDCC','3A',@annee),
 (27,34,'R130000027','GTR','1A',@annee),
-(28,35,'R130000028','G2E','2A',@annee),
-(29,36,'R130000029','GM','3A',@annee),
+(28,35,'R130000028','GEER','2A',@annee),
+(29,36,'R130000029','GMSI','3A',@annee),
 (30,37,'R130000030','GLSID','1A',@annee);
 
 -- ---------- 8.4 Parrains, personnel ----------
@@ -123,8 +123,8 @@ INSERT INTO `Parrain` (`id_parrain`,`id_personne`,`grade`,`departement`,`bureau`
 
 INSERT INTO `Personnel_administratif` (`id_personnel`,`id_personne`,`fonction`,`service`,`bureau`,`telephone_interne`,`role_workflow`) VALUES
 (1,6,'Trésorier / Logistique ADE','ADE ENSET','ADE-01','4101','ADE'),
-(2,7,'Responsable Vie Estudiantine','Direction Vie Estudiantine','VE-01','4100','RVE'),
-(3,8,'Responsable Administration','Administration ENSET','ADM-01','4102','ADMINISTRATION'),
+(2,7,'Responsable de la Vie Estudiantine (activités para-universitaires)','Vie Estudiantine','VE-01','4100','RVE'),
+(3,8,'Vice-Directeur Vie Étudiante, Entrepreneuriat et Inclusion','Vice-Direction VEEI','ADM-01','4102','ADMINISTRATION'),
 (4,9,'Secrétaire générale','Secrétariat général','SG-01','4001','SG');
 
 -- ---------- 8.5 Clubs, parrainages ----------
@@ -142,6 +142,8 @@ INSERT INTO `Parrainer` (`id_parrain`,`id_club`,`date_debut_parrainage`,`date_fi
 -- ---------- 8.6 Bureaux des clubs (mandat en cours) ----------
 INSERT INTO `Diriger_club` (`id_etudiant`,`id_club`,`poste`,`annee_poste_club`,`date_debut_poste`,`date_fin_poste`) VALUES
 (1,1,'Président',@annee,'2026-09-15',NULL),
+(5,1,'Président','2025-2026','2025-09-20','2026-06-30'),
+(6,1,'Trésorier','2025-2026','2025-09-20','2026-06-30'),
 (3,1,'Vice-président',@annee,'2026-09-15',NULL),
 (4,1,'Secrétaire général',@annee,'2026-09-15',NULL),
 (5,1,'Trésorier',@annee,'2026-09-15',NULL),
@@ -187,6 +189,8 @@ INSERT INTO `Adhesion` (`id_etudiant`,`id_club`,`fonction`,`date_adhesion`,`date
 -- ---------- 8.8 Bureau de l'ADE (étudiants, mandat en cours) ----------
 INSERT INTO `Mandat_ADE` (`id_etudiant`,`poste`,`annee_universitaire`,`date_debut`,`date_fin`) VALUES
 (26,'Président','2026-2027','2026-09-20',NULL),
+(30,'Président','2025-2026','2025-09-25','2026-06-30'),
+(29,'Trésorier','2025-2026','2025-09-25','2026-06-30'),
 (27,'Vice-président','2026-2027','2026-09-20',NULL),
 (28,'Trésorier','2026-2027','2026-09-20',NULL),
 (29,'Responsable événements','2026-2027','2026-09-20',NULL),
@@ -201,6 +205,14 @@ INSERT INTO `Salle` (`id_salle`,`code`,`nom_salle`,`type`,`capacite`,`batiment`,
 (5,'AMPHI-B','Amphithéâtre B','Amphithéâtre',150,'Bâtiment Principal','Vidéoprojecteur, Sonorisation',1),
 (6,'LABO-INFO','Laboratoire Informatique E1','Laboratoire',40,'Bâtiment E','40 postes, Vidéoprojecteur (en travaux)',0);
 
+-- ---------- 8.9b Catalogue matériel & logistique ----------
+INSERT INTO `Materiel` (`id_materiel`,`categorie`,`designation`) VALUES
+(1,'MATERIEL','Vidéoprojecteur'),(2,'MATERIEL','Micro sans fil'),(3,'MATERIEL','Sonorisation portable'),(4,'MATERIEL','Rallonge électrique'),
+(5,'MATERIEL','Table pliante'),(6,'MATERIEL','Chaise supplémentaire'),(7,'MATERIEL','Tableau blanc mobile'),(8,'MATERIEL','Ordinateur portable (prêt)'),
+(9,'MATERIEL','Banderole / kakémono'),(10,'MATERIEL','Appareil photo'),(11,'MATERIEL','Imprimante 3D'),(12,'MATERIEL','Routeur Wi-Fi'),
+(13,'LOGISTIQUE','Restauration / pause café'),(14,'LOGISTIQUE','Eau et boissons'),(15,'LOGISTIQUE','Agents de sécurité'),(16,'LOGISTIQUE','Transport / navette'),
+(17,'LOGISTIQUE','Hébergement des invités'),(18,'LOGISTIQUE','Nettoyage après activité'),(19,'LOGISTIQUE','Accès parking invités'),(20,'LOGISTIQUE','Personnel technique (électricien)');
+
 -- ---------- 8.10 Budget ADE ----------
 INSERT INTO `Budget_ADE` (`annee_universitaire`,`semestre`,`montant`,`date_debut`,`date_fin`) VALUES
 ('2025-2026','S2',90000.00,'2026-02-01','2026-07-31'),
@@ -209,16 +221,16 @@ INSERT INTO `Budget_ADE` (`annee_universitaire`,`semestre`,`montant`,`date_debut
 
 -- ---------- 8.11 Activités (un exemple par état du circuit) ----------
 INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`subvention_accordee`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`id_etudiant_createur`,`id_etape_courante`) VALUES
-(1,'ACT-2026-001','Journée Portes Ouvertes Robotique','Journée portes ouvertes','Démonstrations de robots et ateliers d’initiation pour les étudiants de première année.','Faire découvrir la robotique et recruter de nouveaux membres.','Étudiants 1A-2A',CURDATE() - INTERVAL 45 DAY,CURDATE() - INTERVAL 45 DAY,'14:00:00','18:00:00',120,3500.00,2000,'Équipe du club Robotique',0,NULL,'CLOTUREE',CURDATE() - INTERVAL 62 DAY,CURDATE() - INTERVAL 61 DAY,1,4),
+(1,'ACT-2026-001','Journée Portes Ouvertes Robotique','Journée portes ouvertes','Démonstrations de robots et ateliers d’initiation pour les étudiants de première année.','Faire découvrir la robotique et recruter de nouveaux membres.','Étudiants 1A-2A',CURDATE() - INTERVAL 45 DAY,CURDATE() - INTERVAL 45 DAY,'14:00:00','18:00:00',120,3500.00,2000,'Équipe du club Robotique',0,NULL,'CLOTUREE',CURDATE() - INTERVAL 62 DAY,CURDATE() - INTERVAL 61 DAY,1,6),
 (2,'ACT-2026-002','Hackathon IA 48h','Hackathon','48 heures pour concevoir un prototype d’IA au service du campus.','Encourager le travail en équipe et la culture data.','Tous niveaux',CURDATE() + INTERVAL 20 DAY,CURDATE() + INTERVAL 21 DAY,'09:00:00','18:00:00',80,12000.00,7000,'Ingénieurs partenaires, jury externe',1,'Branchements électriques pour 80 postes, 80 repas par jour, connexion Internet renforcée','ACCEPTEE',CURDATE() - INTERVAL 38 DAY,CURDATE() - INTERVAL 37 DAY,11,5),
 (3,'ACT-2026-003','Atelier Arduino','Atelier','Initiation à la programmation de microcontrôleurs.','Maîtriser les bases d’Arduino.','1A-2A',CURDATE() + INTERVAL 25 DAY,CURDATE() + INTERVAL 25 DAY,'14:00:00','17:00:00',40,1500.00,NULL,'Membres du club Robotique',0,NULL,'EN_ATTENTE_PARRAINS',CURDATE() - INTERVAL 3 DAY,CURDATE() - INTERVAL 2 DAY,1,2),
 (4,'ACT-2026-004','Conférence Cybersécurité','Conférence','Conférence sur les menaces actuelles et les bonnes pratiques.','Sensibiliser aux risques numériques.','Tous niveaux',CURDATE() + INTERVAL 14 DAY,CURDATE() + INTERVAL 14 DAY,'10:00:00','12:00:00',150,2000.00,NULL,'M. Karim Tazi, expert sécurité',0,NULL,'EN_ATTENTE_ADE',CURDATE() - INTERVAL 8 DAY,CURDATE() - INTERVAL 7 DAY,11,3),
 (5,'ACT-2026-005','Soirée culturelle de fin de semestre','Soirée','Musique, théâtre et projections organisés par le club Arts & Culture.','Rassembler la communauté étudiante.','Tous niveaux',CURDATE() + INTERVAL 12 DAY,CURDATE() + INTERVAL 12 DAY,'18:00:00','22:00:00',200,6000.00,NULL,'Troupe de théâtre du club',0,NULL,'EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 14 DAY,CURDATE() - INTERVAL 13 DAY,19,4),
 (6,'ACT-2026-006','Tournoi e-sport inter-filières','Compétition','Tournoi amical entre filières (brouillon non encore soumis).','Favoriser la cohésion entre filières.','Tous niveaux',CURDATE() + INTERVAL 18 DAY,CURDATE() + INTERVAL 18 DAY,'13:00:00','19:00:00',60,1800.00,NULL,'Arbitres du club',0,NULL,'BROUILLON',CURDATE() - INTERVAL 1 DAY,NULL,2,1),
-(7,'ACT-2026-007','Gala annuel ENSET','Gala','Soirée de gala avec remise de prix et dîner.','Valoriser les réussites de l’année.','Étudiants et invités',CURDATE() + INTERVAL 30 DAY,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00',250,15000.00,NULL,'Présentateur professionnel, traiteur',1,'Traiteur (250 couverts), sécurité, sonorisation et éclairage de scène','EN_ATTENTE_SG',CURDATE() - INTERVAL 25 DAY,CURDATE() - INTERVAL 24 DAY,20,5),
+(7,'ACT-2026-007','Gala annuel ENSET','Gala','Soirée de gala avec remise de prix et dîner.','Valoriser les réussites de l’année.','Étudiants et invités',CURDATE() + INTERVAL 30 DAY,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00',250,15000.00,NULL,'Présentateur professionnel, traiteur',1,'Traiteur (250 couverts), sécurité, sonorisation et éclairage de scène','EN_ATTENTE_RESPONSABLE',CURDATE() - INTERVAL 25 DAY,CURDATE() - INTERVAL 24 DAY,20,6),
 (8,'ACT-2026-008','Collecte de dons solidaire','Action sociale','Collecte de vêtements et de fournitures scolaires.','Soutenir des associations locales.','Tous niveaux',CURDATE() + INTERVAL 8 DAY,CURDATE() + INTERVAL 8 DAY,'10:00:00','16:00:00',40,300.00,NULL,'Bénévoles du club',0,NULL,'REFUSEE_PARRAIN',CURDATE() - INTERVAL 6 DAY,CURDATE() - INTERVAL 5 DAY,19,2),
 (9,'ACT-2026-009','Sortie au salon de la robotique','Sortie','Visite d’un salon professionnel avec ateliers.','Rencontrer des entreprises du secteur.','2A-3A',CURDATE() + INTERVAL 16 DAY,CURDATE() + INTERVAL 16 DAY,'08:00:00','18:00:00',25,4000.00,NULL,'Guide du salon',0,NULL,'REFUSEE_ADE',CURDATE() - INTERVAL 12 DAY,CURDATE() - INTERVAL 11 DAY,1,3),
-(10,'ACT-2026-010','Workshop Python pour la data','Atelier','Atelier pratique sur pandas et la visualisation.','Acquérir les bases de l’analyse de données.','1A-2A',CURDATE() + INTERVAL 6 DAY,CURDATE() + INTERVAL 6 DAY,'14:00:00','17:00:00',35,500.00,500,'Membres du club Informatique & IA',0,NULL,'ACCEPTEE',CURDATE() - INTERVAL 20 DAY,CURDATE() - INTERVAL 19 DAY,11,4),
+(10,'ACT-2026-010','Workshop Python pour la data','Atelier','Atelier pratique sur pandas et la visualisation.','Acquérir les bases de l’analyse de données.','1A-2A',CURDATE() + INTERVAL 6 DAY,CURDATE() + INTERVAL 6 DAY,'14:00:00','17:00:00',35,500.00,500,'Membres du club Informatique & IA',0,NULL,'ACCEPTEE',CURDATE() - INTERVAL 20 DAY,CURDATE() - INTERVAL 19 DAY,11,6),
 (11,'ACT-2026-011','Exposition photo du campus','Exposition','Exposition des meilleurs clichés du concours photo.','Valoriser la création artistique étudiante.','Tous niveaux',CURDATE() + INTERVAL 22 DAY,CURDATE() + INTERVAL 22 DAY,'10:00:00','17:00:00',100,2500.00,NULL,'Photographes du club',0,NULL,'REFUSEE_ADMINISTRATION',CURDATE() - INTERVAL 18 DAY,CURDATE() - INTERVAL 17 DAY,19,4),
 (12,'ACT-2026-012','Soirée jeux de société','Soirée','Soirée conviviale ouverte à tous les étudiants.','Créer du lien entre les étudiants.','Tous niveaux',CURDATE() + INTERVAL 40 DAY,CURDATE() + INTERVAL 40 DAY,'18:00:00','22:00:00',90,3000.00,NULL,'Animateurs du club',1,'Sécurité et sonorisation pour la soirée','REFUSEE_SG',CURDATE() - INTERVAL 16 DAY,CURDATE() - INTERVAL 15 DAY,20,5);
 
@@ -243,12 +255,14 @@ INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statu
 ('ACCEPTE',NULL,NOW() - INTERVAL 61 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',1,1,1,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 60 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',1,2,3,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 59 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',1,3,6,NULL),
-('ACCEPTE',NULL,NOW() - INTERVAL 57 DAY,'EN_ATTENTE_ADMINISTRATION','ACCEPTEE',1,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 58 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',1,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 57 DAY,'EN_ATTENTE_RESPONSABLE','ACCEPTEE',1,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 37 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',2,1,18,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 36 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_PARRAINS',2,2,4,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 35 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',2,2,3,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 34 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',2,3,6,NULL),
-('ACCEPTE',NULL,NOW() - INTERVAL 32 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',2,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 33 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',2,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 32 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_SG',2,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 30 DAY,'EN_ATTENTE_SG','ACCEPTEE',2,5,9,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',3,1,1,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 1 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_PARRAINS',3,2,3,1),
@@ -260,25 +274,27 @@ INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statu
 ('ACCEPTE',NULL,NOW() - INTERVAL 24 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',7,1,27,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 23 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',7,2,5,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 22 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',7,3,6,NULL),
-('ACCEPTE',NULL,NOW() - INTERVAL 20 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',7,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 20 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',7,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 5 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',8,1,26,3),
-('REFUSE','Calendrier chargé : proposer une date après la période des examens.',NOW() - INTERVAL 4 DAY,'EN_ATTENTE_PARRAINS','REFUSEE_PARRAIN',8,2,5,3),
+('REFUSE','Calendrier chargé : proposer une date après la période des examens.',NOW() - INTERVAL 4 DAY,'EN_ATTENTE_PARRAINS','REFUSEE_PARRAIN',8,2,5,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',9,1,1,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 10 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',9,2,3,1),
 ('ACCEPTE',NULL,NOW() - INTERVAL 19 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',10,1,18,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 18 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',10,2,4,2),
 ('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',10,3,6,NULL),
-('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_ADMINISTRATION','ACCEPTEE',10,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 16 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',10,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_RESPONSABLE','ACCEPTEE',10,6,7,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 17 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',11,1,26,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 16 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',11,2,5,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',11,3,6,NULL),
+('REFUSE','Dossier incomplet : le programme détaillé et la liste des intervenants sont à compléter.',NOW() - INTERVAL 14 DAY,'EN_ATTENTE_ADMINISTRATION','REFUSEE_ADMINISTRATION',11,4,8,NULL),
 ('ACCEPTE',NULL,NOW() - INTERVAL 15 DAY,'BROUILLON','EN_ATTENTE_PARRAINS',12,1,27,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 14 DAY,'EN_ATTENTE_PARRAINS','EN_ATTENTE_ADE',12,2,5,3),
 ('ACCEPTE',NULL,NOW() - INTERVAL 13 DAY,'EN_ATTENTE_ADE','EN_ATTENTE_ADMINISTRATION',12,3,6,NULL),
-('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_SG',12,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 12 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',12,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 11 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_SG',12,6,7,NULL),
 ('REFUSE','Sécurité et sonorisation indisponibles à cette date.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_SG','REFUSEE_SG',12,5,9,NULL),
-('REFUSE','Budget supérieur à l’enveloppe disponible : réduire la demande ou la répartir sur le semestre suivant.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_ADE','REFUSEE_ADE',9,3,6,NULL),
-('REFUSE','Dossier incomplet : le programme détaillé et la liste des intervenants sont à compléter.',NOW() - INTERVAL 16 DAY,'EN_ATTENTE_ADMINISTRATION','REFUSEE_ADMINISTRATION',11,4,8,NULL);
+('REFUSE','Budget supérieur à l’enveloppe disponible : réduire la demande ou la répartir sur le semestre suivant.',NOW() - INTERVAL 9 DAY,'EN_ATTENTE_ADE','REFUSEE_ADE',9,3,6,NULL);
 
 -- ---------- 8.13 Réservations de salles (confirmées à l'acceptation finale) ----------
 INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
@@ -288,7 +304,7 @@ INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut
 (3,3,CURDATE() + INTERVAL 25 DAY,'14:00:00','17:00:00','EN_ATTENTE'),
 (4,1,CURDATE() + INTERVAL 14 DAY,'10:00:00','12:00:00','EN_ATTENTE'),
 (5,4,CURDATE() + INTERVAL 12 DAY,'18:00:00','22:00:00','EN_ATTENTE'),
-(7,1,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00','EN_ATTENTE'),
+(7,1,CURDATE() + INTERVAL 30 DAY,'19:00:00','23:00:00','CONFIRMEE'),
 (8,4,CURDATE() + INTERVAL 8 DAY,'10:00:00','16:00:00','ANNULEE'),
 (9,4,CURDATE() + INTERVAL 16 DAY,'08:00:00','18:00:00','ANNULEE'),
 (10,3,CURDATE() + INTERVAL 6 DAY,'14:00:00','17:00:00','CONFIRMEE'),
@@ -342,11 +358,13 @@ INSERT INTO `Photo` (`id_activite`,`fichier`,`legende`,`mime`,`taille`,`date_ajo
 
 -- ---------- Événement organisé directement par l'ADE (sans club ni parrain) ----------
 INSERT INTO `Activite` (`id_activite`,`reference`,`titre`,`type`,`description`,`objectifs`,`public_cible`,`date_debut`,`date_fin`,`heure_debut`,`heure_fin`,`nb_participants_prevus`,`budget_prevu`,`intervenants`,`logistique_requise`,`logistique_detail`,`statut`,`date_creation`,`date_soumission`,`organisateur_type`,`id_etudiant_createur`,`id_personnel_createur`,`id_etape_courante`) VALUES
-(13,'ACT-2026-013','Journée d’intégration des nouveaux étudiants','Journée d’intégration','Journée d’accueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter l’intégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de l’ADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_ADMINISTRATION',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,4);
+(13,'ACT-2026-013','Journée d’intégration des nouveaux étudiants','Journée d’intégration','Journée d’accueil, visite du campus et présentation des clubs aux nouveaux étudiants.','Faciliter l’intégration des étudiants de première année.','Étudiants 1A',CURDATE() + INTERVAL 35 DAY,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00',180,5000.00,'Bureau de l’ADE',1,'Sonorisation, rafraîchissements et signalétique pour 180 personnes','EN_ATTENTE_SG',CURDATE() - INTERVAL 2 DAY,CURDATE() - INTERVAL 2 DAY,'ADE',NULL,1,5);
 INSERT INTO `Validation` (`decision`,`motif_refus`,`date_decision`,`ancien_statut`,`nouveau_statut`,`id_activite`,`id_etape`,`id_personne`,`id_club`) VALUES
-('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_ADMINISTRATION',13,1,6,NULL);
+('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,NULL,'EN_ATTENTE_ADMINISTRATION',13,1,6,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 2 DAY,'EN_ATTENTE_ADMINISTRATION','EN_ATTENTE_RESPONSABLE',13,4,8,NULL),
+('ACCEPTE',NULL,NOW() - INTERVAL 1 DAY,'EN_ATTENTE_RESPONSABLE','EN_ATTENTE_SG',13,6,7,NULL);
 INSERT INTO `Reserver` (`id_activite`,`id_salle`,`date_reservation`,`heure_debut_res`,`heure_fin_res`,`statut_reservation`) VALUES
-(13,4,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00','EN_ATTENTE');
+(13,4,CURDATE() + INTERVAL 35 DAY,'09:00:00','16:00:00','CONFIRMEE');
 INSERT INTO `Document` (`type`,`fichier`,`mime`,`taille`,`date_generation`,`version`,`recu_papier`,`id_activite`,`id_personnel_emetteur`) VALUES
 ('FICHE_ACTIVITE','storage/documents/fiche_activite_13_v1.html','text/html',6200,NOW() - INTERVAL 2 DAY,1,0,13,1);
 
@@ -355,11 +373,12 @@ INSERT INTO `Notification` (`id_personne`,`id_activite`,`type`,`message`,`lu`,`d
 (4,3,'workflow','Nouvelle activité à examiner : « Atelier Arduino » (club Robotique).',0,NOW() - INTERVAL 3 DAY),
 (1,3,'workflow','Le parrain du club Robotique a accepté « Atelier Arduino » ; l’avis du club Informatique & IA est attendu.',0,NOW() - INTERVAL 2 DAY),
 (6,4,'workflow','Nouvelle activité à vérifier : « Conférence Cybersécurité ».',0,NOW() - INTERVAL 6 DAY),
-(8,5,'workflow','« Soirée culturelle de fin de semestre » attend la validation de l’Administration.',0,NOW() - INTERVAL 12 DAY),
-(9,7,'workflow','Visa logistique requis pour « Gala annuel ENSET » (traiteur, sécurité, sonorisation).',0,NOW() - INTERVAL 4 DAY),
+(8,5,'workflow','« Soirée culturelle de fin de semestre » est à valider : matériel et salle.',0,NOW() - INTERVAL 11 DAY),
+(7,7,'workflow','« Gala annuel ENSET » a été accepté par la Vice-Direction : décision finale attendue.',0,NOW() - INTERVAL 20 DAY),
+(9,13,'workflow','Visa logistique requis pour « Journée d’intégration des nouveaux étudiants » (sonorisation, signalétique).',0,NOW() - INTERVAL 1 DAY),
 (26,8,'refus','« Collecte de dons solidaire » a été refusée par le parrain : calendrier chargé.',0,NOW() - INTERVAL 5 DAY),
 (1,9,'refus','« Sortie au salon de la robotique » a été refusée par l’ADE : budget supérieur à l’enveloppe.',1,NOW() - INTERVAL 9 DAY),
-(26,11,'refus','« Exposition photo du campus » a été refusée par l’Administration : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
+(26,11,'refus','« Exposition photo du campus » a été refusée par la Vice-Direction : dossier incomplet.',0,NOW() - INTERVAL 16 DAY),
 (27,12,'refus','« Soirée jeux de société » a été refusée par le Secrétariat général.',0,NOW() - INTERVAL 13 DAY),
 (18,2,'validation','« Hackathon IA 48h » est validée. Vous pouvez imprimer l’autorisation.',1,NOW() - INTERVAL 26 DAY),
 (1,1,'bilan','Le bilan de « Journée Portes Ouvertes Robotique » a été archivé.',1,NOW() - INTERVAL 43 DAY);
@@ -379,5 +398,12 @@ INSERT INTO `Journal_audit` (`date_evenement`,`id_personne`,`action`,`cible`,`de
 INSERT INTO `Creneau_bloque` (`id_salle`,`date_blocage`,`heure_debut`,`heure_fin`,`motif`,`id_personne`) VALUES
 (1, CURDATE() + INTERVAL 10 DAY, '08:00:00', '12:00:00', 'Examens du semestre', 8),
 (4, CURDATE() + INTERVAL 14 DAY, '14:00:00', '18:00:00', 'Maintenance vidéoprojecteur', 8);
+
+-- Besoins des activités (2 et 13 : accordés par la Vice-Direction ; 3 : en attente d'examen ; 5 : retenus par l'ADE, décision de la Vice-Direction attendue)
+INSERT INTO `Besoin_activite` (`id_activite`,`id_materiel`,`quantite`,`approuve`,`quantite_approuvee`,`approuve_admin`) VALUES
+(2,1,2,1,2,1),(2,12,1,1,1,1),(2,8,10,1,6,1),(2,13,1,1,1,1),
+(3,4,5,NULL,NULL,NULL),(3,5,6,NULL,NULL,NULL),
+(5,3,1,1,1,NULL),(5,2,4,1,4,NULL),(5,15,2,1,2,NULL),
+(13,1,1,1,1,1),(13,9,3,1,3,1),(13,14,1,1,1,1);
 
 -- Fin du script.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bureau ADE — N7SL ENSET</title>
+  <title>Bureau ADE - N7SL ENSET</title>
 
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
@@ -69,11 +69,7 @@
             <p data-me="title" class="font-body text-body-md text-light-on-surface-variant truncate">Président ADE</p>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <a href="./index.html" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-sm">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
-            <span>Portails</span>
-          </a>
+        <div class="grid grid-cols-1 gap-2">
           <a href="./auth.html" data-logout class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-error-container hover:text-light-on-error-container font-label text-label-sm">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
             <span>Quitter</span>
@@ -91,10 +87,6 @@
           <span class="font-label text-label-sm text-light-on-surface-variant block truncate">ENSET · BUREAU ADE</span>
         </div>
       </a>
-      <a href="./index.html" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm whitespace-nowrap font-label text-label-sm">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
-          <span>Portails</span>
-        </a>
     </header>
 
     <!-- Dynamic Main Content Container -->
@@ -122,8 +114,8 @@
   </div>
 
   <!-- SPA View Templates -->
-  <template data-view="evenements-ade" data-nav="evenements-ade" data-title="Bureau ADE — Événements ADE — N7SL ENSET"><div></div></template>
-  <template data-view="demandes-a-viser" data-nav="demandes-a-viser" data-title="Bureau ADE — Demandes à viser — N7SL ENSET">
+  <template data-view="evenements-ade" data-nav="evenements-ade" data-title="Bureau ADE - Événements ADE - N7SL ENSET"><div></div></template>
+  <template data-view="demandes-a-viser" data-nav="demandes-a-viser" data-title="Bureau ADE - Demandes à viser - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -265,7 +257,7 @@
 
       </section>
   </template>
-  <template data-view="planning-inter-clubs" data-nav="planning-inter-clubs" data-title="Bureau ADE — Planning inter-clubs — N7SL ENSET">
+  <template data-view="planning-inter-clubs" data-nav="planning-inter-clubs" data-title="Bureau ADE - Planning inter-clubs - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -387,7 +379,7 @@
 
       </section>
   </template>
-  <template data-view="clubs-subventions" data-nav="clubs-subventions" data-title="Bureau ADE — Clubs &amp; Subventions — N7SL ENSET">
+  <template data-view="clubs-subventions" data-nav="clubs-subventions" data-title="Bureau ADE - Clubs &amp; Subventions - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -559,7 +551,9 @@
         </div>
       </section>
   </template>
-  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
+  <template data-view="activite-detail" data-nav="evenements-ade" data-title="Détail de l'activité - N7SL ENSET"></template>
+
+  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications - N7SL ENSET">
     <header>
         <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
           Paramètres &amp; notifications
@@ -698,8 +692,10 @@
   <script src="./js/store.js"></script>
   <script src="./js/core-ui.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/ade-views.js"></script>
+  <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>
 </body>

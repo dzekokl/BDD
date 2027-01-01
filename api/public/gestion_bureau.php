@@ -18,8 +18,7 @@ try {
     $pdo->beginTransaction();
     if (($d['action'] ?? '') === 'ajouter') {
         $poste = poste_valide($d['poste'] ?? '');
-        $s = $pdo->prepare("SELECT COUNT(*) FROM Diriger_club WHERE id_club = ? AND $actif"); $s->execute([$idc]);
-        if ((int)$s->fetchColumn() >= BUREAU_MAX) { $pdo->rollBack(); repondre(['ok' => false, 'error' => 'Le bureau est complet (' . BUREAU_MAX . '/' . BUREAU_MAX . '). Retirez un membre avant d’en ajouter un autre.'], 409); }
+        // Pas de plafond sur la taille du bureau : seuls les postes uniques (président, vice-président, secrétaire général, trésorier) sont limités à une personne.
         $e = etudiant_ou_creer($pdo, $d);
         $s = $pdo->prepare("SELECT COUNT(*) FROM Diriger_club WHERE id_club = ? AND id_etudiant = ? AND $actif"); $s->execute([$idc, $e['id_etudiant']]);
         if ((int)$s->fetchColumn()) { $pdo->rollBack(); repondre(['ok' => false, 'error' => 'Cette personne fait déjà partie du bureau.', 'field' => 'cne'], 409); }

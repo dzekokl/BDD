@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>N7SL — Historique de l'activité</title>
+  <title>N7SL - Historique de l'activité</title>
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
   <link rel="stylesheet" href="./css/tokens.css">
@@ -75,7 +75,7 @@
           <article class="bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-4 shadow-brutal-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="font-label text-label-md">
-                Étape ${esc(v.ordre_etape)} — ${esc(v.libelle_etape)}
+                Étape ${esc(v.ordre_etape)} - ${esc(v.libelle_etape)}
                 ${v.sigle_club || v.club_sigle ? `<span class="ml-2 px-2 py-0.5 text-xs border border-light-outline rounded bg-light-surface-container-low">${esc(v.club_sigle)}</span>` : ''}
               </div>
               <span class="px-2.5 py-0.5 text-xs font-mono border rounded ${badgeColor}">${esc(v.decision)}</span>
@@ -86,7 +86,7 @@
             </p>
             <p class="text-body-sm mt-1">
               <strong>Transition :</strong>
-              <code>${esc(v.ancien_statut || '—')}</code> → <code>${esc(v.nouveau_statut)}</code>
+              <code>${esc(v.ancien_statut || '-')}</code> → <code>${esc(v.nouveau_statut)}</code>
             </p>
             ${v.motif_refus ? `<p class="mt-2 p-2.5 bg-red-50 border border-red-300 rounded text-body-sm text-red-900"><strong>Motif de refus :</strong> ${esc(v.motif_refus)}</p>` : ''}
           </article>

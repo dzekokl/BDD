@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portail Club — N7SL ENSET</title>
+  <title>Portail Club - N7SL ENSET</title>
 
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
@@ -30,7 +30,7 @@
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
               <span class="font-label text-label-lg truncate">Mon Club</span>
             </span>
-            
+            <span role="status" title="Invitations à collaborer en attente" class="hidden inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded-full tabular-nums shrink-0"><span class="font-label text-label-md">0</span></span>
           </a>
           <a href="#nouvelle-demande" data-spa-nav="nouvelle-demande" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
@@ -53,6 +53,20 @@
             </span>
             
           </a>
+          <a href="#rapport-club" data-spa-nav="rapport-club" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">analytics</span>
+              <span class="font-label text-label-lg truncate">Rapport du club</span>
+            </span>
+            
+          </a>
+          <a href="#agenda-global" data-spa-nav="agenda-global" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg truncate">Agenda global</span>
+            </span>
+            
+          </a>
           <a href="#parametres" data-spa-nav="parametres" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
@@ -70,11 +84,7 @@
             <p data-me="title" class="font-body text-body-md text-light-on-surface-variant truncate">Présidente · Club GI</p>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <a href="./index.html" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-sm">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
-            <span>Portails</span>
-          </a>
+        <div class="grid grid-cols-1 gap-2">
           <a href="./auth.html" data-logout class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-error-container hover:text-light-on-error-container font-label text-label-sm">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
             <span>Quitter</span>
@@ -92,17 +102,13 @@
           <span class="font-label text-label-sm text-light-on-surface-variant block truncate">Club GI · Salma El Amrani</span>
         </div>
       </a>
-      <a href="#nouvelle-demande" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm whitespace-nowrap">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-          <span class="font-label text-label-md">Demande</span>
-        </a>
     </header>
 
     <!-- Dynamic Main Content Container -->
     <main id="spa-main" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto flex flex-col gap-6 lg:gap-8"></main>
 
     <!-- Static Mobile Bottom Navigation -->
-    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-5 gap-1">
+    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-6 gap-1">
       <a href="#mon-club" data-spa-nav="mon-club" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Mon Club</span>
@@ -119,6 +125,10 @@
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Bilans</span>
       </a>
+      <a href="#agenda-global" data-spa-nav="agenda-global" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Agenda</span>
+      </a>
       <a href="#parametres" data-spa-nav="parametres" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Param.</span>
@@ -127,7 +137,7 @@
   </div>
 
   <!-- SPA View Templates -->
-  <template data-view="mon-club" data-nav="mon-club" data-title="Portail Club — Club Génie Industriel — N7SL ENSET">
+  <template data-view="mon-club" data-nav="mon-club" data-title="Portail Club - Club Génie Industriel - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -181,7 +191,7 @@
             <div>
               <span class="font-label text-label-sm text-light-primary uppercase tabular-nums">#ACT-2026-046 · Déposé le 03 Déc 2026</span>
               <h3 class="font-headline text-headline-sm text-light-on-surface mt-1" data-design-text-token="headline-sm">
-                Visite Industrielle — Site OCP Jorf Lasfar
+                Visite Industrielle - Site OCP Jorf Lasfar
               </h3>
               <p class="font-body text-body-md text-light-on-surface-variant mt-0.5 tabular-nums" data-design-text-token="body-md">
                 22 Déc 2026 (08:00–18:00) · Transport universitaire · 40 étudiants
@@ -260,7 +270,7 @@
         <div>
           <span class="font-label text-label-sm text-light-tertiary uppercase">Dernière activité réalisée · 18 Nov 2026</span>
           <h2 class="font-headline text-headline-sm text-light-on-surface mt-1" data-design-text-token="headline-sm">
-            Forum Entreprises 2026 — 450 présents · 24 photos
+            Forum Entreprises 2026 - 450 présents · 24 photos
           </h2>
           <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
             Feuille de présence (presence_forum_2026.xlsx) et album photo publiés.
@@ -276,7 +286,7 @@
         </div>
       </section>
   </template>
-  <template data-view="nouvelle-demande" data-nav="nouvelle-demande" data-title="Portail Club — Nouvelle demande — N7SL ENSET">
+  <template data-view="nouvelle-demande" data-nav="nouvelle-demande" data-title="Portail Club - Nouvelle demande - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -437,7 +447,7 @@
 
       </form>
   </template>
-  <template data-view="bureau-club" data-nav="bureau-club" data-title="Portail Club — Bureau du club — N7SL ENSET">
+  <template data-view="bureau-club" data-nav="bureau-club" data-title="Portail Club - Bureau du club - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -585,7 +595,10 @@
 
       </section>
   </template>
-  <template data-view="bilans-presences" data-nav="bilans-presences" data-title="Portail Club — Bilans &amp; Présences — N7SL ENSET">
+  <template data-view="rapport-club" data-nav="rapport-club" data-title="Portail Club - Rapport du club - N7SL ENSET">
+    <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Rapport du club</h1>
+  </template>
+  <template data-view="bilans-presences" data-nav="bilans-presences" data-title="Portail Club - Bilans &amp; Présences - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -798,7 +811,7 @@
         <div class="px-6 py-4 bg-light-surface-container-low border-b-2 border-light-outline flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">
-              Activités réalisées — Bilans &amp; Émargements
+              Activités réalisées - Bilans &amp; Émargements
             </h2>
           </div>
           <span class="px-2.5 py-0.5 bg-light-surface-container border-2 border-light-outline rounded-sm font-label text-label-sm tabular-nums" data-design-text-token="label-sm">6 activités</span>
@@ -892,7 +905,7 @@
         </div>
       </section>
   </template>
-  <template data-view="depot-bilan-photos" data-nav="bilans-presences" data-title="Portail Club — Dépôt de bilan &amp; photos — N7SL ENSET">
+  <template data-view="depot-bilan-photos" data-nav="bilans-presences" data-title="Portail Club - Dépôt de bilan &amp; photos - N7SL ENSET">
     <div>
         <a href="#bilans-presences" class="inline-flex items-center gap-2 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
@@ -1031,7 +1044,11 @@
 
       </form>
   </template>
-  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
+  <template data-view="agenda-global" data-nav="agenda-global" data-title="Agenda global - N7SL ENSET"></template>
+
+  <template data-view="activite-detail" data-nav="agenda-global" data-title="Détail de l'activité - N7SL ENSET"></template>
+
+  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications - N7SL ENSET">
     <header>
         <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
           Paramètres &amp; notifications
@@ -1170,8 +1187,12 @@
   <script src="./js/store.js"></script>
   <script src="./js/core-ui.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/report.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/club-views.js"></script>
+  <script src="./js/views/club-report-views.js"></script>
+  <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>
 </body>

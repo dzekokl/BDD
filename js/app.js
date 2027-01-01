@@ -1,5 +1,5 @@
 /* ==========================================================================
-   N7SL-SPA — Dynamic UI Runtime (Re-binds cleanly on every SPA view swap)
+   N7SL-SPA - Dynamic UI Runtime (Re-binds cleanly on every SPA view swap)
    ========================================================================== */
 (function () {
   'use strict';
@@ -273,6 +273,11 @@
 
   function buildField(f, idPrefix) {
     const wrap = el('div', f.half ? '' : 'md:col-span-2');
+    if (f.type === 'html') {
+      const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      wrap.innerHTML = (f.label ? `<span class="block font-label text-label-md text-light-on-surface mb-1">${esc2(f.label)}${f.required ? ' *' : ''}</span>` : '') + (typeof f.html === 'function' ? f.html() : f.html) + (f.help ? `<p class="mt-1 font-body text-label-sm text-light-on-surface-variant">${esc2(f.help)}</p>` : '');
+      return wrap;
+    }
     const id = `${idPrefix}-${f.name}`;
     let ctrl;
     if (f.type === 'checkbox') {
@@ -300,7 +305,7 @@
           opt.value = typeof o === 'string' ? o : o.value;
           ctrl.appendChild(opt);
         });
-      } else { ctrl = el('input', CTRL); ctrl.type = f.type || 'text'; }
+      } else { ctrl = el('input', f.type === 'file' ? CTRL + ' n7-file-input' : CTRL); ctrl.type = f.type || 'text'; if (f.accept) ctrl.setAttribute('accept', f.accept); }
       ctrl.id = id;
       ctrl.name = f.name;
       if (f.placeholder && f.type !== 'select') ctrl.placeholder = f.placeholder;
@@ -326,7 +331,7 @@
     const uid = `dlg${++fieldSeq}`;
     const overlay = el('div', 'fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center p-4');
     overlay.setAttribute('data-n7sl-dialog', '');
-    const panel = el('div', 'n7sl-modal-panel w-full max-w-lg max-h-[90vh] overflow-y-auto bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-5 md:p-6 flex flex-col gap-4');
+    const panel = el('div', 'n7sl-modal-panel w-full ' + (cfg.wide ? 'max-w-2xl' : 'max-w-lg') + ' max-h-[90vh] overflow-y-auto bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-5 md:p-6 flex flex-col gap-4');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', `${uid}-title`);
@@ -846,7 +851,7 @@
     root.querySelectorAll('[data-soon]').forEach((el) => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
-        N7SL.toast(`${el.getAttribute('data-soon')} — bientôt disponible.`, 'info');
+        N7SL.toast(`${el.getAttribute('data-soon')} - bientôt disponible.`, 'info');
       });
     });
 
@@ -928,7 +933,7 @@
             if (sp.textContent.trim() === 'Disponible') sp.textContent = 'Réservé';
           });
         }
-        N7SL.toast(`Salle réservée — ${label}`, 'success');
+        N7SL.toast(`Salle réservée - ${label}`, 'success');
       });
     });
 
@@ -1027,6 +1032,7 @@
         });
       });
       const loginErr = (() => { let e = root.querySelector('#login-error'); if (!e) { e = document.createElement('p'); e.id = 'login-error'; e.setAttribute('role', 'alert'); e.className = 'hidden p-2.5 border-2 border-light-outline bg-light-error-container text-light-on-error-container rounded font-label text-label-md'; loginForm.insertBefore(e, loginForm.firstChild); } return e; })();
+      if (new URLSearchParams(location.search).get('expired') === '1') { loginErr.textContent = 'Votre session a expiré (inactivité ou déconnexion depuis un autre appareil). Reconnectez-vous pour reprendre là où vous étiez.'; loginErr.classList.remove('hidden'); }
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         loginErr.classList.add('hidden');

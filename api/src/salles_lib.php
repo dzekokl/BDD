@@ -18,7 +18,7 @@ function journaliser(array $u, string $action, string $cible, string $detail = '
 
 // L'activité est-elle organisée par un club que la personne préside ?
 function dirige_activite(array $u, int $idActivite): bool {
-    $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = ?');
+    $st = db()->prepare('SELECT id_club FROM Organiser WHERE id_activite = ? AND reponse = \'ACCEPTEE\'');
     $st->execute([$idActivite]);
     return (bool)array_intersect(array_column($u['clubs_diriges'], 'id_club'), $st->fetchAll(PDO::FETCH_COLUMN));
 }

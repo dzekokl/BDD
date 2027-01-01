@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendrier public étudiant — N7SL ENSET</title>
+  <title>Calendrier public étudiant - N7SL ENSET</title>
 
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
@@ -30,7 +30,7 @@
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">public</span>
             <span>Accès libre étudiant</span>
           </span>
-          <a href="./auth.html" class="inline-flex items-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm transition-transform duration-state-change hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-none font-label text-label-md whitespace-nowrap">
+          <a href="./auth.html" data-session-login="header" class="inline-flex items-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm transition-transform duration-state-change hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-none font-label text-label-md whitespace-nowrap">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
             <span>Connexion membres</span>
           </a>
@@ -58,6 +58,17 @@
         </div>
       </section>
 
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="pub-modes" class="flex flex-wrap gap-2" role="tablist" aria-label="Période">
+          <button type="button" role="tab" data-mode="avenir">À venir</button>
+          <button type="button" role="tab" data-mode="passe">Réalisés (avec prix et bilan)</button>
+        </div>
+        <div class="flex gap-2" role="tablist" aria-label="Affichage">
+          <button type="button" role="tab" data-view="liste" class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_list</span>Liste</button>
+          <button type="button" role="tab" data-view="calendrier" class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>Calendrier</button>
+        </div>
+      </div>
+
       <!-- Category Filter Tabs -->
       <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filtrer par catégorie">
         <button type="button" data-cat="all" role="tab" aria-selected="true" class="pub-filter px-4 py-2 bg-light-primary text-light-on-primary border-2 border-light-outline rounded shadow-brutal-sm font-label text-label-md whitespace-nowrap">Toutes (<span data-count="all">0</span>)
@@ -70,6 +81,20 @@
         </button>
       </div>
 
+      <section id="pub-cal" class="hidden flex flex-col gap-5" aria-label="Calendrier des événements">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" id="cal-prev" aria-label="Mois précédent" class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>
+            <h2 id="cal-title" class="font-headline text-headline-sm capitalize min-w-[11ch] text-center"></h2>
+            <button type="button" id="cal-next" aria-label="Mois suivant" class="n7-ic border-2 border-light-outline rounded bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button>
+            <button type="button" id="cal-today" class="px-3 py-2 bg-light-surface-container-lowest border-2 border-light-outline rounded font-label text-label-md hover:bg-light-surface-container-low">Aujourd'hui</button>
+          </div>
+          <p class="flex flex-wrap items-center gap-2 font-label text-label-sm"><span class="px-2.5 py-1 border-2 border-light-outline rounded bg-light-secondary-container">À venir</span><span class="px-2.5 py-1 border-2 border-light-outline rounded bg-light-surface-container-high text-light-on-surface-variant">Réalisé</span><span>🏆 prix décernés</span></p>
+        </div>
+        <div id="cal-grid"></div>
+        <p id="cal-empty" class="hidden font-body text-body-md text-light-on-surface-variant">Aucun événement ce mois-ci.</p>
+      </section>
+
       <div id="pub-featured"></div>
 
       <!-- Events Grid -->
@@ -81,6 +106,7 @@
 
   
   <script src="./js/store.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script>
   (function () {
     var N = window.N7SL, e = N.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -90,6 +116,7 @@
     function render(list) {
     function club(name) { return name || ''; }
     function where(r) { return r.place || ''; }
+    function more(r) { return '<a class="font-label text-label-md text-light-primary hover:underline w-full" href="./evenement.html?ref=' + encodeURIComponent(r.ref) + '">' + (r.nbPrix ? '🏆 ' + r.nbPrix + ' prix · ' : '') + 'Voir le détail →</a>'; }
     function cat(r) { return CAT[r.type] || 'culture'; }
     function attrs(r) { return 'data-cat="' + cat(r) + '" data-search="' + e((r.title + ' ' + club(r.clubId) + ' ' + where(r) + ' ' + r.type).toLowerCase()) + '"'; }
     var cnt = { all: list.length, conference: 0, atelier: 0, culture: 0 };
@@ -97,19 +124,81 @@
     document.querySelectorAll('[data-count]').forEach(function (s) { s.textContent = cnt[s.getAttribute('data-count')]; });
     var feat = list.slice().sort(function (a, b) { return b.attendance - a.attendance; })[0];
     var rest = list.filter(function (r) { return r !== feat; });
-    if (feat) document.getElementById('pub-featured').innerHTML = '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col justify-between gap-4" ' + attrs(feat) + '><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-sm">À la une</span><span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Validé</span></div><h2 class="font-display text-headline-md text-light-on-surface">' + e(feat.title) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">Organisé par <strong>' + e(club(feat.clubId)) + '</strong> · ' + e(feat.description) + '</p></div><div class="flex flex-wrap items-center gap-5 pt-3 border-t-2 border-light-outline-variant font-mono text-label-md text-light-on-surface"><span>' + e(N.dates.short(feat.date)) + ' · ' + e(feat.start) + '–' + e(feat.end) + '</span><span>' + e(where(feat)) + '</span></div></article>';
-    document.getElementById('pub-grid').innerHTML = rest.map(function (r) { return '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4" ' + attrs(r) + '><div class="flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + e(LAB[cat(r)]) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(N.dates.short(r.date)) + ' · ' + e(r.start) + '</span></div><h3 class="font-display text-headline-sm text-light-on-surface">' + e(r.title) + '</h3><p class="font-body text-body-md text-light-on-surface-variant">' + e(r.description.slice(0, 140)) + '</p></div><div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-light-outline-variant text-light-on-surface"><span class="font-label text-label-md">' + e(club(r.clubId)) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(where(r)) + '</span></div></article>'; }).join('');
+    if (feat) document.getElementById('pub-featured').innerHTML = '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md shadow-brutal p-6 flex flex-col justify-between gap-4" ' + attrs(feat) + '><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-0.5 bg-light-secondary-container text-light-on-secondary-container border-2 border-light-outline rounded font-label text-label-sm">À la une</span><span class="px-2.5 py-0.5 bg-light-tertiary-container text-light-on-tertiary-container border-2 border-light-outline rounded font-label text-label-sm">Validé</span></div><h2 class="font-display text-headline-md text-light-on-surface">' + e(feat.title) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">Organisé par <strong>' + e(club(feat.clubId)) + '</strong> · ' + e(feat.description) + '</p></div><div class="flex flex-wrap items-center gap-5 pt-3 border-t-2 border-light-outline-variant font-mono text-label-md text-light-on-surface"><span>' + e(N.dates.short(feat.date)) + ' · ' + e(feat.start) + '–' + e(feat.end) + '</span><span>' + e(where(feat)) + '</span>' + more(feat) + '</div></article>';
+    document.getElementById('pub-grid').innerHTML = rest.map(function (r) { return '<article class="pub-card bg-light-surface-container-lowest border-2 border-light-outline rounded-md p-5 shadow-brutal flex flex-col justify-between gap-4" ' + attrs(r) + '><div class="flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="px-2.5 py-0.5 bg-light-surface-container-high border-2 border-light-outline rounded font-label text-label-sm">' + e(LAB[cat(r)]) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(N.dates.short(r.date)) + ' · ' + e(r.start) + '</span></div><h3 class="font-display text-headline-sm text-light-on-surface">' + e(r.title) + '</h3><p class="font-body text-body-md text-light-on-surface-variant">' + e(r.description.slice(0, 140)) + '</p></div><div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-light-outline-variant text-light-on-surface"><span class="font-label text-label-md">' + e(club(r.clubId)) + '</span><span class="font-mono text-label-sm text-light-on-surface-variant">' + e(where(r)) + '</span>' + more(r) + '</div></article>'; }).join('');
     if (!list.length) { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); }
     }
-    fetch('./api/public/calendrier_public.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      render((d.activites || []).map(function (a) {
-        return { title: a.titre, type: a.type, description: a.description || '', date: a.date_debut, start: a.heure_debut, end: a.heure_fin,
-                 attendance: a.nb_participants_prevus || 0, clubId: (a.clubs || []).join(' · '), place: a.lieu || '' };
-      }).sort(function (x, y) { return (x.date + x.start).localeCompare(y.date + y.start); }));
-    }).catch(function () { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); });
+    var passe = location.hash === '#realisees';
+    function load() {
+      document.getElementById('pub-grid').innerHTML = ''; document.getElementById('pub-featured').innerHTML = '';
+      fetch('./api/public/calendrier_public.php' + (passe ? '?passe=1' : ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        var l = (d.activites || []).map(function (a) {
+          return { ref: a.reference, title: a.titre, type: a.type, description: a.description || '', date: a.date_debut, start: a.heure_debut, end: a.heure_fin,
+                   attendance: a.nb_participants_prevus || 0, clubId: (a.clubs || []).join(' · '), place: a.lieu || '', nbPrix: a.nb_prix || 0 };
+        });
+        l.sort(function (x, y) { return passe ? (y.date + y.start).localeCompare(x.date + x.start) : (x.date + x.start).localeCompare(y.date + y.start); });
+        var em = document.getElementById('pub-empty'); if (em) em.classList.add('hidden');
+        render(l);
+      }).catch(function () { var em = document.getElementById('pub-empty'); if (em) em.classList.remove('hidden'); });
+    }
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { passe = b.getAttribute('data-mode') === 'passe'; history.replaceState(null, '', passe ? '#realisees' : '#calendrier-public'); mark(); load(); });
+    });
+    function mark() { document.querySelectorAll('[data-mode]').forEach(function (b) { var on = (b.getAttribute('data-mode') === 'passe') === passe; b.setAttribute('aria-selected', on); b.className = 'px-4 py-2 border-2 border-light-outline rounded font-label text-label-md ' + (on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest'); }); }
+    mark(); load();
+
+    /* ---- Vue calendrier : tous les événements (à venir et réalisés) sur une grille mensuelle ---- */
+    var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    var view = location.hash === '#calendrier' ? 'calendrier' : 'liste', calData = null, cm = new Date(); cm.setDate(1);
+    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function activeCat() { var t = document.querySelector('.pub-filter[aria-selected="true"]'); return t ? t.getAttribute('data-cat') : 'all'; }
+    function loadCal(cb) {
+      if (calData) return cb();
+      Promise.all(['', '?passe=1'].map(function (q) { return fetch('./api/public/calendrier_public.php' + q, { credentials: 'same-origin' }).then(function (r) { return r.json(); }); })).then(function (rs) {
+        calData = [].concat(rs[0].activites || [], rs[1].activites || []).map(function (a) {
+          return { ref: a.reference, title: a.titre, type: a.type, date: a.date_debut, end: a.date_fin || a.date_debut, start: a.heure_debut, clubs: (a.clubs || []).join(' · '), place: a.lieu || '', nbPrix: a.nb_prix || 0 };
+        });
+        cb();
+      }).catch(function () { calData = []; cb(); });
+    }
+    var monthSet = false;
+    function jumpToEvents() {
+      var t = iso(new Date()), ms = t.slice(0, 7);
+      if ((calData || []).some(function (a) { return a.date.slice(0, 7) <= ms && a.end.slice(0, 7) >= ms; })) return;
+      var up = (calData || []).filter(function (a) { return a.end >= t; }).sort(function (x, y) { return x.date.localeCompare(y.date); })[0];
+      var pick = up || (calData || []).slice().sort(function (x, y) { return y.date.localeCompare(x.date); })[0];
+      if (pick) { cm = new Date(Number(pick.date.slice(0, 4)), Number(pick.date.slice(5, 7)) - 1, 1); }
+    }
+    function drawCal() {
+      var q = (document.getElementById('pub-search').value || '').trim().toLowerCase(), cat0 = activeCat(), todayIso = iso(new Date());
+      var ym = cm.getFullYear() + '-' + String(cm.getMonth() + 1).padStart(2, '0');
+      document.getElementById('cal-title').textContent = N7Cal.label(ym);
+      var list = (calData || []).filter(function (a) { return (cat0 === 'all' || CAT[a.type] === cat0 || (!CAT[a.type] && cat0 === 'culture')) && (!q || (a.title + ' ' + a.clubs + ' ' + a.place + ' ' + a.type).toLowerCase().indexOf(q) >= 0); });
+      var g = N7Cal.grid({ ym: ym, today: todayIso, max: 3, events: list.map(function (a) {
+        return { id: a.ref, date: a.date, end: a.end, start: a.start, title: a.title, prize: a.nbPrix, tone: a.end < todayIso ? 'past' : 'soon', href: './evenement.html?ref=' + encodeURIComponent(a.ref), tip: a.title + ' · ' + a.clubs + (a.place ? ' · ' + a.place : '') };
+      }) });
+      document.getElementById('cal-grid').innerHTML = g.html;
+      document.getElementById('cal-empty').classList.toggle('hidden', g.shown > 0);
+    }
+    function setView(v) {
+      view = v; var cal = v === 'calendrier';
+      document.getElementById('pub-cal').classList.toggle('hidden', !cal);
+      ['pub-featured', 'pub-grid', 'pub-empty', 'pub-modes'].forEach(function (id) { var el = document.getElementById(id); if (el) { if (cal) el.setAttribute('data-hidden-by-cal', '1'); else el.removeAttribute('data-hidden-by-cal'); el.style.display = cal ? 'none' : ''; } });
+      document.querySelectorAll('[data-view]').forEach(function (b) { var on = b.getAttribute('data-view') === v; b.setAttribute('aria-selected', on); b.className = 'inline-flex items-center gap-1.5 px-4 py-2 border-2 border-light-outline rounded font-label text-label-md ' + (on ? 'bg-light-secondary-container shadow-brutal-sm' : 'bg-light-surface-container-lowest'); });
+      history.replaceState(null, '', cal ? '#calendrier' : (passe ? '#realisees' : '#calendrier-public'));
+      if (cal) loadCal(function () { if (!monthSet) { monthSet = true; jumpToEvents(); } drawCal(); }); else { var em = document.getElementById('pub-empty'); if (em && !document.querySelector('#pub-grid .pub-card') && !document.querySelector('#pub-featured .pub-card')) em.style.display = ''; }
+    }
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-view')); }); });
+    document.getElementById('cal-prev').addEventListener('click', function () { cm.setMonth(cm.getMonth() - 1); drawCal(); });
+    document.getElementById('cal-next').addEventListener('click', function () { cm.setMonth(cm.getMonth() + 1); drawCal(); });
+    document.getElementById('cal-today').addEventListener('click', function () { cm = new Date(); cm.setDate(1); drawCal(); });
+    document.querySelectorAll('.pub-filter').forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { if (view === 'calendrier') drawCal(); }, 0); }); });
+    document.getElementById('pub-search').addEventListener('input', function () { if (view === 'calendrier') drawCal(); });
+    setView(view);
   })();
   </script>
   <script defer src="./js/app.js"></script>
   
+  <script defer src="./js/session-badge.js"></script>
 </body>
 </html>

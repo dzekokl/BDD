@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marraine / Parrain — N7SL ENSET</title>
+  <title>Marraine / Parrain - N7SL ENSET</title>
 
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tailwind.css">
@@ -46,6 +46,13 @@
             </span>
             
           </a>
+          <a href="#agenda-global" data-spa-nav="agenda-global" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg truncate">Agenda global</span>
+            </span>
+            
+          </a>
           <a href="#parametres" data-spa-nav="parametres" class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-light-on-surface border-2 border-transparent rounded hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change">
             <span class="flex items-center gap-3 min-w-0">
               <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
@@ -63,11 +70,7 @@
             <p data-me="title" class="font-body text-body-md text-light-on-surface-variant truncate">Marraine · GI &amp; Robotique</p>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <a href="./index.html" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-surface-container-low font-label text-label-sm">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
-            <span>Portails</span>
-          </a>
+        <div class="grid grid-cols-1 gap-2">
           <a href="./auth.html" data-logout class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded hover:bg-light-error-container hover:text-light-on-error-container font-label text-label-sm">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
             <span>Quitter</span>
@@ -85,17 +88,13 @@
           <span class="font-label text-label-sm text-light-on-surface-variant block truncate">MARRAINE · GI &amp; ROBOTIQUE</span>
         </div>
       </a>
-      <a href="./index.html" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-outline rounded shadow-brutal-sm whitespace-nowrap font-label text-label-sm">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
-          <span>Portails</span>
-        </a>
     </header>
 
     <!-- Dynamic Main Content Container -->
     <main id="spa-main" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto flex flex-col gap-6 lg:gap-8"></main>
 
     <!-- Static Mobile Bottom Navigation -->
-    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-4 gap-1">
+    <nav aria-label="Navigation mobile" class="n7sl-mobile-bottom-nav grid lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t-2 border-light-outline px-2 py-2 grid-cols-5 gap-1">
       <a href="#demandes-a-viser" data-spa-nav="demandes-a-viser" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">rate_review</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">À viser (3)</span>
@@ -108,6 +107,10 @@
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Historique</span>
       </a>
+      <a href="#agenda-global" data-spa-nav="agenda-global" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm truncate max-w-full px-0.5">Agenda</span>
+      </a>
       <a href="#parametres" data-spa-nav="parametres" data-spa-mobile class="flex flex-col items-center justify-center py-1 rounded text-light-on-surface">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
         <span class="font-label text-label-sm truncate max-w-full px-0.5">Param.</span>
@@ -116,7 +119,7 @@
   </div>
 
   <!-- SPA View Templates -->
-  <template data-view="demandes-a-viser" data-nav="demandes-a-viser" data-title="Marraine / Parrain — Demandes à viser — N7SL ENSET">
+  <template data-view="demandes-a-viser" data-nav="demandes-a-viser" data-title="Marraine / Parrain - Demandes à viser - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -249,7 +252,7 @@
 
       </section>
   </template>
-  <template data-view="mes-clubs" data-nav="mes-clubs" data-title="Marraine / Parrain — Mon club — N7SL ENSET">
+  <template data-view="mes-clubs" data-nav="mes-clubs" data-title="Marraine / Parrain - Mon club - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -418,7 +421,7 @@
         </div>
       </section>
   </template>
-  <template data-view="historique-avis" data-nav="historique-avis" data-title="Marraine / Parrain — Historique des avis — N7SL ENSET">
+  <template data-view="historique-avis" data-nav="historique-avis" data-title="Marraine / Parrain - Historique des avis - N7SL ENSET">
     <!-- Header -->
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -565,7 +568,11 @@
         </div>
       </section>
   </template>
-  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications — N7SL ENSET">
+  <template data-view="agenda-global" data-nav="agenda-global" data-title="Agenda global - N7SL ENSET"></template>
+
+  <template data-view="activite-detail" data-nav="agenda-global" data-title="Détail de l'activité - N7SL ENSET"></template>
+
+  <template data-view="parametres" data-nav="parametres" data-title="Paramètres &amp; notifications - N7SL ENSET">
     <header>
         <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
           Paramètres &amp; notifications
@@ -704,8 +711,10 @@
   <script src="./js/store.js"></script>
   <script src="./js/core-ui.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/cal-grid.js"></script>
   <script src="./js/views/_kit.js"></script>
   <script src="./js/views/parrain-views.js"></script>
+  <script src="./js/views/agenda-views.js"></script>
   <script defer src="./js/app.js"></script>
   <script defer src="./js/spa-router.js"></script>
 </body>

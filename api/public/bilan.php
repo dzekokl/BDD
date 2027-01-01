@@ -30,6 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf($body['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
         json_error('Jeton CSRF invalide.', 403);
     }
+    if (($body['action'] ?? '') === 'rouvrir') {
+        $res = rouvrirBilan((int)($body['id_activite'] ?? 0), $actor, (string)($body['motif'] ?? ''));
+        if (!$res['ok']) {
+            json_error($res['error'], 400);
+        }
+        json_ok($res);
+    }
     $res = enregistrerBilan($body, $actor);
     if (!$res['ok']) {
         $extra = isset($res['errors']) ? ['errors' => $res['errors']] : [];

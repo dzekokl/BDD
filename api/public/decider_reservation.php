@@ -53,7 +53,7 @@ function notifier_clubs(PDO $pdo, int $idActivite, string $message): void
                 AND dc.date_debut_poste <= CURDATE()
                 AND (dc.date_fin_poste IS NULL OR dc.date_fin_poste >= CURDATE())
            JOIN Etudiant e ON e.id_etudiant = dc.id_etudiant
-          WHERE o.id_activite = ?"
+          WHERE o.reponse = 'ACCEPTEE' AND o.id_activite = ?"
     );
     $st->execute([$idActivite]);
     $ins = $pdo->prepare("INSERT INTO Notification (id_personne, id_activite, type, message, lu, date_creation)
@@ -146,11 +146,11 @@ try {
                 if (!$erreur) {
                     $resultat = ['statut' => $statut, 'id_salle' => $idN];
                     notifier_clubs($pdo, $idA, 'Salle modifiée pour « ' . $act['titre'] . ' » le ' . $date . ' : ' . $nouvelle['code']
-                        . ' remplace ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' — ' . $note : '') . '.');
+                        . ' remplace ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' - ' . $note : '') . '.');
                 }
             } else {
                 notifier_clubs($pdo, $idA, 'Salle suggérée pour « ' . $act['titre'] . ' » le ' . $date . ' : ' . $nouvelle['code']
-                    . ' au lieu de ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' — ' . $note : '') . '. Refaites une demande pour cette salle.');
+                    . ' au lieu de ' . ($ancienne['code'] ?? '') . ($note !== '' ? ' - ' . $note : '') . '. Refaites une demande pour cette salle.');
                 $resultat = ['statut' => 'EN_ATTENTE', 'suggestion' => $nouvelle['code']];
             }
         }
