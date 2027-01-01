@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 
-function json_ok(array $data = [], int $status = 200): never
+function json_ok(array $data = [], int $status = 200)
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -11,7 +11,7 @@ function json_ok(array $data = [], int $status = 200): never
     exit;
 }
 
-function json_error(string $message, int $status = 400, array $extra = []): never
+function json_error(string $message, int $status = 400, array $extra = [])
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');

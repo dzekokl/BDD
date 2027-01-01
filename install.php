@@ -10,6 +10,7 @@
  * crée l'utilisateur SQL limité `n7sl_app`, écrit api/config/config.php, prépare storage/.
  */
 declare(strict_types=1);
+if (PHP_VERSION_ID < 80000) { fwrite(STDERR, "PHP 8.0 ou plus recent est requis (version actuelle : " . PHP_VERSION . ").\n"); exit(1); }
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $opt = [];
@@ -24,10 +25,10 @@ $ru   = $opt['root-user'] ?? 'root';
 $rp   = $opt['root-pass'] ?? '';
 $yes  = isset($opt['yes']);
 function say(string $s): void { echo $s . PHP_EOL; }
-function fail(string $s): never { fwrite(STDERR, "\n✗ $s\n"); exit(1); }
+function fail(string $s) { fwrite(STDERR, "\n✗ $s\n"); exit(1); }
 
 say("== Installation N7SL ==");
-if (PHP_VERSION_ID < 80200) { fail('PHP 8.2 ou plus récent est requis (version actuelle : ' . PHP_VERSION . ').'); }
+if (PHP_VERSION_ID < 80000) { fail('PHP 8.0 ou plus récent est requis (version actuelle : ' . PHP_VERSION . ').'); }
 foreach (['pdo_mysql', 'mbstring', 'json'] as $ext) {
     if (!extension_loaded($ext)) { fail("L'extension PHP « $ext » est absente. Avec XAMPP : décommentez extension=$ext dans php.ini."); }
 }

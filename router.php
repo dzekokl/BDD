@@ -11,7 +11,7 @@ $pages = ['/club.html'=>'club', '/ade.html'=>'ade', '/parrain.html'=>'parrain',
 header('Cache-Control: no-store');
 
 /** Page d'erreur personnalisée (HTML pour un navigateur, JSON pour un appel d'API). */
-function page_erreur(int $code): never
+function page_erreur(int $code)
 {
     http_response_code($code);
     $api = str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/')
